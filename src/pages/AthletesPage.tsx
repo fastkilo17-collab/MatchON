@@ -98,6 +98,7 @@ function ManageAthletes() {
   const sumConfirmed = sumRegs.filter((r) => r.status === 'confirmed').length;
   const sumPaid = sumRegs.filter((r) => r.pay_status === 'paid').length;
   const sumLeft = Math.max(0, sumCats.reduce((a, c) => a + c.max_teams, 0) - sumConfirmed);
+  const sumMax = sumCats.reduce((a, c) => a + c.max_teams, 0);
   const sumItems: Array<[string, number, string]> = [
     ['สมัคร', sumApplied, 'text-slate-900'],
     ['ผ่าน', sumConfirmed, 'text-emerald-700'],
@@ -264,7 +265,7 @@ function ManageAthletes() {
       <div className="grid grid-cols-4 gap-2" aria-label={`สรุปจำนวน ${catFilter ? catMap[catFilter]?.name || '' : 'ทุกรุ่น'}`}>
         {sumItems.map(([l, v, c]) => (
           <div key={l} className="rounded-xl bg-white border border-slate-200/80 px-2 py-2.5 text-center">
-            <div className={`font-display text-xl font-extrabold tabular-nums leading-none ${c}`}>{v}</div>
+            <div className={`font-display text-xl font-extrabold tabular-nums leading-none ${c}`}>{v}{l === 'สมัคร' && <span className="text-xs font-semibold text-slate-400">/{sumMax}</span>}</div>
             <div className="text-[11px] text-slate-500 mt-1">{l}</div>
           </div>
         ))}
