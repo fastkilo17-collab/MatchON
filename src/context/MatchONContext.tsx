@@ -107,6 +107,7 @@ interface MatchONContextValue {
   toggleBracketLock: (categoryId: string) => void;
   setKoPlan: (categoryId: string, patch: Partial<KoPlan> | null) => void;
   clearBracket: (categoryId: string) => void;
+  clearKnockoutStage: (categoryId: string) => void;
   generateGroupKnockoutStage: (categoryId: string, opts?: { fill?: boolean }) => void;
   generateNextSwissRound: (categoryId: string) => void;
   setGroupTeams: (categoryId: string, groupNo: number, teamIds: string[]) => boolean;
@@ -812,6 +813,18 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         brackets: prev.brackets.filter((b) => b.category_id !== categoryId),
       }));
       toast('ล้างสายการแข่งขันรุ่นนี้แล้ว');
+    },
+    [toast],
+  );
+
+  /** ล้างเฉพาะสายน็อคเอาท์ (สายบน/สายล่าง) ของรุ่น ไม่แตะรอบแบ่งกลุ่ม */
+  const clearKnockoutStage = useCallback(
+    (categoryId: string) => {
+      setState((prev) => ({
+        ...prev,
+        matches: prev.matches.filter((m) => !(m.category_id === categoryId && (m.stage === 'knockout' || m.stage === 'lower'))),
+      }));
+      toast('ล้างสายน็อคเอาท์แล้ว รอบแบ่งกลุ่มยังอยู่ครบ');
     },
     [toast],
   );
@@ -1539,6 +1552,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     toggleBracketLock,
     setKoPlan,
     clearBracket,
+    clearKnockoutStage,
     generateGroupKnockoutStage,
     generateNextSwissRound,
     setGroupTeams,
