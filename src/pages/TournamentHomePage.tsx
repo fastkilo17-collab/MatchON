@@ -6,7 +6,7 @@ import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider, PhotoLightbox, ShareButton } from '../components/UiKit';
 import type { NavRoute } from '../types/matchon';
 import { isByeMatch, fmtRange } from '../utils/bracket';
-import { DateChip, StageBadge } from '../components/TourCard';
+import { DateChip, StageBadge, ModelButton } from '../components/TourCard';
 
 function Kpi({ label, value, sub, tone = 'slate' }: { label: string; value: React.ReactNode; sub?: string; tone?: 'slate' | 'blue' | 'emerald' | 'amber' | 'red' }) {
   const c = { slate: 'text-slate-900', blue: 'text-blue-600', emerald: 'text-emerald-600', amber: 'text-amber-600', red: 'text-red-600' }[tone];
@@ -96,7 +96,7 @@ export function TournamentHomePage() {
       </section>
 
       <section className="space-y-2">
-        <h3 className="font-display text-base font-bold text-slate-900">ประเภทที่เปิดรับสมัคร</h3>
+        <h3 className="font-display text-base font-bold text-slate-900 flex items-center gap-2 flex-wrap">ประเภทที่เปิดรับสมัคร <ModelButton t={t} small /></h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {tCategories.map((c) => {
             const mine = tRegistrations.filter((r) => r.category_id === c.id && r.status !== 'cancelled');

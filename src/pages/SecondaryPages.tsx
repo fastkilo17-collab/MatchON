@@ -974,7 +974,7 @@ export function StaffPage() {
 type OrgReq = {
   id: string; status: 'pending' | 'approved' | 'rejected'; name: string; org?: string | null; phone?: string | null;
   reason?: string | null; admin_note?: string | null; created_at: string; decided_at?: string | null;
-  avatar_url?: string | null; display_name?: string | null; msgs?: number; last_from_admin?: boolean | null;
+  avatar_url?: string | null; display_name?: string | null; msgs?: number; unread?: number;
 };
 const REQ_TH = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ' } as const;
 
@@ -1040,12 +1040,16 @@ export function OrganizerRequestCard() {
   const [req, setReq] = useState<OrgReq | null | undefined>(undefined);
   const [f, setF] = useState({ name: '', org: '', phone: '', reason: '' });
   const [busy, setBusy] = useState(false);
+  const [chatOn, setChatOn] = useState(false);
   const load = React.useCallback(async () => {
     const { data } = await sb.rpc('my_organizer_request');
     setReq((data as OrgReq) || null);
   }, []);
   React.useEffect(() => {
-    if (profile && !canCreate) void load();
+    if (!profile || canCreate) return;
+    void load();
+    const t = window.setInterval(() => { if (!document.hidden) void load(); }, 20000);
+    return () => window.clearInterval(t);
   }, [profile?.id, canCreate, load]);
   React.useEffect(() => {
     setF((x) => ({ ...x, name: x.name || profile?.display_name || '', phone: x.phone || profile?.phone || '' }));
@@ -1075,8 +1079,11 @@ export function OrganizerRequestCard() {
       )}
       {req?.id && (
         <div className="space-y-1.5">
-          <div className="text-xs font-bold text-slate-700">แชทกับผู้ดูแล</div>
-          <RequestChat requestId={req.id} asAdmin={false} />
+          <button type="button" onClick={() => { setChatOn((v) => !v); setTimeout(() => void load(), 800); }} aria-expanded={chatOn} className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
+            แชทกับผู้ดูแล
+            {!chatOn && !!req.unread && <span aria-label={`${req.unread} ข้อความใหม่`} className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center tabular-nums">{req.unread}</span>}
+          </button>
+          {chatOn && <RequestChat requestId={req.id} asAdmin={false} />}
         </div>
       )}
       <form onSubmit={submit} className="space-y-2.5">
@@ -1105,7 +1112,10 @@ export function AdminRequestsPage() {
     else setRows((data as OrgReq[]) || []);
   }, [toast]);
   React.useEffect(() => {
-    if (isAdmin) void load();
+    if (!isAdmin) return;
+    void load();
+    const t = window.setInterval(() => { if (!document.hidden) void load(); }, 20000);
+    return () => window.clearInterval(t);
   }, [isAdmin, load]);
   if (!isAdmin) return <div className="p-8 text-center text-sm text-slate-500">เฉพาะผู้ดูแลระบบ</div>;
   const decide = async (id: string, ok: boolean) => {
@@ -1139,9 +1149,9 @@ export function AdminRequestsPage() {
             <span className={`text-[11px] font-bold px-2 py-1 rounded-lg ${r.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : r.status === 'rejected' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>{REQ_TH[r.status]}</span>
           </div>
           {r.reason && <p className="text-xs text-slate-600 whitespace-pre-line">{r.reason}</p>}
-          <button type="button" onClick={() => setChatOpen({ ...chatOpen, [r.id]: !chatOpen[r.id] })} className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
+          <button type="button" onClick={() => { setChatOpen({ ...chatOpen, [r.id]: !chatOpen[r.id] }); setTimeout(() => void load(), 800); }} aria-expanded={!!chatOpen[r.id]} className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
             แชท{r.msgs ? ` (${r.msgs})` : ''}
-            {r.msgs ? r.last_from_admin === false && <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px]">ผู้ขอตอบกลับ</span> : null}
+            {!chatOpen[r.id] && !!r.unread && <span aria-label={`${r.unread} ข้อความใหม่`} className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center tabular-nums">{r.unread}</span>}
           </button>
           {chatOpen[r.id] && <RequestChat requestId={r.id} asAdmin />}
           {r.status === 'pending' ? (
