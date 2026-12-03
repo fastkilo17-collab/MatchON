@@ -9,17 +9,17 @@ import type { Category, PayStatus, Registration, RegStatus } from '../types/matc
 
 /** สถานะชำระเงินที่ถูกต้อง: รุ่นฟรีไม่ต้องชำระ */
 export function payInfo(r: Registration, cat?: Category | null): { label: string; tone: string } {
-  if (r.pay_status === 'paid') return { label: PAY_TH.paid, tone: 'bg-emerald-50 text-emerald-700' };
-  if (r.pay_status === 'slip_sent') return { label: PAY_TH.slip_sent, tone: 'bg-blue-50 text-blue-700' };
+  if (r.pay_status === 'paid') return { label: PAY_TH.paid, tone: 'bg-emerald-700 text-white' };
+  if (r.pay_status === 'slip_sent') return { label: PAY_TH.slip_sent, tone: 'bg-violet-100 text-violet-900' };
   if (r.pay_status === 'rejected') return { label: PAY_TH.rejected, tone: 'bg-red-50 text-red-600' };
   if (cat && catTotal(cat) === 0) return { label: 'ไม่มีค่าสมัคร', tone: 'bg-slate-100 text-slate-500' };
-  return { label: PAY_TH.unpaid, tone: 'bg-amber-50 text-amber-700' };
+  return { label: PAY_TH.unpaid, tone: 'bg-orange-100 text-orange-900' };
 }
 
 export const REG_TONE: Record<string, string> = {
   pending: 'bg-amber-50 text-amber-700',
-  confirmed: 'bg-emerald-50 text-emerald-700',
-  waitlist: 'bg-blue-50 text-blue-700',
+  confirmed: 'bg-sky-700 text-white',
+  waitlist: 'bg-indigo-100 text-indigo-900',
   rejected: 'bg-red-50 text-red-600',
   cancelled: 'bg-slate-100 text-slate-500',
 };

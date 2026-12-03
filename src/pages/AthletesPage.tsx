@@ -101,8 +101,8 @@ function ManageAthletes() {
   const sumMax = sumCats.reduce((a, c) => a + c.max_teams, 0);
   const sumItems: Array<[string, number, string]> = [
     ['สมัคร', sumApplied, 'text-slate-900'],
-    ['ผ่าน', sumConfirmed, 'text-emerald-700'],
-    ['ชำระ', sumPaid, 'text-blue-700'],
+    ['ผ่าน', sumConfirmed, 'text-sky-700'],
+    ['ชำระ', sumPaid, 'text-emerald-700'],
     ['เหลือ', sumLeft, 'text-amber-700'],
   ];
 
