@@ -48,22 +48,23 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
   const groups = [...cats.map((c) => ({ id: c.id as string | null, name: c.name })), { id: null as string | null, name: 'ทุกรุ่น / อื่นๆ' }];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {loading && <div className="text-sm text-slate-400">กำลังโหลด…</div>}
       {groups.map((g) => {
         const list = items.filter((m) => (m.category_id || null) === g.id);
         if (!list.length && !editable) return null;
         if (!list.length && g.id === null) return null;
         return (
-          <section key={g.id || 'none'} className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="font-display font-bold text-slate-900">{g.name}</h4>
+          <section key={g.id || 'none'} className="rounded-2xl border-2 border-slate-200 bg-white overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-blue-50 border-b-2 border-slate-200">
+              <h4 className="font-display font-bold text-blue-800 flex items-center gap-2">{g.name}<span className="text-[11px] font-semibold text-slate-500 tabular-nums">{list.length} คน</span></h4>
               {editable && (
                 <button type="button" onClick={() => setForm({ category_id: g.id, name: '' })} className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold">
                   <Plus className="w-3.5 h-3.5" /> เพิ่ม
                 </button>
               )}
             </div>
+            <div className="p-3">
             {list.length ? (
               <div className="grid grid-cols-4 gap-2">
                 {list.map((m) => (
@@ -82,7 +83,8 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
                   </div>
                 ))}
               </div>
-            ) : <div className="text-sm text-slate-400">-</div>}
+            ) : <div className="text-sm text-slate-400 text-center py-2">ยังไม่มีโมเดล</div>}
+            </div>
           </section>
         );
       })}
