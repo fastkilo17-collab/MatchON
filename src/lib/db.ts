@@ -463,6 +463,7 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
         seeded: !!b.seeded,
         locked: !!b.locked,
         has_lower: !!b.has_lower,
+        ko_plan: b.ko_plan || null,
       })),
       rules: rules.map((r: any) => ({ id: r.id, tournament_id: r.tournament_id, name: r.name, best_of: r.best_of, points: r.points, deuce: r.deuce, cap: r.cap, play_two: !!r.play_two, win_pts: r.win_pts ?? 2, draw_pts: r.draw_pts ?? 1, loss_pts: r.loss_pts ?? 0, set_pts: r.set_pts || null })),
       referees,
@@ -557,7 +558,7 @@ export async function pushDiff(prev: Data, next: Data, uid: string, manageable: 
   const bd = diff(prev.brackets.map(key), next.brackets.map(key));
   const bRows = [...bd.added, ...bd.changed].filter((b) => ok(b.tournament_id)).map((b) => ({
     tournament_id: b.tournament_id, category_id: b.category_id, format: b.format,
-    groups: Math.min(16, Math.max(1, b.groups || 1)), advance: Math.min(8, Math.max(1, b.advance || 1)), seeded: b.seeded, locked: b.locked, has_lower: !!b.has_lower,
+    groups: Math.min(16, Math.max(1, b.groups || 1)), advance: Math.min(8, Math.max(1, b.advance || 1)), seeded: b.seeded, locked: b.locked, has_lower: !!b.has_lower, ko_plan: b.ko_plan ?? null,
   }));
   if (bRows.length) await must(sb.from('brackets').upsert(bRows, { onConflict: 'category_id' }));
 

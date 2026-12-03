@@ -153,6 +153,14 @@ export interface Court {
   queue?: string[];
 }
 
+/** แผนรอบน็อคเอาท์ล่วงหน้า: แสดงให้นักกีฬาเห็นว่าอันดับของกลุ่มไหนจะไปเจอกัน และผู้จัดกำหนดเองได้ */
+export interface KoPlan {
+  show: boolean;
+  fill?: boolean;
+  /** รายการช่องเรียงตามมือวาง 1..N เช่น "A1","B2","*3:1" (ว่าง = ใช้ค่าเริ่มต้น) */
+  order?: string[] | null;
+}
+
 export interface BracketMeta {
   tournament_id: string;
   category_id: string;
@@ -162,6 +170,7 @@ export interface BracketMeta {
   seeded: boolean;
   locked: boolean;
   has_lower?: boolean;
+  ko_plan?: KoPlan | null;
 }
 
 export interface RulePreset {

@@ -5,6 +5,7 @@ import type {
   BracketMeta,
   Category,
   Court,
+  KoPlan,
   Match,
   MatchONState,
   NavRoute,
@@ -23,6 +24,7 @@ import {
   eligibleForBracket,
   bracketSize,
   avoidSameGroupFirstRound,
+  koDefaultTokens,
   type StandingRow,
   matchResult,
   matchWinner,
@@ -103,6 +105,7 @@ interface MatchONContextValue {
     opts: { format: BracketFormat; groups: number; advance: number; seeded: boolean; hasLower?: boolean; manualGroups?: string[][] },
   ) => void;
   toggleBracketLock: (categoryId: string) => void;
+  setKoPlan: (categoryId: string, patch: Partial<KoPlan> | null) => void;
   clearBracket: (categoryId: string) => void;
   generateGroupKnockoutStage: (categoryId: string, opts?: { fill?: boolean }) => void;
   generateNextSwissRound: (categoryId: string) => void;
@@ -774,6 +777,20 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     [state.categories, state.registrations, state.matches, toast],
   );
 
+  const setKoPlan = useCallback(
+    (categoryId: string, patch: Partial<KoPlan> | null) => {
+      setState((prev) => ({
+        ...prev,
+        brackets: prev.brackets.map((b) =>
+          b.category_id === categoryId
+            ? { ...b, ko_plan: patch === null ? null : { show: false, ...(b.ko_plan || {}), ...patch } }
+            : b,
+        ),
+      }));
+    },
+    [],
+  );
+
   const toggleBracketLock = useCallback(
     (categoryId: string) => {
       setState((prev) => ({
@@ -856,6 +873,22 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           usedLevels++;
         }
         order = avoidSameGroupFirstRound(order, groupOf);
+      }
+      // ผู้จัดกำหนดคู่ล่วงหน้าไว้ (ko_plan.order) → ใช้ตามนั้น
+      const planTokens = b?.ko_plan?.order;
+      if (planTokens && planTokens.length === koDefaultTokens(tops.map((g) => g.length), adv, fill).length) {
+        const resolve = (tok: string): string | undefined => {
+          const gm = /^([A-Z])(\d+)$/.exec(tok);
+          if (gm) return tops[gm[1].charCodeAt(0) - 65]?.[Number(gm[2]) - 1]?.id;
+          const wm = /^\*(\d+):(\d+)$/.exec(tok);
+          if (wm) return tops.map((g) => g[Number(wm[1]) - 1]).filter(Boolean).sort(byPerf)[Number(wm[2]) - 1]?.id;
+          return undefined;
+        };
+        const planned = planTokens.map(resolve).filter(Boolean) as string[];
+        if (planned.length >= 2 && new Set(planned).size === planned.length) {
+          order = planned;
+          filled = planTokens.filter((t) => t.startsWith('*')).length;
+        }
       }
       const lowerOrder: string[] = [];
       if (hasLower) {
@@ -1504,6 +1537,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     deleteRegistration,
     generateBracket,
     toggleBracketLock,
+    setKoPlan,
     clearBracket,
     generateGroupKnockoutStage,
     generateNextSwissRound,

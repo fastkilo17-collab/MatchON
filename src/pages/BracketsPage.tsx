@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, GitBranch, Hand, Lock, Printer, Shuffle, Sparkles, Trash2, Unlock, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { BracketFormat, Match, Registration } from '../types/matchon';
-import { bracketSize, eligibleForBracket, isByeMatch, computeStandings, standingPtsFor, fmtTime, FORMAT_TH, teamName, playersNick, groupPlan, clubKey } from '../utils/bracket';
+import { koDefaultTokens, koPairs, koTokenLabel, seedOrder, bracketSize, eligibleForBracket, isByeMatch, computeStandings, standingPtsFor, fmtTime, FORMAT_TH, teamName, playersNick, groupPlan, clubKey } from '../utils/bracket';
 import type { StandingRow, StandingPts } from '../utils/bracket';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
 import { MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
@@ -21,6 +21,7 @@ export function BracketsPage() {
     regMap,
     generateBracket,
     toggleBracketLock,
+    setKoPlan,
     clearBracket,
     generateGroupKnockoutStage,
     generateNextSwissRound,
@@ -43,6 +44,11 @@ export function BracketsPage() {
   const [editingMatch, setEditingMatch] = useState<Match | null>(null);
   const [openTeams, setOpenTeams] = useState<Set<string>>(new Set());
   const toggleTeam = (k: string) => setOpenTeams((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+
+  useEffect(() => {
+    setFillNoBye(!!tBrackets.find((b) => b.category_id === catId)?.ko_plan?.fill);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catId]);
 
   useEffect(() => {
     if (!tCategories.length) return;
@@ -76,14 +82,22 @@ export function BracketsPage() {
   const koMatches = catMatches.filter((m) => m.stage === 'knockout' || m.stage === 'main');
   const lowMatches = catMatches.filter((m) => m.stage === 'lower');
   const lowerOn = Boolean(meta?.has_lower) || lowMatches.length > 0;
+  const kp = meta?.ko_plan || null;
+  const koPreviewAvail = meta?.format === 'group_knockout' && groupMatches.length > 0 && !catMatches.some((m) => m.stage === 'knockout');
+  const koPreviewOn = koPreviewAvail && (isManager || !!kp?.show);
+  const koFill = isManager ? fillNoBye : !!kp?.fill;
+  const koSizes = [...new Set(groupMatches.map((m) => m.group_no ?? 0))].sort((a, b) => a - b).map((g) => new Set(groupMatches.filter((m) => (m.group_no ?? 0) === g).flatMap((m) => [m.reg_a, m.reg_b]).filter(Boolean)).size);
+  const koDefault = koDefaultTokens(koSizes, meta?.advance || 2, koFill);
+  const koCustom = !!kp?.order && kp.order.length === koDefault.length;
+  const koTokens = koCustom ? (kp!.order as string[]) : koDefault;
   const allSections = ([
     { k: 'groups', label: 'แบ่งกลุ่ม', n: groupMatches.length, why: 'รุ่นนี้ไม่มีรอบแบ่งกลุ่ม' },
     ...(lowerOn
       ? [
-          { k: 'upper', label: 'น็อคเอาท์สายบน', n: koMatches.length, why: 'สายน็อคเอาท์สายบนยังไม่ถูกสร้าง (รอจบรอบแบ่งกลุ่ม)' },
+          { k: 'upper', label: 'น็อคเอาท์สายบน', n: koMatches.length || (koPreviewOn ? 1 : 0), why: 'สายน็อคเอาท์สายบนยังไม่ถูกสร้าง (รอจบรอบแบ่งกลุ่ม)' },
           { k: 'lower', label: 'น็อคเอาท์สายล่าง', n: lowMatches.length, why: 'สายน็อคเอาท์สายล่างยังไม่ถูกสร้าง (รอจบรอบแบ่งกลุ่ม)' },
         ]
-      : [{ k: 'upper', label: 'น็อคเอาท์', n: koMatches.length, why: 'สายน็อคเอาท์ยังไม่ถูกสร้าง' }]),
+      : [{ k: 'upper', label: 'น็อคเอาท์', n: koMatches.length || (koPreviewOn ? 1 : 0), why: 'สายน็อคเอาท์ยังไม่ถูกสร้าง' }]),
   ] as Array<{ k: 'groups' | 'upper' | 'lower'; label: string; n: number; why: string }>).map((x) => ({
     ...x,
     why: catMatches.length === 0 ? 'ยังไม่ได้จัดสายการแข่งขันของรุ่นนี้' : x.why,
@@ -361,7 +375,7 @@ export function BracketsPage() {
                 {meta?.format === 'group_knockout' &&
                   !catMatches.some((m) => m.stage === 'knockout') && (
                     <label className="basis-full flex items-start gap-2 text-xs text-slate-700 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <input type="checkbox" checked={fillNoBye} onChange={(e) => setFillNoBye(e.target.checked)} className="w-4 h-4 mt-0.5" />
+                      <input type="checkbox" checked={fillNoBye} onChange={(e) => { setFillNoBye(e.target.checked); setKoPlan(activeCat.id, { fill: e.target.checked, order: null }); }} className="w-4 h-4 mt-0.5" />
                       <span>
                         <span className="font-semibold">เติมทีมที่ 3/4 ที่ดีที่สุดให้ครบสายแบบไม่มีบาย</span>
                         <span className="block text-[11px] text-slate-500">
@@ -598,6 +612,17 @@ export function BracketsPage() {
           )}
 
           {/* Horizontal Scrollable Knockout Tree */}
+          {!isRoundRobinMain && koMatches.length === 0 && koPreviewOn && effView === 'upper' && (
+            <KoPreview
+              tokens={koTokens}
+              custom={koCustom}
+              fill={koFill}
+              show={!!kp?.show}
+              isManager={isManager}
+              onShow={(v) => setKoPlan(activeCat.id, { show: v })}
+              onOrder={(o) => setKoPlan(activeCat.id, { order: o, fill: koFill })}
+            />
+          )}
           {!isRoundRobinMain && koMatches.length > 0 && effView === 'upper' && renderTree(koMatches, lowMatches.length ? 'สายบน (Knockout)' : 'สายการแข่งขัน (Knockout)')}
           {!isRoundRobinMain && lowMatches.length > 0 && effView === 'lower' && renderTree(lowMatches, 'สายล่าง (Knockout)')}
         </div>
@@ -1116,5 +1141,66 @@ function GroupEditSheet({
         )}
       </div>
     </ResponsiveSheet>
+  );
+}
+
+/* ---------- ตัวอย่างสายน็อคเอาท์ก่อนจบรอบกลุ่ม ---------- */
+function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder }: {
+  tokens: string[]; custom: boolean; fill: boolean; show: boolean; isManager: boolean;
+  onShow: (v: boolean) => void; onOrder: (o: string[] | null) => void;
+}) {
+  const n = tokens.length;
+  const size = bracketSize(n);
+  const seeds = seedOrder(size);
+  const pairs = koPairs(tokens);
+  const setSeat = (seed: number, tok: string) => {
+    const i = seed - 1;
+    const j = tokens.indexOf(tok);
+    if (i < 0 || i >= n || j < 0 || j === i) return;
+    const next = [...tokens];
+    [next[i], next[j]] = [next[j], next[i]];
+    onOrder(next);
+  };
+  return (
+    <section className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-display text-base font-bold text-slate-900">สายน็อคเอาท์ (ตัวอย่างก่อนจบรอบกลุ่ม)</h3>
+          <p className="text-xs text-slate-500">ดูว่าอันดับของแต่ละกลุ่มจะไปเจอกับอันดับของกลุ่มไหน {n} ทีมเข้ารอบ</p>
+        </div>
+        {isManager && (
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" checked={show} onChange={(e) => onShow(e.target.checked)} className="w-4 h-4" />
+            แสดงให้นักกีฬาเห็น
+          </label>
+        )}
+      </div>
+      {isManager && !show && <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">ตอนนี้นักกีฬายังไม่เห็นสายนี้ ติ๊ก "แสดงให้นักกีฬาเห็น" เพื่อเปิด</div>}
+      {fill && !custom && <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">โหมดเติมทีมให้ครบสาย: ตอนสร้างจริงจะเรียงมือวางตามผลงาน คู่จริงอาจต่างจากตัวอย่างนี้ จนกว่าผู้จัดจะกำหนดคู่เอง</div>}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {pairs.map(([a, b], i) => (
+          <div key={i} className="rounded-xl border border-slate-200 p-2.5 space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-400">คู่ที่ {i + 1}</div>
+            {[a, b].map((tok, side) => {
+              const seed = seeds[2 * i + side];
+              return isManager && tok ? (
+                <select key={side} value={tok} aria-label={`คู่ที่ ${i + 1} ฝั่ง ${side ? 'ล่าง' : 'บน'}`} onChange={(e) => setSeat(seed, e.target.value)} className="w-full min-h-[40px] px-2.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-800">
+                  {tokens.map((t) => <option key={t} value={t}>{koTokenLabel(t)}</option>)}
+                </select>
+              ) : (
+                <div key={side} className={`min-h-[40px] flex items-center px-2.5 rounded-lg text-sm font-semibold ${tok ? 'bg-blue-50 text-blue-800' : 'bg-slate-50 text-slate-400'}`}>{koTokenLabel(tok)}</div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {size > 2 && <div className="text-[11px] text-slate-500">{pairs.length === 2 ? 'รอบถัดไป: ผู้ชนะของทั้งสองคู่พบกันในรอบชิงชนะเลิศ' : 'รอบถัดไป: ผู้ชนะของคู่ 1 พบผู้ชนะของคู่ 2, คู่ 3 พบคู่ 4 ต่อไปตามลำดับในสาย'}</div>}
+      {isManager && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-slate-500">เลือกอันดับในช่องเพื่อสลับตำแหน่ง ระบบจะสร้างสายจริงตามที่กำหนด</span>
+          {custom && <button type="button" onClick={() => onOrder(null)} className="min-h-[36px] px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">คืนค่าเริ่มต้น</button>}
+        </div>
+      )}
+    </section>
   );
 }

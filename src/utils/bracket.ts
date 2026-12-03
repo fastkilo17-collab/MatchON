@@ -834,3 +834,44 @@ export function avoidSameGroupFirstRound(teams: string[], groupOf: Record<string
   }
   return out;
 }
+
+/* ---------- แผนรอบน็อคเอาท์ล่วงหน้า (ช่อง = อันดับในกลุ่ม) ---------- */
+export const groupLetter = (i: number): string => String.fromCharCode(65 + i);
+
+/** ช่องมือวางเริ่มต้นของสายน็อคเอาท์ จากขนาดของแต่ละกลุ่ม (sizes[i] = จำนวนทีมในกลุ่ม i) */
+export function koDefaultTokens(sizes: number[], adv: number, fill: boolean): string[] {
+  const out: string[] = [];
+  for (let k = 1; k <= adv; k++) sizes.forEach((n, g) => { if (n >= k) out.push(`${groupLetter(g)}${k}`); });
+  if (fill && out.length >= 2) {
+    const size = bracketSize(out.length);
+    const maxLen = Math.max(0, ...sizes);
+    let lvl = adv + 1;
+    while (out.length < size && lvl <= maxLen) {
+      const cnt = sizes.filter((n) => n >= lvl).length;
+      const take = Math.min(size - out.length, cnt);
+      for (let j = 1; j <= take; j++) out.push(`*${lvl}:${j}`);
+      if (take < cnt) break;
+      lvl++;
+    }
+  }
+  return out;
+}
+
+export function koTokenLabel(tok?: string): string {
+  if (!tok) return 'บาย';
+  const m = /^([A-Z])(\d+)$/.exec(tok);
+  if (m) return `อันดับ ${m[2]} กลุ่ม ${m[1]}`;
+  const w = /^\*(\d+):(\d+)$/.exec(tok);
+  if (w) return `อันดับ ${w[1]} ดีที่สุด (${w[2]})`;
+  return tok;
+}
+
+/** จับคู่รอบแรกตามมือวาง (seed) จากรายการช่อง */
+export function koPairs(tokens: string[]): Array<[string | undefined, string | undefined]> {
+  const n = tokens.length;
+  if (n < 2) return [];
+  const order = seedOrder(bracketSize(n));
+  const out: Array<[string | undefined, string | undefined]> = [];
+  for (let i = 0; i < order.length; i += 2) out.push([order[i] <= n ? tokens[order[i] - 1] : undefined, order[i + 1] <= n ? tokens[order[i + 1] - 1] : undefined]);
+  return out;
+}
