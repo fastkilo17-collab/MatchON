@@ -309,7 +309,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       fee: Number(catForm.fee) || 0,
       shuttle_fee: Number(catForm.shuttle_fee) || 0,
       shuttle_qty: Number(catForm.shuttle_qty) || 0,
-      prizes: { u: catForm.pu.map((x: string) => Number(x) || 0), l: catForm.pl.map((x: string) => Number(x) || 0) },
+      prizes: { u: catForm.pu.map((x: string) => x.trim()), l: catForm.pl.map((x: string) => x.trim()) },
       format: catForm.format,
       best_of: Number(catForm.best_of) || 3,
       points: Number(catForm.points) || 21,
@@ -905,17 +905,16 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           </div>
 
           <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-            <div className="text-xs font-semibold text-slate-700">เงินรางวัล (บาท) อันดับ 1 – 4</div>
+            <div className="text-xs font-semibold text-slate-700">รางวัล อันดับ 1 – 4 (พิมพ์ข้อความได้ เช่น เหรียญทอง · ตัวเลขล้วน = เงินบาท)</div>
             {([['pu', 'สายบน / รุ่นนี้'], ['pl', 'สายล่าง (ถ้ามี)']] as const).map(([k, label]) => (
               <div key={k} className="space-y-1">
                 <div className="text-[11px] text-slate-500">{label}</div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {[0, 1, 2, 3].map((i) => (
                     <input
                       key={i}
-                      type="number"
-                      min={0}
-                      inputMode="numeric"
+                      type="text"
+                      maxLength={40}
                       placeholder={`อันดับ ${i + 1}`}
                       value={(catForm as any)[k][i]}
                       onChange={(e) => {

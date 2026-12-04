@@ -736,10 +736,18 @@ export function snakeGroups(ids: string[], G: number): string[][] {
   return groups;
 }
 
-export const sumPrizes = (c?: { prizes?: { u?: number[]; l?: number[] } } | null): number =>
-  [...(c?.prizes?.u || []), ...(c?.prizes?.l || [])].reduce((s, x) => s + (x || 0), 0);
-export function prizeText(c?: { prizes?: { u?: number[]; l?: number[] } } | null): string {
-  const f = (a?: number[]) => (a || []).map((x, i) => (x ? `${i + 1}:฿${x.toLocaleString('th-TH')}` : '')).filter(Boolean).join(' ');
+type PrizeArr = (number | string)[];
+type PrizeCat = { prizes?: { u?: PrizeArr; l?: PrizeArr } } | null | undefined;
+/** ตัวเลขล้วน = เงินบาท (฿1,000) ส่วนข้อความอื่น (เช่น เหรียญทอง) แสดงตามที่พิมพ์ */
+const prizeItem = (x: number | string | undefined): string => {
+  const t = String(x ?? '').trim();
+  if (!t || t === '0') return '';
+  return /^\d+(\.\d+)?$/.test(t) ? `฿${Number(t).toLocaleString('th-TH')}` : t;
+};
+export const sumPrizes = (c?: PrizeCat): number =>
+  [...(c?.prizes?.u || []), ...(c?.prizes?.l || [])].reduce<number>((s, x) => s + (/^\d+(\.\d+)?$/.test(String(x ?? '').trim()) ? Number(x) : 0), 0);
+export function prizeText(c?: PrizeCat): string {
+  const f = (a?: PrizeArr) => (a || []).map((x, i) => (prizeItem(x) ? `${i + 1}:${prizeItem(x)}` : '')).filter(Boolean).join(' ');
   const u = f(c?.prizes?.u), l = f(c?.prizes?.l);
   return [u && `รางวัล${l ? 'สายบน' : ''} ${u}`, l && `สายล่าง ${l}`].filter(Boolean).join(' · ');
 }
@@ -765,17 +773,16 @@ export function clubGroups(regs: Registration[], G: number): string[][] {
   return groups.map((g) => g.map((r) => r.id));
 }
 
-const prizeArr = (a?: number[]): string => {
-  const v = (a || []).map((x) => x || 0);
+const prizeArr = (a?: PrizeArr): string => {
+  const v = (a || []).map((x) => prizeItem(x).replace(/^฿/, ''));
   while (v.length && !v[v.length - 1]) v.pop();
   if (!v.length) return '';
-  if (v.length === 4 && v[2] && v[2] === v[3]) return `${v[0]}/${v[1]}/${v[2]}*2`;
-  return v.join('/');
+  return v.map((x) => x || '-').join(' / ');
 };
-/** เช่น { u: "สายบน 8000/4000/2000*2", l: "สายล่าง 2000/1000/500*2" } */
-export function prizeLines(c?: { prizes?: { u?: number[]; l?: number[] } } | null): string[] {
+/** เช่น "สายบน 8,000 / 4,000 / เหรียญทอง" (ตัวเลขล้วนเป็นบาท) */
+export function prizeLines(c?: PrizeCat): string[] {
   const u = prizeArr(c?.prizes?.u), l = prizeArr(c?.prizes?.l);
-  return [u && `${l ? 'สายบน' : 'เงินรางวัล'} ${u}`, l && `สายล่าง ${l}`].filter(Boolean) as string[];
+  return [u && `${l ? 'สายบน' : 'รางวัล'} ${u}`, l && `สายล่าง ${l}`].filter(Boolean) as string[];
 }
 
 /** แมตช์ที่ได้บาย (จบแล้วแต่มีฝั่งว่าง) — ไม่นับเป็นแมตช์จริง */

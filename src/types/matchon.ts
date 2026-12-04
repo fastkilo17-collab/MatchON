@@ -78,8 +78,8 @@ export interface Category {
   fee: number;
   shuttle_fee?: number;
   shuttle_qty?: number;
-  /** เงินรางวัล (บาท) อันดับ 1-4 ของสายบน(u) และสายล่าง(l) */
-  prizes?: { u?: number[]; l?: number[] };
+  /** รางวัลอันดับ 1-4 ของสายบน(u) และสายล่าง(l) เป็นข้อความอิสระ (ตัวเลขล้วน = เงินบาท) เช่น "เหรียญทอง" */
+  prizes?: { u?: (number | string)[]; l?: (number | string)[] };
   format: BracketFormat;
   best_of: number;
   points: number;
