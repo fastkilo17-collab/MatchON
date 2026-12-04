@@ -291,16 +291,16 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
             {isMgr && !edit && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
                 <div className="text-[11px] font-bold text-slate-500">เปลี่ยนสถานะด่วน (ยืนยันก่อนเปลี่ยน)</div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] text-slate-500 w-14 shrink-0">ประเมิน</span>
+                <div className="text-[11px] text-slate-500">ประเมิน</div>
+                <div className="grid grid-cols-5 gap-1">
                   {(Object.entries(REG_STATUS_TH) as [RegStatus, string][]).map(([k, l]) => (
-                    <button key={k} type="button" disabled={live.status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะใบสมัครเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { status: k }); }} className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold ${live.status === k ? REG_TONE[k] : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
+                    <button key={k} type="button" disabled={live.status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะใบสมัครเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { status: k }); }} className={`min-h-[34px] px-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap ${live.status === k ? REG_TONE[k] : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
                   ))}
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] text-slate-500 w-14 shrink-0">ชำระเงิน</span>
+                <div className="text-[11px] text-slate-500">ชำระเงิน</div>
+                <div className="grid grid-cols-4 gap-1">
                   {(Object.entries(PAY_TH) as [PayStatus, string][]).map(([k, l]) => (
-                    <button key={k} type="button" disabled={live.pay_status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะชำระเงินเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { pay_status: k }); }} className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold ${live.pay_status === k ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
+                    <button key={k} type="button" disabled={live.pay_status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะชำระเงินเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { pay_status: k }); }} className={`min-h-[34px] px-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap ${live.pay_status === k ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
                   ))}
                 </div>
               </div>
