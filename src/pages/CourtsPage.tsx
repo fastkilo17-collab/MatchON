@@ -31,7 +31,7 @@ function CourtMenu({ name, maintenance, canCancelCall, onCancelCall, onToggle, o
       {open && (
         <>
           <button type="button" aria-label="ปิดเมนู" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
-          <div role="menu" className="absolute right-0 bottom-full mb-1 z-40 min-w-[180px] rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+          <div role="menu" className={`absolute right-0 ${maintenance ? 'top-full mt-1' : 'bottom-full mb-1'} z-40 min-w-[180px] rounded-xl border border-slate-200 bg-white shadow-lg py-1`}>
             {canCancelCall && <button type="button" role="menuitem" onClick={run(onCancelCall)} className={`${item} text-slate-700`}><RotateCcw className="w-3.5 h-3.5" /> ยกเลิกการเรียก</button>}
             <button type="button" role="menuitem" onClick={run(onToggle)} className={`${item} text-slate-700`}>{maintenance ? <Play className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />} {maintenance ? 'เปิดใช้สนาม' : 'งดใช้สนาม'}</button>
             <button type="button" role="menuitem" onClick={run(onDelete)} className={`${item} text-red-600`}><Trash2 className="w-3.5 h-3.5" /> ลบสนาม</button>
@@ -155,7 +155,7 @@ export function CourtsPage() {
             live: { label: 'กำลังแข่ง', textCls: 'text-red-600', cardCls: 'border-red-200 bg-white' },
             wait: { label: 'รอเริ่มแข่ง', textCls: 'text-amber-700', cardCls: 'border-amber-200 bg-white' },
             free: { label: 'สนามว่าง', textCls: 'text-emerald-700', cardCls: 'border-slate-200/80 bg-white' },
-            off: { label: 'งดใช้งาน', textCls: 'text-slate-400', cardCls: 'border-slate-300 bg-slate-100 opacity-75' },
+            off: { label: 'งดใช้งาน', textCls: 'text-slate-400', cardCls: 'border-slate-300 bg-slate-100' },
           }[kind];
 
           const courtRefs = tReferees
@@ -171,7 +171,7 @@ export function CourtsPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h3 className="font-display text-lg font-bold text-slate-900 truncate">{court.name}</h3>
+                    <h3 className={`font-display text-lg font-bold truncate ${kind === 'off' ? 'text-slate-500' : 'text-slate-900'}`}>{court.name}</h3>
                   </div>
                   <span className={`text-xs font-bold shrink-0 ${statusMeta.textCls}`}>{statusMeta.label}{kind === 'off' ? ' · พับการ์ด' : ''}</span>
                 </div>
