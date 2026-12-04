@@ -164,6 +164,8 @@ function withAutoReferees(referees: Referee[], tid: string, courtCount: number):
   }
   return [...referees, ...add];
 }
+/** รายการจากลิงก์แชร์ (?t=) จดไว้ครั้งเดียวตอนเปิดแอป ใช้เลือกรายการหลังโหลดข้อมูลเสร็จ */
+let SHARED_TID = '';
 const INITIAL_STATE: MatchONState = { role: 'player', activeTid: '', ...EMPTY_DATA };
 
 export function MatchONProvider({ children }: { children: React.ReactNode }) {
@@ -176,6 +178,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       const qs = new URLSearchParams(window.location.search);
       const sharedT = qs.get('t');
       if (sharedT) {
+        SHARED_TID = sharedT;
         localStorage.setItem(ACTIVE_KEY, sharedT);
         const sp = qs.get('p') as NavRoute | null;
         window.history.replaceState(null, '', window.location.pathname);
@@ -230,11 +233,14 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     synced.current = l.data;
     latest.current = data2;
     setProfile(l.profile);
+    // อ่าน/ล้างค่า "โหลดครั้งแรก" นอก updater (updater อาจถูกเรียกซ้ำ ทำให้ค่าเพี้ยน)
+    const first = firstLoad.current;
+    firstLoad.current = false;
     setState((prev) => {
       let activeTid = prev.activeTid;
-      const first = firstLoad.current;
-      firstLoad.current = false;
-      if (!activeTid && first) {
+      if (first && SHARED_TID) {
+        activeTid = SHARED_TID;
+      } else if (!activeTid && first) {
         try {
           activeTid = localStorage.getItem(ACTIVE_KEY) || '';
         } catch {
