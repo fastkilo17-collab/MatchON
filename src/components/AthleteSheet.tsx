@@ -288,6 +288,24 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
               {live.seed != null && <span className="text-sm font-bold px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700">มือวาง {live.seed}</span>}
             </div>
 
+            {isMgr && !edit && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+                <div className="text-[11px] font-bold text-slate-500">เปลี่ยนสถานะด่วน (ยืนยันก่อนเปลี่ยน)</div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-slate-500 w-14 shrink-0">ประเมิน</span>
+                  {(Object.entries(REG_STATUS_TH) as [RegStatus, string][]).map(([k, l]) => (
+                    <button key={k} type="button" disabled={live.status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะใบสมัครเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { status: k }); }} className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold ${live.status === k ? REG_TONE[k] : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-slate-500 w-14 shrink-0">ชำระเงิน</span>
+                  {(Object.entries(PAY_TH) as [PayStatus, string][]).map(([k, l]) => (
+                    <button key={k} type="button" disabled={live.pay_status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะชำระเงินเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { pay_status: k }); }} className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold ${live.pay_status === k ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {canSee && <Section icon={Trophy} title="ทีม / ก๊วน">
               {edit && d ? (
                 <input className={inp} value={d.club} onChange={(e) => set({ club: e.target.value })} placeholder="ชื่อทีม / ก๊วน" />
