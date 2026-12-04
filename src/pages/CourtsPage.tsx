@@ -166,17 +166,17 @@ export function CourtsPage() {
           return (
             <div
               key={court.id}
-              className={`rounded-2xl border p-3 flex flex-col justify-between gap-2 ${statusMeta.cardCls}`}
+              className={`rounded-2xl border p-3 flex flex-col justify-between gap-2 ${statusMeta.cardCls} ${kind === 'off' ? 'py-2' : ''}`}
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <h3 className="font-display text-lg font-bold text-slate-900 truncate">{court.name}</h3>
                   </div>
-                  <span className={`text-xs font-bold shrink-0 ${statusMeta.textCls}`}>{statusMeta.label}</span>
+                  <span className={`text-xs font-bold shrink-0 ${statusMeta.textCls}`}>{statusMeta.label}{kind === 'off' ? ' · พับการ์ด' : ''}</span>
                 </div>
 
-                {m ? (
+                {kind === 'off' ? null : m ? (
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
                     <div className="flex items-center justify-between text-xs text-slate-500">
                       <span className="flex items-center gap-1.5 min-w-0">
@@ -212,11 +212,11 @@ export function CourtsPage() {
                   </div>
                 ) : (
                   <div className="py-6 text-center text-xs text-slate-400">
-                    {kind === 'off' ? 'งดใช้สนามชั่วคราว (พักการใช้งาน)' : 'พร้อมเรียกแมตช์ลงสนาม'}
+                    พร้อมเรียกแมตช์ลงสนาม
                   </div>
                 )}
 
-                {courtRefs && (
+                {courtRefs && kind !== 'off' && (
                   <div className="text-xs text-slate-500">กรรมการประจำสนาม: {courtRefs}</div>
                 )}
               </div>
@@ -274,7 +274,7 @@ export function CourtsPage() {
                 );
               })()}
               {isManager && (
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                <div className={`flex flex-wrap items-center gap-2 ${kind === 'off' ? '' : 'pt-2 border-t border-slate-100'}`}>
                   {kind !== 'off' && (<>
                   {kind === 'wait' && m && (
                     <button
