@@ -52,7 +52,8 @@ function ppValue(id: string, amount: number): string {
 }
 
 function RegisterForm() {
-  const { state, activeTournament, setActiveTid, addRegistration, navigate, toast, role } = useMatchON();
+  const { state, activeTournament, setActiveTid, addRegistration, navigate, toast } = useMatchON();
+  const role = state.role;
   const openTournaments = state.tournaments.filter((t) => t.status === 'open');
   const targetTournament =
     openTournaments.find((t) => t.id === activeTournament?.id) || openTournaments[0] || null;
