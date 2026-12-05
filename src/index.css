@@ -230,3 +230,9 @@ html[data-theme="rose"] .side-dark {
   --color-blue-700: #ffe4d8;
   background: #2a0517;
 }
+
+/* ขอบการ์ดทุกที่เข้มขึ้น (ผสมสี slate-200 กับ slate-400 ตามธีมที่ใช้อยู่) */
+.border-slate-200:not([class*="hover:border"]),
+.border-slate-200\/80:not([class*="hover:border"]) {
+  border-color: color-mix(in oklab, var(--color-slate-200) 55%, var(--color-slate-400));
+}
