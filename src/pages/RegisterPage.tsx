@@ -74,7 +74,6 @@ function RegisterForm() {
   const [consent, setConsent] = useState(true);
   const [p1File, setP1File] = useState<File | null>(null);
   const [p2File, setP2File] = useState<File | null>(null);
-  const [slipFile, setSlipFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!targetTournament) {
@@ -137,13 +136,18 @@ function RegisterForm() {
         toast('กรุณาแนบรูปถ่ายผู้เล่นให้ครบ', 'err');
         return;
       }
+      if (!consent) {
+        toast('กรุณาติ๊กยอมรับกติกาการแข่งขันก่อนไปต่อ', 'err');
+        return;
+      }
       setStep(3);
     }
   };
 
   const handleSubmit = async () => {
     if (!consent) {
-      toast('กรุณายอมรับกติกาการแข่งขันก่อนส่งใบสมัคร', 'err');
+      setStep(2);
+      toast('กรุณาติ๊กยอมรับกติกาการแข่งขันก่อนส่งใบสมัคร', 'err');
       return;
     }
     if (submitting || !p1File) return;
@@ -174,21 +178,12 @@ function RegisterForm() {
         });
         if (!res) continue;
         ok++;
-        if (slipFile && res.token && catTotal(c) > 0) {
-          try {
-            const path = await uploadPhoto('slips', `${tid}/${res.id}`, slipFile);
-            await rpcSubmitSlip(res.id, res.token, path);
-          } catch {
-            toast('ส่งสลิปไม่สำเร็จ แนบใหม่ได้ที่หน้า "การสมัครของฉัน"', 'err');
-          }
-        }
       }
       if (ok) {
         toast(`ส่งใบสมัคร ${ok} รุ่นเรียบร้อยแล้ว`);
         setSelectedCatIds([]);
         setP1File(null);
         setP2File(null);
-        setSlipFile(null);
         setStep(1);
         await sb.auth.getSession();
         navigate('my');
@@ -239,7 +234,7 @@ function RegisterForm() {
           {[
             [1, `1. เลือกรุ่น${selectedCats.length ? ' · ' + selectedCats.map((c) => c.name).join(', ') : ''}`],
             [2, '2. ข้อมูลนักกีฬา'],
-            [3, '3. ชำระและยืนยัน'],
+            [3, '3. ตรวจสอบและยืนยัน'],
           ].map(([num, label]) => {
             const n = num as number;
             const active = step >= n;
@@ -360,13 +355,23 @@ function RegisterForm() {
               </label>
             </div>
           )}
+
+          <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-600">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-blue-600 rounded"
+            />
+            <span>ข้าพเจ้ายืนยันว่าข้อมูลนักกีฬาถูกต้องและยินยอมปฏิบัติตามกติกาของรายการแข่งขัน</span>
+          </label>
         </div>
       )}
 
       {/* Step 3: Summary & PromptPay QR */}
       {step === 3 && (
         <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-4">
-          <h3 className="font-display text-base font-bold text-slate-900">ตรวจสอบและชำระค่าสมัคร</h3>
+          <h3 className="font-display text-base font-bold text-slate-900">ตรวจสอบและยืนยันการสมัคร</h3>
 
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2 text-sm">
             {selectedCats.map((c) => (
@@ -393,41 +398,17 @@ function RegisterForm() {
               </span>
             </div>
             <div className="flex items-center justify-between pt-1">
-              <span className="font-semibold text-slate-900">ยอดรวมที่ต้องชำระ</span>
+              <span className="font-semibold text-slate-900">ยอดรวมค่าสมัคร</span>
               <span className="font-display text-xl font-bold tabular-nums text-blue-600">
                 {totalFee ? baht(totalFee) : 'ฟรี'}
               </span>
             </div>
           </div>
 
-          {totalFee > 0 && (
-            <div className="p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
-              <QrCodeSvg value={ppValue(targetTournament.promptpay_id, totalFee)} size={136} />
-              <div className="text-center sm:text-left space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700">
-                  <QrCode className="w-4 h-4" />
-                  สแกนจ่าย PromptPay
-                </div>
-                <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                  {targetTournament.promptpay_id || 'ผู้จัดยังไม่ได้ตั้งค่าพร้อมเพย์'}
-                </div>
-                <p className="text-xs text-slate-500">
-                  โอนแล้วแนบสลิปด้านล่าง (หรือส่งภายหลังที่หน้า “การสมัครของฉัน”)
-                </p>
-                <input type="file" accept="image/*" onChange={(e) => setSlipFile(e.target.files?.[0] || null)} className="text-xs max-w-[220px]" />
-              </div>
-            </div>
-          )}
+          <div className="text-xs rounded-xl bg-blue-50 border border-blue-100 text-blue-900 p-3">
+            {totalFee > 0 ? 'หลังกดยืนยัน ไปชำระเงินสแกน QR PromptPay และแนบสลิปได้ที่หน้า “การสมัครของฉัน”' : 'รุ่นที่เลือกไม่มีค่าสมัคร กดยืนยันได้เลย'}
+          </div>
 
-          <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-600">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 w-4 h-4 accent-blue-600 rounded"
-            />
-            <span>ข้าพเจ้ายืนยันว่าข้อมูลนักกีฬาถูกต้องและยินยอมปฏิบัติตามกติกาของรายการแข่งขัน</span>
-          </label>
         </div>
       )}
 
@@ -469,9 +450,13 @@ function RegisterForm() {
 }
 
 function RegActions({ r }: { r: Registration }) {
-  const { toast, reload } = useMatchON();
+  const { toast, reload, state } = useMatchON();
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const payCat = state.categories.find((c) => c.id === r.category_id);
+  const payTour = state.tournaments.find((t) => t.id === r.tournament_id);
+  const payAmt = catTotal(payCat);
   const [f, setF] = useState({ club: r.club || '', n1: r.p1_name, k1: r.p1_nick || '', ph1: r.p1_phone || '', n2: r.p2_name || '', k2: r.p2_nick || '' });
   const token = r.edit_token;
   const canSlip = !!token && r.pay_status !== 'paid';
@@ -556,6 +541,25 @@ function RegActions({ r }: { r: Registration }) {
           </button>
         )}
       </div>
+      {canSlip && payAmt > 0 && (
+        <div className="rounded-xl border border-slate-200 overflow-hidden">
+          <button type="button" onClick={() => setPayOpen((v) => !v)} className="w-full min-h-[40px] px-3 flex items-center gap-2 text-xs font-semibold text-slate-800 bg-slate-50">
+            <QrCode className="w-4 h-4 text-blue-700" />
+            ชำระเงิน {baht(payAmt)}
+            <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${payOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {payOpen && (
+            <div className="p-3 flex flex-col sm:flex-row items-center gap-4">
+              <QrCodeSvg value={ppValue(payTour?.promptpay_id || '', payAmt)} size={136} />
+              <div className="text-center sm:text-left space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700"><QrCode className="w-4 h-4" />สแกนจ่าย PromptPay</div>
+                <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">{payTour?.promptpay_id || 'ผู้จัดยังไม่ได้ตั้งค่าพร้อมเพย์'}</div>
+                <p className="text-xs text-slate-500">โอนแล้วกด “📎 แนบสลิปโอนเงิน” ด้านบนเพื่อส่งสลิป</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       {token && locked && <div className="text-[11px] text-slate-500">ประเมินผ่านแล้ว — แก้ไข ลบ หรือยกเลิกได้เฉพาะผู้จัด</div>}
       {token && !locked && (
         <div className="flex flex-wrap gap-2 pt-1">
