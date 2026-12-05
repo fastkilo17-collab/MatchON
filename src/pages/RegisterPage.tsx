@@ -52,7 +52,7 @@ function ppValue(id: string, amount: number): string {
 }
 
 function RegisterForm() {
-  const { state, activeTournament, setActiveTid, addRegistration, navigate, toast } = useMatchON();
+  const { state, activeTournament, setActiveTid, addRegistration, navigate, toast, role } = useMatchON();
   const openTournaments = state.tournaments.filter((t) => t.status === 'open');
   const targetTournament =
     openTournaments.find((t) => t.id === activeTournament?.id) || openTournaments[0] || null;
@@ -214,7 +214,7 @@ function RegisterForm() {
               <p className="text-xs text-slate-500 mt-0.5">ปิดรับสมัคร {fmtDate(targetTournament.reg_deadline)}</p>
             )}
           </div>
-          {openTournaments.length > 1 && (
+          {role === 'organizer' && openTournaments.length > 1 && (
             <select
               value={targetTournament.id}
               onChange={(e) => {
