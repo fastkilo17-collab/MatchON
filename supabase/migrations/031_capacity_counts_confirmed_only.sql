@@ -1,0 +1,2 @@
+-- register_team: นับที่นั่งเฉพาะทีมสถานะ confirmed (เดิมนับ pending+confirmed)
+-- ใช้ replace บนนิยามฟังก์ชันปัจจุบัน: status in ('pending','confirmed') -> status = 'confirmed'

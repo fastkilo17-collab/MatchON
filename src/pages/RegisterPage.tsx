@@ -95,7 +95,7 @@ function RegisterForm() {
 
   const cats = state.categories.filter((c) => c.tournament_id === targetTournament.id);
   const regs = state.registrations.filter(
-    (r) => r.tournament_id === targetTournament.id && (r.status === 'pending' || r.status === 'confirmed'),
+    (r) => r.tournament_id === targetTournament.id && r.status === 'confirmed', // นับเฉพาะทีมที่ "ผ่าน"
   );
   const usedByCat = regs.reduce<Record<string, number>>((acc, r) => {
     acc[r.category_id] = (acc[r.category_id] || 0) + 1;
