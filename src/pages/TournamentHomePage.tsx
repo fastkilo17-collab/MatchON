@@ -56,7 +56,7 @@ export function TournamentHomePage() {
           </div>
         )}
         <div className={`${posters.length ? 'md:col-span-3' : 'md:col-span-5'} p-5 sm:p-7 space-y-3`}>
-          <div className="flex flex-wrap items-center gap-2"><DateChip t={t} /><StageBadge t={t} /></div>
+          <div className="flex flex-wrap items-center gap-2"><DateChip t={t} /><StageBadge t={t} /><ShareButton tid={t.id} name={t.name} iconOnly onDone={(m) => toast(m)} /></div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">{t.name}</h2>
           <div className="space-y-1.5 text-sm text-slate-600">
             <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /><span>{t.venue || 'ไม่ระบุสนาม'} · {t.courts} สนาม</span></div>
@@ -65,7 +65,6 @@ export function TournamentHomePage() {
             {t.reg_deadline && <div className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-slate-400" />ปิดรับสมัคร {fmtRange(t.reg_deadline.slice(0, 10), t.reg_deadline.slice(0, 10))}{t.reg_deadline.length > 10 ? ` ${t.reg_deadline.slice(11, 16)} น.` : ''}</div>}
           </div>
           {t.description && <p className="text-sm text-slate-600 whitespace-pre-line">{t.description}</p>}
-          <div className="pt-1"><ShareButton tid={t.id} name={t.name} label="แชร์รายการแข่ง" onDone={(m) => toast(m)} /></div>
         </div>
       </section>
 

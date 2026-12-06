@@ -256,7 +256,7 @@ export function MatchNo({ n, className = '' }: { n?: number | null; className?: 
 }
 
 /** ปุ่มแชร์รายการแข่ง: เปิดหน้าต่างแชร์ของเครื่อง (LINE/Facebook ฯลฯ) ถ้าไม่รองรับให้คัดลอกลิงก์ */
-export function ShareButton({ tid, name, page, label = 'แชร์', compact = false, onDone }: { tid: string; name: string; page?: string; label?: string; compact?: boolean; onDone?: (msg: string) => void }) {
+export function ShareButton({ tid, name, page, label = 'แชร์', compact = false, iconOnly = false, onDone }: { tid: string; name: string; page?: string; label?: string; compact?: boolean; iconOnly?: boolean; onDone?: (msg: string) => void }) {
   const go = async (e: React.MouseEvent) => {
     e.stopPropagation();
     const url = `${window.location.origin}${window.location.pathname}?t=${encodeURIComponent(tid)}${page ? `&p=${page}` : ''}`;
@@ -281,10 +281,10 @@ export function ShareButton({ tid, name, page, label = 'แชร์', compact =
       type="button"
       onClick={go}
       aria-label={`แชร์ ${name}`}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 hover:text-blue-700 text-slate-700 text-xs font-semibold ${compact ? 'min-h-[36px] px-3' : 'min-h-[42px] px-4'}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 hover:text-blue-700 text-slate-700 text-xs font-semibold ${iconOnly ? 'w-8 h-8' : compact ? 'min-h-[36px] px-3' : 'min-h-[42px] px-4'}`}
     >
       <Share2 className="w-4 h-4" />
-      {label}
+      {iconOnly ? null : label}
     </button>
   );
 }
