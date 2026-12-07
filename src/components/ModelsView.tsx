@@ -2,7 +2,7 @@ import { ScrollLock } from '../lib/scrollLock';
 import React from 'react';
 import { Camera, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { PhotoThumb } from './UiKit';
+import { PhotoThumb, PhotoLightbox } from './UiKit';
 import { avatarDataUri, photoUrl } from '../lib/supabase';
 import { deleteModel, saveModel, uploadModelPhoto, useModels, type AthleteModel } from '../lib/models';
 import type { Tournament } from '../types/matchon';
@@ -21,6 +21,7 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
   const cats = state.categories.filter((c) => c.tournament_id === tournament.id);
   const [form, setForm] = React.useState<Partial<AthleteModel> | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [zoom, setZoom] = React.useState<{ src: string; name: string } | null>(null);
 
   const submit = async () => {
     if (!form || !form.name?.trim()) { toast('กรอกชื่อนักกีฬาตัวอย่าง', 'err'); return; }
@@ -69,15 +70,15 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
               <div className="grid grid-cols-4 gap-2">
                 {list.map((m) => (
                   <div key={m.id} className="relative aspect-square self-start w-full rounded-2xl overflow-hidden bg-slate-200 min-w-0">
-                    <img src={m.photo ? photoUrl(m.photo) : avatarDataUri(m.name)} alt={m.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 pt-5 pb-1.5 leading-tight text-center">
+                    <img src={m.photo ? photoUrl(m.photo) : avatarDataUri(m.name)} alt={m.name} loading="lazy" onClick={() => setZoom({ src: m.photo ? photoUrl(m.photo) : avatarDataUri(m.name), name: m.nick || m.name })} className="absolute inset-0 w-full h-full object-cover cursor-zoom-in" />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 pt-5 pb-1.5 leading-tight text-center pointer-events-none">
                       <div className="text-[11px] font-semibold text-white truncate">{m.nick || m.name}</div>
                       {m.note && <div className="text-[9px] text-amber-200 truncate">{m.note}</div>}
                     </div>
                     {editable && (
                       <div className="absolute top-1 right-1 flex flex-col gap-1">
-                        <button type="button" aria-label="แก้ไข" onClick={() => setForm(m)} className="w-7 h-7 grid place-items-center rounded-full bg-white/90 text-slate-700"><Pencil className="w-3.5 h-3.5" /></button>
-                        <button type="button" aria-label="ลบ" onClick={() => void remove(m)} className="w-7 h-7 grid place-items-center rounded-full bg-white/90 text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                        <button type="button" aria-label="แก้ไข" onClick={() => setForm(m)} className="w-5 h-5 grid place-items-center rounded-full bg-white/90 text-slate-700"><Pencil className="w-3 h-3" /></button>
+                        <button type="button" aria-label="ลบ" onClick={() => void remove(m)} className="w-5 h-5 grid place-items-center rounded-full bg-white/90 text-red-600"><Trash2 className="w-3 h-3" /></button>
                       </div>
                     )}
                   </div>
@@ -89,6 +90,7 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
         );
       })}
 
+      <PhotoLightbox src={zoom?.src || null} caption={zoom?.name} onClose={() => setZoom(null)} />
       {editable && form && (
         <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-end sm:place-items-center overscroll-contain" onClick={() => setForm(null)}>
           <ScrollLock />
