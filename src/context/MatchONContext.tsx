@@ -213,7 +213,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // role is derived from the signed in account, never chosen by hand
-  const canCreate = !!profile && ['organizer', 'staff', 'super_admin'].includes(profile.role || '');
+  const canCreate = !!profile && profile.role === 'super_admin'; // สร้างรายการได้เฉพาะผู้ดูแลระบบ
   const isAdmin = profile?.role === 'super_admin';
   const role = canCreate || manageable.current.size > 0 ? 'organizer' : 'player';
 

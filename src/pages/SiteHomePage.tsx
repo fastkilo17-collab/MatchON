@@ -246,7 +246,7 @@ export function SiteHomePage() {
               <div className="text-xs text-white/80">สนใจติดต่อ admin<br />สแกน QR</div>
             </>
           ) : (
-            <button type="button" onClick={() => navigate('settings')} className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm">สนใจติดต่อ admin</button>
+            <div className="text-xs text-white/80 rounded-xl border border-white/20 px-4 py-3">สนใจเป็นผู้จัด<br />ติดต่อ admin ผู้ดูแลระบบ</div>
           )}
         </div>
       </section>

@@ -338,7 +338,8 @@ export async function rpcUpdateProfile(name: string, phone: string, avatar?: str
 }
 
 export interface StaffRow {
-  id: string;
+  id: string | null;
+  is_owner?: boolean;
   user_id: string;
   email: string | null;
   display_name: string | null;

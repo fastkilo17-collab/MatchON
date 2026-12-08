@@ -28,7 +28,7 @@ import {
 import { tourStage, byNearestDate, fmtDate } from '../utils/bracket';
 import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from '../components/TourCard';
 import { ResponsiveSheet, ShareButton } from '../components/UiKit';
-import { resizeImage, photoUrl } from '../lib/supabase';
+import { resizeImage, photoUrl, sb } from '../lib/supabase';
 
 export type TournamentsMode = 'list' | 'mine' | 'cats' | 'info';
 
@@ -37,6 +37,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     state,
     profile,
     isAdmin,
+    canCreate,
     isManagerOf,
     toggleFeatured,
     activeTournament,
@@ -61,6 +62,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const [tSheetOpen, setTSheetOpen] = useState(false);
   const [infoTid, setInfoTid] = useState<string | null>(null);
   const [editingT, setEditingT] = useState<Tournament | null>(null);
+  const [organizerQ, setOrganizerQ] = useState('');
+  const [savingT, setSavingT] = useState(false);
   const [tForm, setTForm] = useState({
     name: '',
     venue: '',
@@ -136,6 +139,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
   const openCreateT = () => {
     setEditingT(null);
+    setOrganizerQ('');
     const today = new Date().toISOString().slice(0, 10);
     setTForm({
       name: '',
@@ -206,12 +210,23 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     setTForm((x) => ({ ...x, posters: [...x.posters, ...out].slice(0, 8) }));
   };
 
-  const handleSaveT = (e: React.FormEvent) => {
+  const handleSaveT = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tForm.name.trim()) return;
+    if (!tForm.name.trim() || savingT) return;
+    if (!editingT && !canCreate) return toast('เฉพาะผู้ดูแลระบบที่สร้างรายการได้', 'err');
+    // สร้างรายการใหม่: ผู้ดูแลระบบระบุชื่อ/อีเมลผู้จัด (ว่าง = ตัวเองเป็นผู้จัด)
+    let organizer_id: string | undefined;
+    if (!editingT && organizerQ.trim()) {
+      setSavingT(true);
+      const { data, error } = await sb.rpc('resolve_user', { p_q: organizerQ.trim() });
+      setSavingT(false);
+      if (error || !data) return toast(error?.message || 'ไม่พบบัญชีผู้จัด', 'err');
+      organizer_id = data as string;
+    }
     saveTournament({
       id: editingT?.id,
       ...tForm,
+      ...(organizer_id ? { organizer_id } : {}),
       name: tForm.name.trim(),
       venue: tForm.venue.trim(),
       description: tForm.description.trim(),
@@ -220,7 +235,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       format_text: tForm.format_text.trim(),
       rules_text: tForm.rules_text.trim(),
       notice: tForm.notice.trim(),
-    });
+    } as any);
     setTSheetOpen(false);
   };
 
@@ -346,7 +361,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           <h3 className="font-display text-lg font-bold text-slate-900">
             {mode === 'list' ? 'รายการแข่งขัน' : 'รายการของฉัน'} ({shownTournaments.length})
           </h3>
-          {isOrganizer && (
+          {canCreate && (
             <button
               type="button"
               onClick={openCreateT}
@@ -518,7 +533,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         subtitle="กำหนดชื่อรายการ สถานที่ จำนวนสนาม และเวลาแข่ง"
         footer={
           <div className="flex items-center gap-2.5">
-            {editingT && (
+            {editingT && (isAdmin || (editingT as any).organizer_id === profile?.id) && (
               <button
                 type="button"
                 onClick={() => {
@@ -549,6 +564,18 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         }
       >
         <form id="t-form" onSubmit={handleSaveT} className="space-y-4">
+          {!editingT && canCreate && (
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">ชื่อผู้จัด (อีเมล หรือชื่อที่แสดงในระบบ)</span>
+              <input
+                value={organizerQ}
+                onChange={(e) => setOrganizerQ(e.target.value)}
+                placeholder="ว่าง = ตัวคุณเองเป็นผู้จัด"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+              />
+              <span className="block text-[11px] text-slate-500">ผู้จัดต้องล็อกอินเข้าระบบอย่างน้อยหนึ่งครั้ง จะจัดการได้เฉพาะรายการนี้ และจะอยู่ในหน้า “จัดการ Staff” เป็น (ผู้จัด)</span>
+            </label>
+          )}
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">ชื่อรายการแข่งขัน *</span>
             <input

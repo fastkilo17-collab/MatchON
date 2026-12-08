@@ -21,7 +21,6 @@ const TournamentHomePage = lazy(() => import('./pages/TournamentHomePage').then(
 const TournamentsPage = lazy(() => import('./pages/TournamentsPage').then((m) => ({ default: m.TournamentsPage })));
 const MyRegistrationsPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.MyRegistrationsPage })));
 const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
-const AdminRequestsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.AdminRequestsPage })));
 const ReportsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.ReportsPage })));
 const ResultsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.ResultsPage })));
 const RulesStaffPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.RulesStaffPage })));
@@ -94,8 +93,6 @@ function RouteSwitch() {
       return <SiteHomePage />;
     case 'roster':
       return <AthletesPage />;
-    case 'admin':
-      return <AdminRequestsPage />;
     default:
       return <DashboardPage />;
   }

@@ -880,14 +880,14 @@ export function SettingsPage() {
           </div>
         </section>
       )}
-      <OrganizerRequestCard />
     </div>
   );
 }
 
 export function StaffPage() {
-  const { activeTournament, isManagerOf, state, toast } = useMatchON();
+  const { activeTournament, isManagerOf, state, toast, profile, isAdmin } = useMatchON();
   const [rows, setRows] = useState<StaffRow[]>([]);
+  const [newOrg, setNewOrg] = useState('');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const tid = activeTournament?.id || '';
@@ -902,7 +902,17 @@ export function StaffPage() {
   if (!activeTournament) {
     return <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>;
   }
-  const owner = state.role === 'organizer' && isManagerOf(tid);
+  // เพิ่ม staff ได้: ผู้จัด/staff ของรายการนี้  ลบ staff ได้: ผู้จัดเจ้าของรายการ หรือผู้ดูแลระบบ เท่านั้น
+  const canAdd = state.role === 'organizer' && isManagerOf(tid);
+  const canRemove = isAdmin || (activeTournament as any).organizer_id === profile?.id;
+  const changeOrganizer = async () => {
+    if (!newOrg.trim()) return;
+    const { error } = await sb.rpc('set_organizer', { p_tournament: tid, p_q: newOrg.trim() });
+    if (error) return toast(error.message, 'err');
+    toast('เปลี่ยนผู้จัดแล้ว');
+    setNewOrg('');
+    await load();
+  };
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!q.trim()) return;
@@ -925,33 +935,38 @@ export function StaffPage() {
       <div>
         <h2 className="font-display text-xl font-bold text-slate-900">จัดการ Staff · {activeTournament.name}</h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Staff จัดการรายการนี้ร่วมกับผู้จัดได้ (สายแข่ง ตาราง คะแนน นักกีฬา) แต่ลบรายการหรือเพิ่ม staff เองไม่ได้
+          ผู้จัดและ staff จัดการได้เฉพาะรายการนี้ · เพิ่ม staff ได้ทั้งผู้จัดและ staff แต่ลบ staff ได้เฉพาะผู้จัดหรือผู้ดูแลระบบ
         </p>
       </div>
       <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
-        <h3 className="font-display text-base font-bold text-slate-900">รายชื่อ Staff ({rows.length})</h3>
+        <h3 className="font-display text-base font-bold text-slate-900">ทีมงาน ({rows.length})</h3>
         <div className="divide-y divide-slate-100">
           {rows.map((r) => (
-            <div key={r.id} className="py-3 flex items-center gap-3">
+            <div key={r.id || `o-${r.user_id}`} className="py-3 flex items-center gap-3">
               {r.avatar_url ? (
                 <img src={r.avatar_url} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full object-cover bg-slate-100" />
               ) : (
                 <div className="w-10 h-10 rounded-full bg-slate-100 grid place-items-center text-slate-400">👤</div>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold text-slate-900 truncate">{r.display_name || r.email || 'ผู้ใช้'}</div>
+                <div className="text-sm font-bold text-slate-900 truncate">{r.display_name || r.email || 'ผู้ใช้'} <span className={r.is_owner ? 'text-orange-600 font-semibold' : 'text-slate-500 font-normal'}>({r.is_owner ? 'ผู้จัด' : 'staff'})</span></div>
                 <div className="text-xs text-slate-500 truncate">{r.email || 'บัญชี LINE'}</div>
               </div>
-              {owner && (
-                <button type="button" onClick={() => { if (window.confirm(`ลบ ${r.display_name || r.email || 'ผู้ใช้'} ออกจาก Staff?`)) void remove(r.id); }} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-red-50 text-red-600">
+              {canRemove && !r.is_owner && r.id && (
+                <button type="button" onClick={() => { if (window.confirm(`ลบ ${r.display_name || r.email || 'ผู้ใช้'} ออกจาก Staff?`)) void remove(r.id as string); }} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-red-50 text-red-600">
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}
             </div>
           ))}
-          {!rows.length && <div className="py-6 text-center text-sm text-slate-400">ยังไม่มี staff</div>}
         </div>
-        {owner && (
+        {isAdmin && (
+          <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
+            <input value={newOrg} onChange={(e) => setNewOrg(e.target.value)} placeholder="เปลี่ยนผู้จัด: อีเมล หรือชื่อที่แสดง" className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm" />
+            <button type="button" onClick={() => void changeOrganizer()} className="min-h-[44px] px-5 rounded-xl bg-orange-600 text-white text-xs font-semibold">เปลี่ยนผู้จัด</button>
+          </div>
+        )}
+        {canAdd && (
           <form onSubmit={add} className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
             <input
               value={q}
@@ -966,205 +981,6 @@ export function StaffPage() {
         )}
         <p className="text-[11px] text-slate-400">ให้ staff ล็อกอินเข้าเว็บ (LINE หรืออีเมล) อย่างน้อยหนึ่งครั้งก่อน แล้วพิมพ์อีเมลหรือชื่อที่แสดงให้ตรง</p>
       </section>
-    </div>
-  );
-}
-
-/* ---------------- organizer approval ---------------- */
-type OrgReq = {
-  id: string; status: 'pending' | 'approved' | 'rejected'; name: string; org?: string | null; phone?: string | null;
-  reason?: string | null; admin_note?: string | null; created_at: string; decided_at?: string | null;
-  avatar_url?: string | null; display_name?: string | null; msgs?: number; unread?: number;
-};
-const REQ_TH = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ' } as const;
-
-
-type ReqMsg = { id: string; from_admin: boolean; body: string; created_at: string };
-/** แชทระหว่างผู้ขอสิทธิ์ผู้จัดกับผู้ดูแล (ผ่าน RPC ตรวจสิทธิ์ฝั่งฐานข้อมูล) */
-function RequestChat({ requestId, asAdmin }: { requestId: string; asAdmin: boolean }) {
-  const { toast } = useMatchON();
-  const [msgs, setMsgs] = useState<ReqMsg[]>([]);
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const endRef = React.useRef<HTMLDivElement>(null);
-  const load = React.useCallback(async () => {
-    const { data } = await sb.rpc('list_request_msgs', { p_request: requestId });
-    setMsgs((data as ReqMsg[]) || []);
-  }, [requestId]);
-  React.useEffect(() => {
-    void load();
-    const t = window.setInterval(() => { if (!document.hidden) void load(); }, 10000);
-    return () => window.clearInterval(t);
-  }, [load]);
-  React.useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }); }, [msgs.length]);
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const b = text.trim();
-    if (!b) return;
-    setBusy(true);
-    const { error } = await sb.rpc('send_request_msg', { p_request: requestId, p_body: b });
-    setBusy(false);
-    if (error) return toast(error.message, 'err');
-    setText('');
-    await load();
-  };
-  return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
-      <div className="max-h-56 overflow-y-auto space-y-1.5">
-        {!msgs.length && <div className="text-[11px] text-slate-400 text-center py-3">ยังไม่มีข้อความ พิมพ์ทักทายได้เลย</div>}
-        {msgs.map((m) => {
-          const mine = m.from_admin === asAdmin;
-          return (
-            <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[82%] rounded-2xl px-3 py-1.5 text-xs whitespace-pre-line break-words ${mine ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-800'}`}>
-                {!mine && <div className="text-[10px] font-bold opacity-70">{m.from_admin ? 'ผู้ดูแล' : 'ผู้ขอ'}</div>}
-                {m.body}
-                <div className={`text-[9px] mt-0.5 ${mine ? 'text-white/70' : 'text-slate-400'}`}>{new Date(m.created_at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-              </div>
-            </div>
-          );
-        })}
-        <div ref={endRef} />
-      </div>
-      <form onSubmit={send} className="flex gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="พิมพ์ข้อความ…" aria-label="ข้อความ" className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl border border-slate-200 bg-white text-sm" />
-        <button disabled={busy || !text.trim()} className="min-h-[42px] px-4 rounded-xl bg-blue-600 text-white text-xs font-semibold disabled:opacity-50">ส่ง</button>
-      </form>
-    </div>
-  );
-}
-
-/** ฟอร์มขอสิทธิ์ผู้จัด (แสดงในหน้าโปรไฟล์ สำหรับผู้ที่ยังไม่ใช่ผู้จัด) */
-export function OrganizerRequestCard() {
-  const { profile, canCreate, toast, reload } = useMatchON();
-  const [req, setReq] = useState<OrgReq | null | undefined>(undefined);
-  const [f, setF] = useState({ name: '', org: '', phone: '', reason: '' });
-  const [busy, setBusy] = useState(false);
-  const [chatOn, setChatOn] = useState(false);
-  const load = React.useCallback(async () => {
-    const { data } = await sb.rpc('my_organizer_request');
-    setReq((data as OrgReq) || null);
-  }, []);
-  React.useEffect(() => {
-    if (!profile || canCreate) return;
-    void load();
-    const t = window.setInterval(() => { if (!document.hidden) void load(); }, 20000);
-    return () => window.clearInterval(t);
-  }, [profile?.id, canCreate, load]);
-  React.useEffect(() => {
-    setF((x) => ({ ...x, name: x.name || profile?.display_name || '', phone: x.phone || profile?.phone || '' }));
-  }, [profile?.display_name, profile?.phone]);
-  if (!profile || canCreate || req === undefined) return null;
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const { error } = await sb.rpc('request_organizer', { p_name: f.name, p_org: f.org, p_phone: f.phone, p_reason: f.reason });
-    setBusy(false);
-    if (error) return toast(error.message, 'err');
-    toast('ส่งคำขอแล้ว รอผู้ดูแลอนุมัติ');
-    await load();
-    await reload();
-  };
-  const inp = 'w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm mt-1';
-  const pending = req?.status === 'pending';
-  return (
-    <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3">
-      <h3 className="font-display text-base font-bold text-slate-900">ขอสิทธิ์ผู้จัดการแข่งขัน</h3>
-      {req && (
-        <div className={`text-xs rounded-xl p-3 border ${req.status === 'approved' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : req.status === 'rejected' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
-          <b>สถานะคำขอ: {REQ_TH[req.status]}</b>
-          {req.admin_note && <div className="mt-1">หมายเหตุจากผู้ดูแล: {req.admin_note}</div>}
-          {req.status === 'approved' && <div className="mt-1">รีเฟรชหน้าเว็บเพื่อใช้สิทธิ์ผู้จัด</div>}
-        </div>
-      )}
-      {req?.id && (
-        <div className="space-y-1.5">
-          <button type="button" onClick={() => { setChatOn((v) => !v); setTimeout(() => void load(), 800); }} aria-expanded={chatOn} className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
-            แชทกับผู้ดูแล
-            {!chatOn && !!req.unread && <span aria-label={`${req.unread} ข้อความใหม่`} className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center tabular-nums">{req.unread}</span>}
-          </button>
-          {chatOn && <RequestChat requestId={req.id} asAdmin={false} />}
-        </div>
-      )}
-      <form onSubmit={submit} className="space-y-2.5">
-        <label className="block text-xs font-semibold text-slate-600">ชื่อผู้จัด *<input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={inp} /></label>
-        <label className="block text-xs font-semibold text-slate-600">ชมรม / องค์กร<input value={f.org} onChange={(e) => setF({ ...f, org: e.target.value })} className={inp} /></label>
-        <label className="block text-xs font-semibold text-slate-600">เบอร์โทรติดต่อ<input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} className={inp} /></label>
-        <label className="block text-xs font-semibold text-slate-600">เหตุผล / รายการที่จะจัด<textarea rows={3} maxLength={500} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} className={inp + ' py-2'} /></label>
-        <button disabled={busy} className="w-full min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold">
-          {busy ? 'กำลังส่ง…' : pending ? 'อัปเดตคำขอที่รออยู่' : 'ส่งคำขอ'}
-        </button>
-      </form>
-    </section>
-  );
-}
-
-/** หน้าผู้ดูแล: อนุมัติ/ปฏิเสธคำขอเป็นผู้จัด */
-export function AdminRequestsPage() {
-  const { isAdmin, toast } = useMatchON();
-  const [rows, setRows] = useState<OrgReq[]>([]);
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState<'pending' | 'all'>('pending');
-  const [chatOpen, setChatOpen] = useState<Record<string, boolean>>({});
-  const load = React.useCallback(async () => {
-    const { data, error } = await sb.rpc('list_organizer_requests');
-    if (error) toast(error.message, 'err');
-    else setRows((data as OrgReq[]) || []);
-  }, [toast]);
-  React.useEffect(() => {
-    if (!isAdmin) return;
-    void load();
-    const t = window.setInterval(() => { if (!document.hidden) void load(); }, 20000);
-    return () => window.clearInterval(t);
-  }, [isAdmin, load]);
-  if (!isAdmin) return <div className="p-8 text-center text-sm text-slate-500">เฉพาะผู้ดูแลระบบ</div>;
-  const decide = async (id: string, ok: boolean) => {
-    const { error } = await sb.rpc('decide_organizer_request', { p_id: id, p_approve: ok, p_note: notes[id] || '' });
-    if (error) return toast(error.message, 'err');
-    toast(ok ? 'อนุมัติเป็นผู้จัดแล้ว' : 'ปฏิเสธคำขอแล้ว');
-    await load();
-  };
-  const shown = rows.filter((r) => tab === 'all' || r.status === 'pending');
-  const pendingN = rows.filter((r) => r.status === 'pending').length;
-  return (
-    <div className="max-w-3xl mx-auto space-y-4">
-      <div>
-        <h2 className="font-display text-xl font-bold text-slate-900">คำขอเป็นผู้จัด</h2>
-        <p className="text-xs text-slate-500 mt-0.5">ผู้ใช้ที่ส่งคำขอจะเป็นผู้จัดได้ต่อเมื่อคุณอนุมัติ</p>
-      </div>
-      <div className="flex gap-2">
-        {([['pending', `รออนุมัติ (${pendingN})`], ['all', `ทั้งหมด (${rows.length})`]] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setTab(k)} className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold ${tab === k ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{l}</button>
-        ))}
-      </div>
-      {!shown.length && <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">ไม่มีคำขอ</div>}
-      {shown.map((r) => (
-        <article key={r.id} className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-          <div className="flex items-center gap-3">
-            {r.avatar_url ? <img src={r.avatar_url} alt="" referrerPolicy="no-referrer" className="w-12 h-12 rounded-full object-cover" /> : <div className="w-12 h-12 rounded-full bg-slate-100 grid place-items-center">👤</div>}
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold text-slate-900 truncate">{r.name}</div>
-              <div className="text-xs text-slate-500 truncate">{[r.org, r.phone].filter(Boolean).join(' · ') || r.display_name}</div>
-            </div>
-            <span className={`text-[11px] font-bold px-2 py-1 rounded-lg ${r.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : r.status === 'rejected' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>{REQ_TH[r.status]}</span>
-          </div>
-          {r.reason && <p className="text-xs text-slate-600 whitespace-pre-line">{r.reason}</p>}
-          <button type="button" onClick={() => { setChatOpen({ ...chatOpen, [r.id]: !chatOpen[r.id] }); setTimeout(() => void load(), 800); }} aria-expanded={!!chatOpen[r.id]} className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
-            แชท{r.msgs ? ` (${r.msgs})` : ''}
-            {!chatOpen[r.id] && !!r.unread && <span aria-label={`${r.unread} ข้อความใหม่`} className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center tabular-nums">{r.unread}</span>}
-          </button>
-          {chatOpen[r.id] && <RequestChat requestId={r.id} asAdmin />}
-          {r.status === 'pending' ? (
-            <div className="space-y-2">
-              <input placeholder="หมายเหตุ (ผู้ขอเห็น)" value={notes[r.id] || ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm" />
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => void decide(r.id, true)} className="min-h-[44px] rounded-xl bg-emerald-600 text-white text-sm font-semibold">อนุมัติ</button>
-                <button type="button" onClick={() => void decide(r.id, false)} className="min-h-[44px] rounded-xl bg-red-50 text-red-700 text-sm font-semibold">ไม่อนุมัติ</button>
-              </div>
-            </div>
-          ) : r.admin_note ? <div className="text-xs text-slate-500">หมายเหตุ: {r.admin_note}</div> : null}
-        </article>
-      ))}
     </div>
   );
 }

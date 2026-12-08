@@ -1,0 +1,3 @@
+-- (ใช้งานจริงแล้วผ่าน MCP) สร้างรายการเฉพาะ super admin, resolve_user/set_organizer (admin),
+-- add_staff (ผู้จัด/staff/admin ของรายการ), remove_staff (ผู้จัดเจ้าของ/admin), list_staff มีแถวผู้จัด (is_owner),
+-- ลบฟังก์ชัน request_organizer

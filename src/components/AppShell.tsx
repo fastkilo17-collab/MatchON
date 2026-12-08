@@ -65,7 +65,6 @@ const NAV_ITEMS: NavItem[] = [
 
   { id: 'results', label: 'ผลการแข่งขัน', shortLabel: 'ผลแข่ง', icon: Trophy, group: 'info', roles: ['organizer', 'player', 'referee'] },
   { id: 'reports', label: 'รายงานและสถิติ', shortLabel: 'รายงาน', icon: BarChart3, group: 'info', roles: ['organizer'] },
-  { id: 'admin', label: 'คำขอเป็นผู้จัด', shortLabel: 'คำขอ', icon: UserCheck, group: 'info', roles: ['organizer', 'player', 'referee'], adminOnly: true },
   { id: 'settings', label: 'โปรไฟล์ & บัญชี', shortLabel: 'โปรไฟล์', icon: Settings, group: 'info', roles: ['organizer', 'player', 'referee'] },
 ];
 
