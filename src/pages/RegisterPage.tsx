@@ -71,6 +71,7 @@ function RegisterForm() {
   const [p2Name, setP2Name] = useState('');
   const [p2Nick, setP2Nick] = useState('');
   const [p2Phone, setP2Phone] = useState('');
+  const [p2Year, setP2Year] = useState('');
   const [consent, setConsent] = useState(true);
   const [p1File, setP1File] = useState<File | null>(null);
   const [p2File, setP2File] = useState<File | null>(null);
@@ -172,6 +173,7 @@ function RegisterForm() {
           p2_name: dbl ? p2Name.trim() : undefined,
           p2_nick: dbl ? p2Nick.trim() || p2Name.trim().split(' ')[0] : undefined,
           p2_phone: dbl ? p2Phone.trim() : undefined,
+          p2_year: dbl && p2Year ? Number(p2Year) : null,
           p2_photo: dbl ? p2Photo : null,
           p2_history: dbl ? p2Hist.trim() : undefined,
           video_url: video.trim(),
@@ -344,6 +346,10 @@ function RegisterForm() {
                   <input value={p2Nick} onChange={(e) => setP2Nick(e.target.value)} placeholder="เช่น แพร" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
                 </label>
                 <label className="block space-y-1">
+                  <span className="text-xs font-medium text-slate-600">ปีเกิด พ.ศ.</span>
+                  <input inputMode="numeric" maxLength={4} value={p2Year} onChange={(e) => setP2Year(e.target.value)} placeholder="2540" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500 tabular-nums" />
+                </label>
+                <label className="block space-y-1 col-span-2">
                   <span className="text-xs font-medium text-slate-600">เบอร์โทร (ไม่บังคับ)</span>
                   <input type="tel" inputMode="tel" value={p2Phone} onChange={(e) => setP2Phone(e.target.value)} placeholder="08x-xxx-xxxx" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500 tabular-nums" />
                 </label>

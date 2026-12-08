@@ -1,8 +1,10 @@
 import React from 'react';
-import { ArrowRight, CalendarDays, MapPin, Radio, Trophy, Users, QrCode, Network, ClipboardList, Search } from 'lucide-react';
+import { ArrowRight, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { isByeMatch, tourStage, byNearestDate } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
+import { QrCodeSvg } from '../components/UiKit';
+import { ADMIN_CONTACT_URL } from '../lib/line';
 import { CatLine, DateChip, RegMeter, StageBadge, TourButtons, VenueLine } from '../components/TourCard';
 
 /** สไลด์โชว์รายการแนะนำ: เลื่อนอัตโนมัติทุก 5 วินาที, ปัด/กดจุดเพื่อเปลี่ยน */
@@ -227,18 +229,25 @@ export function SiteHomePage() {
       </section>
 
       {/* CTA / footer */}
-      <section className="rounded-3xl bg-slate-900 text-white px-6 py-8 sm:px-10 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="font-display text-xl font-bold">พร้อมลงสนามแล้วหรือยัง</div>
-          <div className="text-xs text-white/70">สมัครแข่ง หรือสร้างรายการของคุณเอง</div>
+      <section className="rounded-3xl bg-slate-900 text-white px-5 py-6 sm:px-8 sm:py-7 grid gap-5 sm:grid-cols-[1fr_auto] items-center">
+        <div className="space-y-3 min-w-0">
+          <div className="font-display text-xl font-bold">สำหรับผู้จัด</div>
+          <div className="text-xs font-semibold text-orange-300">ทำอะไรได้บ้าง</div>
+          <ul className="grid gap-1.5 text-sm text-white/85">
+            {['สร้างรายการ ตั้งรุ่น กติกา และเปิดรับสมัครออนไลน์', 'รับสลิป ตรวจสอบ และยืนยันทีม', 'จัดสายแข่ง ตารางแข่ง และคิวสนามอัตโนมัติ', 'กรรมการนับคะแนนผ่านมือถือ พร้อมจอ Live ใหญ่', 'เพิ่มทีมงาน (staff) ช่วยดูแลรายการ'].map((x) => (
+              <li key={x} className="flex items-start gap-2"><span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0" />{x}</li>
+            ))}
+          </ul>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <button type="button" onClick={() => navigate('register')} className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm">
-            <ClipboardList className="w-4 h-4" /> สมัครแข่ง
-          </button>
-          <button type="button" onClick={() => navigate('tournaments')} className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm">
-            <Users className="w-4 h-4" /> รายการทั้งหมด
-          </button>
+        <div className="flex sm:flex-col items-center gap-3 sm:text-center">
+          {ADMIN_CONTACT_URL ? (
+            <>
+              <div className="bg-white p-2 rounded-xl shrink-0"><QrCodeSvg value={ADMIN_CONTACT_URL} size={104} /></div>
+              <div className="text-xs text-white/80">สนใจติดต่อ admin<br />สแกน QR</div>
+            </>
+          ) : (
+            <button type="button" onClick={() => navigate('settings')} className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm">สนใจติดต่อ admin</button>
+          )}
         </div>
       </section>
       <div className="text-center text-[11px] text-slate-400">MatchON · Badminton Tournament Platform</div>
