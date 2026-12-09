@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import {
   ShieldCheck,
@@ -159,6 +159,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const role = state.role;
   const visibleItems = NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (isAdmin || (item.roles.includes(role) && menuAllowed(item.id, item.roles.includes('organizer'), item.roles.includes('player')))));
   const currentMeta = NAV_ITEMS.find((item) => item.id === route);
+  // หน้าที่สิทธิ์ปัจจุบันไม่เห็น (เช่น สลับไปรายการที่ไม่มีชื่อเป็นทีมงาน) -> กลับหน้าหลักรายการ
+  useEffect(() => {
+    if (route !== 'home' && NAV_ITEMS.some((n) => n.id === route) && !visibleItems.some((n) => n.id === route)) navigate('home');
+  }, [route, visibleItems.map((n) => n.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const primaryBottomIds: NavRoute[] =
     role === 'organizer'

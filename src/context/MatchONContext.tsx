@@ -234,7 +234,6 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   // role is derived from the signed in account, never chosen by hand
   const canCreate = !!profile && profile.role === 'super_admin'; // สร้างรายการได้เฉพาะผู้ดูแลระบบ
   const isAdmin = profile?.role === 'super_admin';
-  const role = canCreate || manageable.current.size > 0 ? 'organizer' : 'player';
 
   const firstLoad = useRef(true);
   const viewerTick = useRef(0);
@@ -430,14 +429,8 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     },
     [isAdmin, profile, staffOf],
   );
-  const permRole: PermRole | 'admin' = useMemo(() => {
-    if (isAdmin) return 'admin';
-    const here = roleIn(activeTournament);
-    if (here !== 'player') return here;
-    // ไม่ได้ดูรายการที่ตัวเองจัดการ: ใช้บทบาทสูงสุดที่มีในรายการใดๆ
-    const all = state.tournaments.map((t) => roleIn(t));
-    return all.includes('organizer') ? 'organizer' : all.includes('staff') ? 'staff' : 'player';
-  }, [isAdmin, roleIn, activeTournament, state.tournaments]);
+  // สิทธิ์ตามรายการที่เปิดอยู่เท่านั้น: มีชื่อเป็นผู้จัด/staff ของรายการนี้ = ใช้สิทธิ์นั้น  ไม่มีชื่อ = นักกีฬา/ผู้ชม
+  const permRole: PermRole | 'admin' = useMemo(() => roleIn(activeTournament), [roleIn, activeTournament]);
   const can = useCallback(
     (feature: string, tidArg?: string) => {
       const t = tidArg ? state.tournaments.find((x) => x.id === tidArg) : activeTournament;
@@ -1579,7 +1572,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: MatchONContextValue = {
-    state: { ...state, role: role as MatchONState['role'] },
+    state: { ...state, role: (permRole === 'player' ? 'player' : 'organizer') as MatchONState['role'] },
     loading,
     profile,
     canCreate,
