@@ -28,6 +28,7 @@ import {
 import { tourStage, byNearestDate, fmtDate } from '../utils/bracket';
 import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from '../components/TourCard';
 import { ResponsiveSheet, ShareButton } from '../components/UiKit';
+import { UserPicker } from '../components/UserPicker';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 
 export type TournamentsMode = 'list' | 'mine' | 'cats' | 'info';
@@ -568,12 +569,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           {!editingT && canCreate && (
             <label className="block space-y-1">
               <span className="text-xs font-semibold text-slate-700">ชื่อผู้จัด (อีเมล หรือชื่อที่แสดงในระบบ)</span>
-              <input
-                value={organizerQ}
-                onChange={(e) => setOrganizerQ(e.target.value)}
-                placeholder="ว่าง = ตัวคุณเองเป็นผู้จัด"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-              />
+              <UserPicker value={organizerQ} onChange={setOrganizerQ} placeholder="ว่าง = ตัวคุณเองเป็นผู้จัด · พิมพ์ชื่อแล้วเลือก" />
               <span className="block text-[11px] text-slate-500">ผู้จัดต้องล็อกอินเข้าระบบอย่างน้อยหนึ่งครั้ง จะจัดการได้เฉพาะรายการนี้ และจะอยู่ในหน้า “จัดการ Staff” เป็น (ผู้จัด)</span>
             </label>
           )}

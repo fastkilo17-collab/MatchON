@@ -14,6 +14,7 @@ import { downloadBackup } from '../utils/backup';
 import { sb } from '../lib/supabase';
 import { useMatchON } from '../context/MatchONContext';
 import { MatchNo, ResponsiveSheet } from '../components/UiKit';
+import { UserPicker } from '../components/UserPicker';
 import {
   baht,
   computeStandings,
@@ -962,24 +963,19 @@ export function StaffPage() {
         </div>
         {isAdmin && (
           <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
-            <input value={newOrg} onChange={(e) => setNewOrg(e.target.value)} placeholder="เปลี่ยนผู้จัด: อีเมล หรือชื่อที่แสดง" className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm" />
+            <UserPicker value={newOrg} onChange={setNewOrg} tournamentId={tid} placeholder="เปลี่ยนผู้จัด: พิมพ์ชื่อหรืออีเมลแล้วเลือก" className="flex-1" />
             <button type="button" onClick={() => void changeOrganizer()} className="min-h-[44px] px-5 rounded-xl bg-orange-600 text-white text-xs font-semibold">เปลี่ยนผู้จัด</button>
           </div>
         )}
         {canAdd && (
           <form onSubmit={add} className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="อีเมล หรือ ชื่อที่แสดงใน LINE ของ staff"
-              className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm"
-            />
+            <UserPicker value={q} onChange={setQ} tournamentId={tid} placeholder="เพิ่ม staff: พิมพ์ชื่อหรืออีเมลแล้วเลือก" className="flex-1" />
             <button disabled={busy} className="min-h-[44px] px-5 rounded-xl bg-blue-600 text-white text-xs font-semibold">
               + เพิ่ม Staff
             </button>
           </form>
         )}
-        <p className="text-[11px] text-slate-400">ให้ staff ล็อกอินเข้าเว็บ (LINE หรืออีเมล) อย่างน้อยหนึ่งครั้งก่อน แล้วพิมพ์อีเมลหรือชื่อที่แสดงให้ตรง</p>
+        <p className="text-[11px] text-slate-400">พิมพ์อย่างน้อย 2 ตัวอักษรแล้วเลือกจากรายการ ค้นเจอเฉพาะคนที่ล็อกอินเข้าเว็บ (LINE หรืออีเมล) มาแล้วอย่างน้อยหนึ่งครั้ง</p>
       </section>
     </div>
   );

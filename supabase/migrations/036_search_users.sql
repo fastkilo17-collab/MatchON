@@ -1,0 +1,2 @@
+-- 036: search_users(p_q, p_tournament) ค้นผู้ใช้ให้ผู้ดูแล/ผู้ที่มีสิทธิ์เพิ่ม staff + lookup_user รับรหัสผู้ใช้
+-- ใช้งานจริงผ่าน MCP apply_migration แล้ว
