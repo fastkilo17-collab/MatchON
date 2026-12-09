@@ -25,6 +25,7 @@ const ReportsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ d
 const ResultsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.ResultsPage })));
 const RulesStaffPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.RulesStaffPage })));
 const SettingsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.SettingsPage })));
+const PermissionsPage = lazy(() => import('./pages/PermissionsPage').then((m) => ({ default: m.PermissionsPage })));
 const StaffPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.StaffPage })));
 
 // เริ่มดาวน์โหลดหน้าแรกคู่ขนานกับการโหลดข้อมูล (ไม่รอข้อมูลเสร็จก่อน) และหน้าอื่นตอนว่าง
@@ -71,6 +72,8 @@ function RouteSwitch() {
       return <LiveScorePage />;
     case 'staff':
       return <StaffPage />;
+    case 'perms':
+      return <PermissionsPage />;
     case 'rules':
       return <RulesStaffPage />;
     case 'results':

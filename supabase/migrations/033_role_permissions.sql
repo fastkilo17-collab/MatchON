@@ -1,0 +1,3 @@
+-- (ใช้งานจริงแล้วผ่าน MCP) ตาราง role_permissions + has_perm()/has_perm_txt() และ RLS ของทุกตารางที่เขียนได้
+-- ฟีเจอร์: reg_manage reg_delete payment cat_manage cat_rules tour_edit tour_delete poster sponsor model
+--          bracket score court rules_manage staff_add staff_remove (ผู้ดูแลระบบทำได้ทุกอย่างเสมอ)

@@ -61,6 +61,7 @@ export function CourtsPage() {
     addCourt,
     setCourtQueue,
     cancelCourtCall,
+    can,
   } = useMatchON();
 
   const [callCourtNo, setCallCourtNo] = useState<number | null>(null);
@@ -72,7 +73,7 @@ export function CourtsPage() {
     return <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>;
   }
 
-  const isManager = state.role === 'organizer' || state.role === 'referee';
+  const isManager = (state.role === 'organizer' && can('court')) || state.role === 'referee';
   const liveMatches = tMatches.filter((m) => m.status === 'live');
   // ทีมที่กำลังแข่งอยู่ในสนาม -> สนามที่ลง
   const busyAt = new Map<string, number>();
@@ -119,7 +120,7 @@ export function CourtsPage() {
             <Activity className="w-4 h-4 text-red-600" />
             ไปหน้า Live Score
           </button>
-          {state.role === 'organizer' && (
+          {state.role === 'organizer' && can('court') && (
             <button
               type="button"
               onClick={addCourt}

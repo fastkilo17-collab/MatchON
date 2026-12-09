@@ -8,7 +8,7 @@ import { deleteSponsor, saveSponsor, uploadSponsorImage, useSponsors, type Spons
 
 export function SponsorsPage() {
   const { activeTournament: t, toast } = useMatchON();
-  const canEdit = useCanEditModels(t);
+  const canEdit = useCanEditModels(t, 'sponsor');
   const { items, loading, reload } = useSponsors(t?.id);
   const [form, setForm] = React.useState<Partial<Sponsor> | null>(null);
   const [busy, setBusy] = React.useState(false);

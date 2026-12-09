@@ -20,6 +20,7 @@ export function LiveScorePage() {
     adjustLivePoint,
     recordMatchSets,
     isManagerOf,
+    can,
     toast,
     tReferees,
     assignReferee,
@@ -37,7 +38,7 @@ export function LiveScorePage() {
   };
   const [refMode, setRefMode] = useState(false);
 
-  const canOperate = !!activeTournament && isManagerOf(activeTournament.id);
+  const canOperate = !!activeTournament && isManagerOf(activeTournament.id) && can('score');
   const { fb, bridgeOn, error: bridgeError, refereeUrl, liveId } = useLiveBridge({
     tournament: activeTournament,
     courts: tCourts,

@@ -1,3 +1,4 @@
+import { featureDefault, type PermRole } from '../lib/perms';
 import { finishLineLogin } from '../lib/line';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -64,6 +65,12 @@ interface MatchONContextValue {
   canCreate: boolean;
   isAdmin: boolean;
   isManagerOf: (tid: string) => boolean;
+  /** บทบาทของฉันในรายการ (ไม่ระบุ = รายการที่เปิดอยู่) */
+  permRole: PermRole | 'admin';
+  can: (feature: string, tid?: string) => boolean;
+  menuAllowed: (menuId: string, defaultForOrg: boolean, defaultForPlayer: boolean) => boolean;
+  perms: Record<string, boolean>;
+  reloadPerms: () => Promise<void>;
   reload: () => Promise<void>;
   signOut: () => Promise<void>;
   route: NavRoute;
@@ -152,7 +159,7 @@ const dataOf = (s: MatchONState): Data => ({
 const ACTIVE_KEY = 'matchon.activeTid';
 const ROUTE_KEY = 'matchon.route';
 // หน้าที่จำตอนรีเฟรชได้ (ไม่รวมหน้าที่ต้องมีข้อมูลประกอบ)
-const ROUTES_OK: NavRoute[] = ['site', 'me', 'tournaments', 'home', 'my', 'athletes', 'roster', 'brackets', 'schedule', 'courts', 'live', 'rules', 'staff', 'results', 'reports', 'settings', 'mine', 'cats', 'info', 'dashboard', 'register', 'admin'];
+const ROUTES_OK: NavRoute[] = ['site', 'me', 'tournaments', 'home', 'my', 'athletes', 'roster', 'brackets', 'schedule', 'courts', 'live', 'rules', 'staff', 'results', 'reports', 'settings', 'mine', 'cats', 'info', 'dashboard', 'register', 'admin', 'perms'];
 const DEFAULT_REF_PHONE = '0801234567';
 // one referee per court, created automatically; the organizer edits names / phones later
 function withAutoReferees(referees: Referee[], tid: string, courtCount: number): Referee[] {
@@ -196,6 +203,18 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const manageable = useRef<Set<string>>(new Set());
+  const [perms, setPerms] = useState<Record<string, boolean>>({});
+  const [staffOf, setStaffOf] = useState<Set<string>>(new Set());
+  const reloadPerms = useCallback(async () => {
+    const [pr, sr] = await Promise.all([
+      sb.from('role_permissions').select('perm,role,allowed'),
+      profileRef.current ? sb.from('tournament_staff').select('tournament_id').eq('user_id', profileRef.current.id).eq('role', 'staff') : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const m: Record<string, boolean> = {};
+    (pr.data || []).forEach((x: any) => { m[`${x.perm}|${x.role}`] = !!x.allowed; });
+    setPerms(m);
+    setStaffOf(new Set((sr.data || []).map((x: any) => x.tournament_id)));
+  }, []);
   const synced = useRef<Data>(EMPTY_DATA);
   const latest = useRef<Data>(EMPTY_DATA);
   const profileRef = useRef<Profile | null>(null);
@@ -233,6 +252,8 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     synced.current = l.data;
     latest.current = data2;
     setProfile(l.profile);
+    profileRef.current = l.profile;
+    void reloadPerms();
     // อ่าน/ล้างค่า "โหลดครั้งแรก" นอก updater (updater อาจถูกเรียกซ้ำ ทำให้ค่าเพี้ยน)
     const first = firstLoad.current;
     firstLoad.current = false;
@@ -397,6 +418,45 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   );
 
   const tid = activeTournament?.id || '';
+
+  // บทบาทของฉันต่อรายการ: admin > ผู้จัด > staff > นักกีฬา/ผู้ชม
+  const roleIn = useCallback(
+    (t: { id: string; organizer_id?: string | null } | null | undefined): PermRole | 'admin' => {
+      if (isAdmin) return 'admin';
+      if (!t || !profile) return 'player';
+      if (t.organizer_id === profile.id) return 'organizer';
+      if (staffOf.has(t.id)) return 'staff';
+      return 'player';
+    },
+    [isAdmin, profile, staffOf],
+  );
+  const permRole: PermRole | 'admin' = useMemo(() => {
+    if (isAdmin) return 'admin';
+    const here = roleIn(activeTournament);
+    if (here !== 'player') return here;
+    // ไม่ได้ดูรายการที่ตัวเองจัดการ: ใช้บทบาทสูงสุดที่มีในรายการใดๆ
+    const all = state.tournaments.map((t) => roleIn(t));
+    return all.includes('organizer') ? 'organizer' : all.includes('staff') ? 'staff' : 'player';
+  }, [isAdmin, roleIn, activeTournament, state.tournaments]);
+  const can = useCallback(
+    (feature: string, tidArg?: string) => {
+      const t = tidArg ? state.tournaments.find((x) => x.id === tidArg) : activeTournament;
+      const r = roleIn(t);
+      if (r === 'admin') return true;
+      if (r === 'player') return false;
+      const v = perms[`${feature}|${r}`];
+      return v === undefined ? featureDefault(feature, r) : v;
+    },
+    [state.tournaments, activeTournament, roleIn, perms],
+  );
+  const menuAllowed = useCallback(
+    (menuId: string, defOrg: boolean, defPlayer: boolean) => {
+      if (permRole === 'admin') return true;
+      const v = perms[`menu:${menuId}|${permRole}`];
+      return v === undefined ? (permRole === 'player' ? defPlayer : defOrg) : v;
+    },
+    [permRole, perms],
+  );
 
   const tCategories = useMemo(
     () => state.categories.filter((c) => c.tournament_id === tid),
@@ -1525,6 +1585,11 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     canCreate,
     isAdmin,
     isManagerOf,
+    permRole,
+    can,
+    menuAllowed,
+    perms,
+    reloadPerms,
     reload,
     signOut,
     route,

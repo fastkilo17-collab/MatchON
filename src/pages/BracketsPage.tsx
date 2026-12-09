@@ -28,6 +28,7 @@ export function BracketsPage() {
     generateNextSwissRound,
     setGroupTeams,
     toast,
+    can,
   } = useMatchON();
 
   const [rrOpen, setRrOpen] = useState<Record<string, boolean>>({});
@@ -74,7 +75,7 @@ export function BracketsPage() {
   const catMatches = tMatches.filter((m) => m.category_id === activeCat.id);
   const meta = tBrackets.find((b) => b.category_id === activeCat.id);
   const locked = Boolean(meta?.locked);
-  const isManager = state.role === 'organizer';
+  const isManager = state.role === 'organizer' && can('bracket');
 
   const groupMatches = catMatches.filter((m) => m.stage === 'group');
   const wc = groupMatches.length > 0 && meta?.format === 'group_knockout' ? wildcardMap(groupMatches, activeCat.id, tCategories, tRules, meta?.advance || 2) : { wild: {} as Record<string, number>, pos: {} as Record<string, string> };

@@ -96,7 +96,7 @@ const ageOf = (yr: number | string): number | null => {
 };
 
 export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registration | null; onClose: () => void; seq?: number; startEdit?: boolean }) {
-  const { state, isManagerOf, updateRegistration, deleteRegistration, toast, reload } = useMatchON();
+  const { state, isManagerOf, updateRegistration, deleteRegistration, toast, reload, can } = useMatchON();
   const [edit, setEdit] = useState(false);
   const [d, setD] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -118,7 +118,9 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   const isOwner = !isMgr && !!live.is_mine && !!live.edit_token && live.reg_open !== false && live.status !== 'confirmed';
   const canSlip = !isMgr && !!live.is_mine && !!live.edit_token && live.pay_status !== 'paid' && live.status !== 'waitlist' && live.status !== 'cancelled' && catTotal(cat) > 0;
   const canSee = isMgr || !!live.is_mine; // เบอร์โทร/การเงินเห็นเฉพาะผู้จัดและเจ้าของ
-  const canEdit = isMgr || isOwner;
+  const canReg = isMgr && can('reg_manage', live.tournament_id);
+  const canRegDel = isMgr && can('reg_delete', live.tournament_id);
+  const canEdit = canReg || canRegDel || isOwner;
   const doubles = !!live.p2_name || cat?.kind === 'doubles';
   const pay = payInfo(live, cat);
   const tournament = state.tournaments.find((t) => t.id === live.tournament_id);
@@ -267,14 +269,14 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
             </div>
           ) : canEdit ? (
             <div className="flex gap-2.5">
-              {isMgr && (
+              {canRegDel && (
                 <button type="button" onClick={() => void del()} className="min-h-[46px] px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-sm font-semibold inline-flex items-center gap-1.5">
                   <Trash2 className="w-4 h-4" /> ลบ
                 </button>
               )}
-              <button type="button" onClick={() => { setD(toDraft(live)); setEdit(true); }} className="flex-1 min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5">
+              {(canReg || isOwner) && <button type="button" onClick={() => { setD(toDraft(live)); setEdit(true); }} className="flex-1 min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5">
                 <Pencil className="w-4 h-4" /> แก้ไขข้อมูล
-              </button>
+              </button>}
             </div>
           ) : undefined
         }
@@ -288,7 +290,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
               {live.seed != null && <span className="text-sm font-bold px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700">มือวาง {live.seed}</span>}
             </div>
 
-            {isMgr && !edit && (
+            {canReg && !edit && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
                 <div className="text-[11px] font-bold text-slate-500">เปลี่ยนสถานะด่วน (ยืนยันก่อนเปลี่ยน)</div>
                 <div className="text-[11px] text-slate-500">ประเมิน</div>

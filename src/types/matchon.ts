@@ -11,6 +11,7 @@ export type MatchStage = 'main' | 'group' | 'knockout' | 'lower' | 'swiss';
 export type CourtStatus = 'available' | 'maintenance';
 
 export type NavRoute =
+  | 'perms'
   | 'dashboard'
   | 'tournaments'
   | 'register'

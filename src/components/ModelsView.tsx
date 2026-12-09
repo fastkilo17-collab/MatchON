@@ -8,10 +8,10 @@ import { deleteModel, saveModel, uploadModelPhoto, useModels, type AthleteModel 
 import type { Tournament } from '../types/matchon';
 
 /** ผู้จัดของรายการนี้แก้ไขโมเดลได้ (ฐานข้อมูลตรวจสิทธิ์อีกชั้น) */
-export function useCanEditModels(t: Tournament | null | undefined): boolean {
-  const { state, profile, isAdmin, isManagerOf } = useMatchON();
+export function useCanEditModels(t: Tournament | null | undefined, feature = 'model'): boolean {
+  const { state, profile, isAdmin, isManagerOf, can } = useMatchON();
   if (!t) return false;
-  return state.role === 'organizer' && (isAdmin || (t as any).organizer_id === profile?.id || isManagerOf(t.id));
+  return state.role === 'organizer' && can(feature, t.id) && (isAdmin || (t as any).organizer_id === profile?.id || isManagerOf(t.id));
 }
 
 /** แสดงโมเดลแยกตามรุ่น (นักกีฬาดูได้อย่างเดียว / ผู้จัดเพิ่ม-แก้ไข-ลบได้) */

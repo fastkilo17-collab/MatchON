@@ -38,6 +38,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     profile,
     isAdmin,
     canCreate,
+    can,
     isManagerOf,
     toggleFeatured,
     activeTournament,
@@ -455,14 +456,14 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                     )}
                     {isOrganizer && (
                       <div className="ml-auto flex items-center gap-2">
-                        <button
+                        {can('tour_edit', t.id) && <button
                           type="button"
                           onClick={() => openEditT(t)}
                           aria-label={`แก้ไข ${t.name}`}
                           className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors"
                         >
                           <Edit3 className="w-4 h-4" />
-                        </button>
+                        </button>}
                         <button
                           type="button"
                           onClick={() => openCategoryManager(t.id)}
@@ -495,7 +496,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             footer={it ? (
               <div className="grid grid-cols-2 gap-2.5">
                 <button type="button" onClick={closeSheets} className="min-h-[46px] rounded-xl bg-slate-100 text-sm font-semibold">ปิด</button>
-                <button type="button" onClick={() => { setInfoTid(null); openEditT(it); }} className="min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"><Edit3 className="w-4 h-4" /> แก้ไข</button>
+                {can('tour_edit', it.id) && <button type="button" onClick={() => { setInfoTid(null); openEditT(it); }} className="min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"><Edit3 className="w-4 h-4" /> แก้ไข</button>}
               </div>
             ) : undefined}
           >
@@ -533,7 +534,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         subtitle="กำหนดชื่อรายการ สถานที่ จำนวนสนาม และเวลาแข่ง"
         footer={
           <div className="flex items-center gap-2.5">
-            {editingT && (isAdmin || (editingT as any).organizer_id === profile?.id) && (
+            {editingT && can('tour_delete', editingT.id) && (
               <button
                 type="button"
                 onClick={() => {
@@ -779,13 +780,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-semibold text-slate-500">รุ่นที่เปิดแข่ง ({managedCategories.length})</div>
-            <button
+            {can('cat_manage', catManagerTid || undefined) && <button
               type="button"
               onClick={() => { if (catManagerTid) openCategoryManager(catManagerTid); setCatFormOpen(true); }}
               className="min-h-[40px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
             >
               + เพิ่มรุ่น
-            </button>
+            </button>}
           </div>
           {managedCategories.length ? (
             <div className="space-y-2.5">
@@ -796,13 +797,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                     <div className="text-xs text-slate-600">{KIND_TH[c.kind]} · {GENDER_TH[c.gender]}</div>
                     <div className="text-xs text-slate-600">ระบบสาย: {FORMAT_TH[c.format]}</div>
                     <div className="text-xs text-slate-600 tabular-nums">กติกา: {c.best_of === 1 ? '1 เซต' : `${Math.ceil(c.best_of / 2)} ใน ${c.best_of} เซต`} · {c.points} แต้ม{c.deuce ? ` · ดิวซ์ (สูงสุด ${c.cap})` : ' · ไม่มีดิวซ์'}</div>
-                    <button
+                    {can('cat_rules', c.tournament_id) && <button
                       type="button"
                       onClick={() => { setRuleCat(c); setRuleForm({ best_of: c.best_of, points: c.points, cap: c.cap, deuce: c.deuce }); }}
                       className="mt-1.5 min-h-[36px] px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold"
                     >
                       ตั้งค่ากติกาประจำรุ่น
-                    </button>
+                    </button>}
                     <div className="text-xs text-slate-600 tabular-nums">
                       ค่าสมัคร {c.fee ? baht(c.fee) : 'ฟรี'}
                       {c.shuttle_fee ? ` · ค่าลูก ${baht(c.shuttle_fee)}` : ''}
@@ -812,14 +813,14 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                       <div key={ln} className="text-xs font-semibold text-amber-700 tabular-nums">🏆 {ln}</div>
                     ))}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  {can('cat_manage', c.tournament_id) && <div className="flex items-center gap-1 shrink-0">
                     <button type="button" onClick={() => loadCatForEdit(c)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600">
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button type="button" onClick={() => { if (window.confirm(`ลบรุ่น "${c.name}" ? ใบสมัครและแมตช์ของรุ่นนี้จะถูกลบด้วย`)) deleteCategory(c.id); }} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-red-50 text-red-600">
                       <Trash2 className="w-4 h-4" />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               ))}
             </div>

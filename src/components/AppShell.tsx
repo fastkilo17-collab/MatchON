@@ -32,7 +32,7 @@ import type { NavRoute, UserRole } from '../types/matchon';
 import { ToastStack, ResponsiveSheet } from './UiKit';
 import { fmtDate, fmtTime } from '../utils/bracket';
 
-interface NavItem {
+export interface NavItem {
   id: NavRoute;
   label: string;
   shortLabel: string;
@@ -42,7 +42,7 @@ interface NavItem {
   adminOnly?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
+export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'ภาพรวมระบบ', shortLabel: 'ภาพรวม', icon: LayoutDashboard, group: 'main', roles: ['organizer'] },
   { id: 'home', label: 'หน้าหลักรายการ', shortLabel: 'หน้าหลัก', icon: LayoutDashboard, group: 'main', roles: ['organizer', 'player', 'referee'] },
   { id: 'tournaments', label: 'รายการแข่งขัน', shortLabel: 'รายการ', icon: Trophy, group: 'main', roles: ['organizer', 'player', 'referee'] },
@@ -65,6 +65,7 @@ const NAV_ITEMS: NavItem[] = [
 
   { id: 'results', label: 'ผลการแข่งขัน', shortLabel: 'ผลแข่ง', icon: Trophy, group: 'info', roles: ['organizer', 'player', 'referee'] },
   { id: 'reports', label: 'รายงานและสถิติ', shortLabel: 'รายงาน', icon: BarChart3, group: 'info', roles: ['organizer'] },
+  { id: 'perms', label: 'จัดการสิทธิ์', shortLabel: 'สิทธิ์', icon: ShieldCheck, group: 'info', roles: ['organizer', 'player', 'referee'], adminOnly: true },
   { id: 'settings', label: 'โปรไฟล์ & บัญชี', shortLabel: 'โปรไฟล์', icon: Settings, group: 'info', roles: ['organizer', 'player', 'referee'] },
 ];
 
@@ -149,14 +150,14 @@ function NotificationBell() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { state, route, navigate, activeTournament, toasts, profile, isAdmin } = useMatchON();
+  const { state, route, navigate, activeTournament, toasts, profile, isAdmin, menuAllowed } = useMatchON();
   const [menuOpen, setMenuOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('matchon.side') === '1'; } catch { return false; } });
   const toggleSide = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem('matchon.side', n ? '1' : '0'); } catch { /* ignore */ } return n; });
 
   const role = state.role;
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role) && (!item.adminOnly || isAdmin));
+  const visibleItems = NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (isAdmin || (item.roles.includes(role) && menuAllowed(item.id, item.roles.includes('organizer'), item.roles.includes('player')))));
   const currentMeta = NAV_ITEMS.find((item) => item.id === route);
 
   const primaryBottomIds: NavRoute[] =

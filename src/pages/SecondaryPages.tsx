@@ -885,7 +885,7 @@ export function SettingsPage() {
 }
 
 export function StaffPage() {
-  const { activeTournament, isManagerOf, state, toast, profile, isAdmin } = useMatchON();
+  const { activeTournament, isManagerOf, state, toast, can, isAdmin } = useMatchON();
   const [rows, setRows] = useState<StaffRow[]>([]);
   const [newOrg, setNewOrg] = useState('');
   const [q, setQ] = useState('');
@@ -903,8 +903,8 @@ export function StaffPage() {
     return <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>;
   }
   // เพิ่ม staff ได้: ผู้จัด/staff ของรายการนี้  ลบ staff ได้: ผู้จัดเจ้าของรายการ หรือผู้ดูแลระบบ เท่านั้น
-  const canAdd = state.role === 'organizer' && isManagerOf(tid);
-  const canRemove = isAdmin || (activeTournament as any).organizer_id === profile?.id;
+  const canAdd = isManagerOf(tid) && can('staff_add');
+  const canRemove = can('staff_remove');
   const changeOrganizer = async () => {
     if (!newOrg.trim()) return;
     const { error } = await sb.rpc('set_organizer', { p_tournament: tid, p_q: newOrg.trim() });
