@@ -649,6 +649,7 @@ export function BracketsPage() {
         groupCount={plan.groups}
         perGroup={plan.perGroup}
         draftKey={`matchon.draw.${activeCat.id}`}
+        catName={activeCat.name}
         onConfirm={(manualGroups) => {
           try { localStorage.removeItem(`matchon.draw.${activeCat.id}`); } catch { /* ignore */ }
           generateBracket(activeCat.id, { format, groups: manualGroups.length, advance, seeded: false, hasLower, manualGroups });
@@ -891,9 +892,9 @@ function TeamStandCard({
 
 /* ---------- จัดสายเอง: สุ่ม/เลือกทีมลงกลุ่มทีละทีม (ทีม/ก๊วนเดียวกันห้ามอยู่กลุ่มเดียวกัน) ---------- */
 function ManualDraw({
-  open, onClose, teams, groupCount, perGroup, onConfirm, draftKey,
+  open, onClose, teams, groupCount, perGroup, onConfirm, draftKey, catName,
 }: {
-  draftKey: string;
+  draftKey: string; catName: string;
   open: boolean; onClose: () => void; teams: import('../types/matchon').Registration[];
   groupCount: number; perGroup: number; onConfirm: (groups: string[][]) => void;
 }) {
@@ -993,7 +994,7 @@ function ManualDraw({
           {groups.map((g, gi) => (
             <div key={gi} className="rounded-2xl border border-slate-200 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-sm text-slate-900">กลุ่ม {String.fromCharCode(65 + gi)} <span className="text-xs font-normal text-slate-500">({g.length}/{cap})</span></span>
+                <span className="font-bold text-sm text-slate-900">กลุ่ม {String.fromCharCode(65 + gi)} <span className="text-xs font-normal text-slate-500">: รุ่น {catName} ({g.length}/{cap})</span></span>
                 <div className="flex gap-1.5">
                   <button
                     type="button"
@@ -1039,7 +1040,7 @@ function ManualDraw({
         <div className="fixed inset-0 z-[300] bg-black/60 flex items-end sm:items-center justify-center p-3" onClick={() => setPickFor(null)}>
           <ScrollLock />
           <div className="w-full max-w-md max-h-[75vh] overflow-y-auto rounded-2xl bg-white p-4 space-y-2" onClick={(e) => e.stopPropagation()}>
-            <div className="font-bold text-sm text-slate-900">เลือกทีมเข้ากลุ่ม {String.fromCharCode(65 + pickFor)}</div>
+            <div className="font-bold text-sm text-slate-900">เลือกทีมเข้ากลุ่ม {String.fromCharCode(65 + pickFor)} : รุ่น {catName}</div>
             {pool.map((t) => {
               const bad = clash(pickFor, t);
               return (
@@ -1066,7 +1067,7 @@ function ManualDraw({
       {roll && createPortal(
         <div className="fixed inset-0 z-[320] bg-black/80 flex flex-col items-center justify-center gap-5 p-6">
           <ScrollLock />
-          <div className="text-white/80 text-lg font-semibold">กำลังสุ่มทีมเข้า กลุ่ม {String.fromCharCode(65 + roll.g)}</div>
+          <div className="text-white/80 text-lg font-semibold">กำลังสุ่มทีมเข้า กลุ่ม {String.fromCharCode(65 + roll.g)} : รุ่น {catName}</div>
           {roll.reg && <TeamAvatars reg={roll.reg} size={96} flat />}
           <div className={`w-full max-w-2xl rounded-3xl px-6 py-10 text-center font-display text-3xl sm:text-5xl font-extrabold leading-tight transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-white text-slate-900'}`}>
             {roll.shown}

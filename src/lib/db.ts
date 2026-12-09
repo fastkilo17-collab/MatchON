@@ -217,12 +217,14 @@ export const registrationFromDb = (r: any): Registration => ({
   p1_year: toBE(r.p1_birth_year),
   p1_photo: r.p1_photo || null,
   p1_history: r.p1_history || '',
+  p1_video: r.p1_video || '',
   p2_name: r.p2_name || undefined,
   p2_nick: r.p2_nick || undefined,
   p2_phone: r.p2_phone || undefined,
   p2_year: toBE(r.p2_birth_year),
   p2_photo: r.p2_photo || null,
   p2_history: r.p2_history || '',
+  p2_video: r.p2_video || '',
   status: r.status || 'pending',
   pay_status: r.pay_status || 'unpaid',
   note: r.note || '',
@@ -241,12 +243,14 @@ const registrationToDb = (r: Registration) => ({
   p1_birth_year: toCE(r.p1_year),
   p1_photo: r.p1_photo || null,
   p1_history: r.p1_history || null,
+  p1_video: r.p1_video || null,
   p2_name: r.p2_name || null,
   p2_nick: r.p2_nick || null,
   p2_phone: r.p2_phone || null,
   p2_birth_year: toCE(r.p2_year),
   p2_photo: r.p2_photo || null,
   p2_history: r.p2_history || null,
+  p2_video: r.p2_video || null,
   status: r.status,
   pay_status: r.pay_status,
   note: r.note || null,
@@ -404,12 +408,14 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
         p1_year: toBE(data.p1_birth_year),
         p1_photo: data.p1_photo || null,
         p1_history: data.p1_history || '',
+        p1_video: data.p1_video || '',
         p2_name: data.p2_name || undefined,
         p2_nick: data.p2_nick || undefined,
         p2_phone: data.p2_phone || undefined,
         p2_year: toBE(data.p2_birth_year),
         p2_photo: data.p2_photo || null,
         p2_history: data.p2_history || '',
+        p2_video: data.p2_video || '',
         status: data.status,
         pay_status: data.pay_status,
         note: data.note || '',
@@ -608,6 +614,7 @@ export interface PersonInput {
   year?: number | null;
   photo?: string | null;
   history?: string;
+  video?: string;
 }
 
 const person = (p: PersonInput | undefined, club?: string) => ({
@@ -617,6 +624,7 @@ const person = (p: PersonInput | undefined, club?: string) => ({
   birth_year: toCE(p?.year),
   photo: p?.photo || null,
   history: p?.history || '',
+  video: p?.video || '',
   club: club || '',
 });
 

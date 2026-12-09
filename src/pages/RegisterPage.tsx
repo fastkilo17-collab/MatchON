@@ -67,7 +67,8 @@ function RegisterForm() {
   const [p1Year, setP1Year] = useState('');
   const [p1Hist, setP1Hist] = useState('');
   const [p2Hist, setP2Hist] = useState('');
-  const [video, setVideo] = useState('');
+  const [p1Video, setP1Video] = useState('');
+  const [p2Video, setP2Video] = useState('');
   const [p2Name, setP2Name] = useState('');
   const [p2Nick, setP2Nick] = useState('');
   const [p2Phone, setP2Phone] = useState('');
@@ -129,7 +130,7 @@ function RegisterForm() {
         toast('รุ่นที่เลือกเป็นประเภทคู่ กรุณากรอกชื่อคู่ของคุณ', 'err');
         return;
       }
-      if (video.trim() && !/^https?:\/\//i.test(video.trim())) {
+      if ([p1Video, needsDoubles ? p2Video : ''].some((v) => v.trim() && !/^https?:\/\//i.test(v.trim()))) {
         toast('ลิงก์คลิปต้องขึ้นต้นด้วย http:// หรือ https://', 'err');
         return;
       }
@@ -170,13 +171,15 @@ function RegisterForm() {
           p1_year: p1Year ? Number(p1Year) : null,
           p1_photo: p1Photo,
           p1_history: p1Hist.trim(),
+          p1_video: p1Video.trim(),
           p2_name: dbl ? p2Name.trim() : undefined,
           p2_nick: dbl ? p2Nick.trim() || p2Name.trim().split(' ')[0] : undefined,
           p2_phone: dbl ? p2Phone.trim() : undefined,
           p2_year: dbl && p2Year ? Number(p2Year) : null,
           p2_photo: dbl ? p2Photo : null,
           p2_history: dbl ? p2Hist.trim() : undefined,
-          video_url: video.trim(),
+          p2_video: dbl ? p2Video.trim() : undefined,
+          video_url: p1Video.trim() || (dbl ? p2Video.trim() : ''),
         });
         if (!res) continue;
         ok++;
@@ -293,15 +296,11 @@ function RegisterForm() {
       {step === 2 && (
         <div className="space-y-3">
           <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-            <h3 className="font-display text-base font-bold text-slate-900">ทีมและคลิป</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <h3 className="font-display text-base font-bold text-slate-900">ทีม / ก๊วน</h3>
+            <div className="grid grid-cols-1 gap-2.5">
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-slate-600">ทีม / ก๊วน / สโมสร (ถ้ามี)</span>
                 <input value={club} onChange={(e) => setClub(e.target.value)} placeholder="เช่น ก๊วนเจอแน่" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600">คลิปการแข่ง (ลิงก์ ไม่บังคับ)</span>
-                <input inputMode="url" value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://youtube.com/…" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
               </label>
             </div>
           </div>
@@ -311,17 +310,16 @@ function RegisterForm() {
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block space-y-1 col-span-2">
                 <span className="text-xs font-medium text-slate-600">ชื่อ-นามสกุล *</span>
-                <input value={p1Name} onChange={(e) => setP1Name(e.target.value)} placeholder="ชื่อจริง นามสกุล" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600">ชื่อเล่น</span>
-                <input value={p1Nick} onChange={(e) => setP1Nick(e.target.value)} placeholder="เช่น กฤต" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
+                <div className="flex gap-2">
+                  <input value={p1Name} onChange={(e) => setP1Name(e.target.value)} placeholder="ชื่อจริง นามสกุล" className="flex-[3] min-w-0 min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
+                  <input value={p1Nick} onChange={(e) => setP1Nick(e.target.value)} placeholder="ชื่อเล่น เช่น กฤต" aria-label="ชื่อเล่น" className="flex-[2] min-w-0 min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
+                </div>
               </label>
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-slate-600">ปีเกิด พ.ศ.</span>
                 <input inputMode="numeric" maxLength={4} value={p1Year} onChange={(e) => setP1Year(e.target.value)} placeholder="2538" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500 tabular-nums" />
               </label>
-              <label className="block space-y-1 col-span-2">
+              <label className="block space-y-1">
                 <span className="text-xs font-medium text-slate-600">เบอร์โทรศัพท์ *</span>
                 <input type="tel" inputMode="tel" value={p1Phone} onChange={(e) => setP1Phone(e.target.value)} placeholder="08x-xxx-xxxx" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500 tabular-nums" />
               </label>
@@ -331,6 +329,10 @@ function RegisterForm() {
               <span className="text-xs font-medium text-slate-600">ประวัติการแข่ง (ไม่บังคับ)</span>
               <textarea rows={2} maxLength={500} value={p1Hist} onChange={(e) => setP1Hist(e.target.value)} placeholder="เช่น แชมป์ … ปี 2568 / รองแชมป์ …" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
             </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-600">คลิปการแข่ง (ลิงก์ ไม่บังคับ)</span>
+              <input inputMode="url" value={p1Video} onChange={(e) => setP1Video(e.target.value)} placeholder="https://youtube.com/…" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
+            </label>
           </div>
 
           {needsDoubles && (
@@ -339,17 +341,16 @@ function RegisterForm() {
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="block space-y-1 col-span-2">
                   <span className="text-xs font-medium text-slate-600">ชื่อ-นามสกุล *</span>
-                  <input value={p2Name} onChange={(e) => setP2Name(e.target.value)} placeholder="ชื่อจริง นามสกุล" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600">ชื่อเล่น</span>
-                  <input value={p2Nick} onChange={(e) => setP2Nick(e.target.value)} placeholder="เช่น แพร" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
+                  <div className="flex gap-2">
+                    <input value={p2Name} onChange={(e) => setP2Name(e.target.value)} placeholder="ชื่อจริง นามสกุล" className="flex-[3] min-w-0 min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
+                    <input value={p2Nick} onChange={(e) => setP2Nick(e.target.value)} placeholder="ชื่อเล่น เช่น แพร" aria-label="ชื่อเล่น" className="flex-[2] min-w-0 min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
+                  </div>
                 </label>
                 <label className="block space-y-1">
                   <span className="text-xs font-medium text-slate-600">ปีเกิด พ.ศ.</span>
                   <input inputMode="numeric" maxLength={4} value={p2Year} onChange={(e) => setP2Year(e.target.value)} placeholder="2540" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500 tabular-nums" />
                 </label>
-                <label className="block space-y-1 col-span-2">
+                <label className="block space-y-1">
                   <span className="text-xs font-medium text-slate-600">เบอร์โทร (ไม่บังคับ)</span>
                   <input type="tel" inputMode="tel" value={p2Phone} onChange={(e) => setP2Phone(e.target.value)} placeholder="08x-xxx-xxxx" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500 tabular-nums" />
                 </label>
@@ -358,6 +359,10 @@ function RegisterForm() {
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-slate-600">ประวัติการแข่ง (ไม่บังคับ)</span>
                 <textarea rows={2} maxLength={500} value={p2Hist} onChange={(e) => setP2Hist(e.target.value)} placeholder="เช่น แชมป์ … ปี 2568 / รองแชมป์ …" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-600">คลิปการแข่ง (ลิงก์ ไม่บังคับ)</span>
+                <input inputMode="url" value={p2Video} onChange={(e) => setP2Video(e.target.value)} placeholder="https://youtube.com/…" className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-500" />
               </label>
             </div>
           )}

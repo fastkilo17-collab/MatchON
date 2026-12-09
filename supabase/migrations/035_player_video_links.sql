@@ -1,0 +1,2 @@
+-- 035: registrations.p1_video/p2_video (ลิงก์คลิปแยกรายคน) + อัปเดต register_team/update_registration/my_registration/public_entries
+-- ใช้งานจริงผ่าน MCP apply_migration แล้ว

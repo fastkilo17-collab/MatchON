@@ -613,9 +613,9 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       data: Omit<Registration, 'id' | 'created_at' | 'status' | 'pay_status' | 'seed'>,
       opts?: { autoConfirm?: boolean; payStatus?: PayStatus },
     ): Promise<{ id: string; token?: string } | null> => {
-      const p1 = { name: data.p1_name, nick: data.p1_nick, phone: data.p1_phone, year: data.p1_year, photo: data.p1_photo, history: data.p1_history };
+      const p1 = { name: data.p1_name, nick: data.p1_nick, phone: data.p1_phone, year: data.p1_year, photo: data.p1_photo, history: data.p1_history, video: data.p1_video };
       const p2 = data.p2_name
-        ? { name: data.p2_name, nick: data.p2_nick, phone: data.p2_phone, year: data.p2_year, photo: data.p2_photo, history: data.p2_history }
+        ? { name: data.p2_name, nick: data.p2_nick, phone: data.p2_phone, year: data.p2_year, photo: data.p2_photo, history: data.p2_history, video: data.p2_video }
         : undefined;
       try {
         let out: { id: string; token?: string } | null = null;

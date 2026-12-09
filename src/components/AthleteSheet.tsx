@@ -71,14 +71,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 type Draft = {
   category_id: string; club: string; status: RegStatus; pay_status: PayStatus; note: string; seed: string; video_url: string;
-  p1_name: string; p1_nick: string; p1_phone: string; p1_year: string; p1_photo: string; p1_history: string;
-  p2_name: string; p2_nick: string; p2_phone: string; p2_year: string; p2_photo: string; p2_history: string;
+  p1_name: string; p1_nick: string; p1_phone: string; p1_year: string; p1_photo: string; p1_history: string; p1_video: string;
+  p2_name: string; p2_nick: string; p2_phone: string; p2_year: string; p2_photo: string; p2_history: string; p2_video: string;
 };
 
 const toDraft = (r: Registration): Draft => ({
   category_id: r.category_id, club: r.club || '', status: r.status, pay_status: r.pay_status, note: r.note || '', seed: r.seed != null ? String(r.seed) : '', video_url: r.video_url || '',
-  p1_name: r.p1_name, p1_nick: r.p1_nick || '', p1_phone: r.p1_phone || '', p1_year: r.p1_year ? String(r.p1_year) : '', p1_photo: r.p1_photo || '', p1_history: r.p1_history || '',
-  p2_name: r.p2_name || '', p2_nick: r.p2_nick || '', p2_phone: r.p2_phone || '', p2_year: r.p2_year ? String(r.p2_year) : '', p2_photo: r.p2_photo || '', p2_history: r.p2_history || '',
+  p1_name: r.p1_name, p1_nick: r.p1_nick || '', p1_phone: r.p1_phone || '', p1_year: r.p1_year ? String(r.p1_year) : '', p1_photo: r.p1_photo || '', p1_history: r.p1_history || '', p1_video: r.p1_video || '',
+  p2_name: r.p2_name || '', p2_nick: r.p2_nick || '', p2_phone: r.p2_phone || '', p2_year: r.p2_year ? String(r.p2_year) : '', p2_photo: r.p2_photo || '', p2_history: r.p2_history || '', p2_video: r.p2_video || '',
 });
 
 /**
@@ -160,14 +160,14 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   const save = async () => {
     if (!d) return;
     if (!d.p1_name.trim()) return toast('กรอกชื่อนักกีฬา', 'err');
-    if (d.video_url.trim() && !/^https?:\/\//i.test(d.video_url.trim())) return toast('ลิงก์คลิปต้องขึ้นต้นด้วย http:// หรือ https://', 'err');
+    if ([d.p1_video, doubles ? d.p2_video : ''].some((v) => v.trim() && !/^https?:\/\//i.test(v.trim()))) return toast('ลิงก์คลิปต้องขึ้นต้นด้วย http:// หรือ https://', 'err');
     const yr = (s: string) => (s.trim() ? Number(s) : null);
     if (isMgr) {
       updateRegistration(live.id, {
         category_id: d.category_id, club: d.club.trim(), status: d.status, pay_status: d.pay_status, note: d.note.trim(),
-        seed: d.seed === '' ? null : Number(d.seed), video_url: d.video_url.trim(),
-        p1_name: d.p1_name.trim(), p1_nick: d.p1_nick.trim(), p1_phone: d.p1_phone.trim(), p1_year: yr(d.p1_year), p1_photo: d.p1_photo || null, p1_history: d.p1_history.trim(),
-        ...(doubles ? { p2_name: d.p2_name.trim(), p2_nick: d.p2_nick.trim(), p2_phone: d.p2_phone.trim(), p2_year: yr(d.p2_year), p2_photo: d.p2_photo || null, p2_history: d.p2_history.trim() } : {}),
+        seed: d.seed === '' ? null : Number(d.seed), video_url: d.p1_video.trim() || (doubles ? d.p2_video.trim() : '') || d.video_url.trim(),
+        p1_name: d.p1_name.trim(), p1_nick: d.p1_nick.trim(), p1_phone: d.p1_phone.trim(), p1_year: yr(d.p1_year), p1_photo: d.p1_photo || null, p1_history: d.p1_history.trim(), p1_video: d.p1_video.trim(),
+        ...(doubles ? { p2_name: d.p2_name.trim(), p2_nick: d.p2_nick.trim(), p2_phone: d.p2_phone.trim(), p2_year: yr(d.p2_year), p2_photo: d.p2_photo || null, p2_history: d.p2_history.trim(), p2_video: d.p2_video.trim() } : {}),
       });
       setEdit(false);
       return;
@@ -175,9 +175,9 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
     setBusy(true);
     try {
       await rpcUpdateRegistration({
-        id: live.id, token: live.edit_token!, club: d.club.trim(), video: d.video_url.trim(),
-        p1: { name: d.p1_name, nick: d.p1_nick, phone: d.p1_phone, year: yr(d.p1_year), photo: d.p1_photo || null, history: d.p1_history },
-        p2: doubles ? { name: d.p2_name, nick: d.p2_nick, phone: d.p2_phone, year: yr(d.p2_year), photo: d.p2_photo || null, history: d.p2_history } : undefined,
+        id: live.id, token: live.edit_token!, club: d.club.trim(), video: d.p1_video.trim() || (doubles ? d.p2_video.trim() : '') || d.video_url.trim(),
+        p1: { name: d.p1_name, nick: d.p1_nick, phone: d.p1_phone, year: yr(d.p1_year), photo: d.p1_photo || null, history: d.p1_history, video: d.p1_video },
+        p2: doubles ? { name: d.p2_name, nick: d.p2_nick, phone: d.p2_phone, year: yr(d.p2_year), photo: d.p2_photo || null, history: d.p2_history, video: d.p2_video } : undefined,
       });
       toast('บันทึกข้อมูลแล้ว');
       setEdit(false);
@@ -201,8 +201,10 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
     const yr = n === 1 ? live.p1_year : live.p2_year;
     const photo = n === 1 ? live.p1_photo : live.p2_photo;
     const hist = n === 1 ? live.p1_history : live.p2_history;
-    const dn = (k: 'name' | 'nick' | 'phone' | 'year' | 'photo' | 'history') => (d as any)[`p${n}_${k}`] as string;
-    const sk = (k: 'name' | 'nick' | 'phone' | 'year' | 'history') => (v: string) => set({ [`p${n}_${k}`]: v } as Partial<Draft>);
+    const vid = (n === 1 ? live.p1_video : live.p2_video) || '';
+    const vidHref = /^https?:\/\//i.test(vid) ? vid : '';
+    const dn = (k: 'name' | 'nick' | 'phone' | 'year' | 'photo' | 'history' | 'video') => (d as any)[`p${n}_${k}`] as string;
+    const sk = (k: 'name' | 'nick' | 'phone' | 'year' | 'history' | 'video') => (v: string) => set({ [`p${n}_${k}`]: v } as Partial<Draft>);
     return (
       <Section icon={Users} title={doubles ? `นักกีฬาคนที่ ${n}` : 'นักกีฬา'}>
         {edit && d ? (
@@ -223,6 +225,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
             <Field label="ประวัติการแข่ง">
               <textarea rows={2} maxLength={500} value={dn('history')} onChange={(e) => sk('history')(e.target.value)} placeholder="เช่น แชมป์ … ปี 2568 / รองแชมป์ …" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
             </Field>
+            <Field label="คลิปการแข่ง (ลิงก์)"><input className={inp} inputMode="url" placeholder="https://" value={dn('video')} onChange={(e) => sk('video')(e.target.value)} /></Field>
           </div>
         ) : (
           <div className={doubles ? 'flex flex-col items-center gap-2 text-center' : 'flex items-center gap-3.5'}>
@@ -247,6 +250,12 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
             <div className="text-[11px] font-bold text-slate-500 mb-0.5">ประวัติการแข่ง</div>
             <div className="text-sm text-slate-800 whitespace-pre-wrap break-words">{hist || <span className="text-slate-400">-</span>}</div>
           </div>
+        )}
+        {!edit && vidHref && (
+          <a href={vidHref} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 min-h-[40px] px-3 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 min-w-0"><Film className="w-3.5 h-3.5 shrink-0" /><span className="truncate">คลิปการแข่ง</span></span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          </a>
         )}
       </Section>
     );
@@ -377,20 +386,14 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
               </Section>
             )}
 
-            <Section icon={Film} title="คลิปการแข่ง">
-              {edit && d ? (
-                <Field label="ลิงก์คลิปวิดีโอ (YouTube / Facebook / TikTok …)">
-                  <input className={inp} inputMode="url" placeholder="https://" value={d.video_url} onChange={(e) => set({ video_url: e.target.value })} />
-                </Field>
-              ) : videoHref ? (
+            {!edit && videoHref && videoHref !== live.p1_video && videoHref !== live.p2_video && (
+              <Section icon={Film} title="คลิปการแข่ง">
                 <a href={videoHref} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl bg-blue-50 text-blue-700 text-sm font-semibold">
                   <span className="truncate">{live.video_url}</span>
                   <ExternalLink className="w-4 h-4 shrink-0" />
                 </a>
-              ) : (
-                <div className="text-sm text-slate-400">-</div>
-              )}
-            </Section>
+              </Section>
+            )}
 
             <Section icon={MessageSquare} title="หมายเหตุ">
               {!edit && isMgr && noteEdit ? (
