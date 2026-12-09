@@ -286,7 +286,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
             {/* สถานะ */}
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={`text-sm font-bold px-3 py-1.5 rounded-lg ${REG_TONE[live.status]}`}>{REG_STATUS_TH[live.status]}</span>
-              {canSee && <span className={`text-sm font-bold px-3 py-1.5 rounded-lg ${pay.tone}`}>{pay.label}</span>}
+              <span className={`text-sm font-bold px-3 py-1.5 rounded-lg ${pay.tone}`}>{pay.label}</span>
               {live.seed != null && <span className="text-sm font-bold px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700">มือวาง {live.seed}</span>}
             </div>
 
