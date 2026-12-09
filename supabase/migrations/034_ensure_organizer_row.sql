@@ -1,0 +1,2 @@
+-- 034: trigger ensure_organizer_row — สร้างแถวใน organizers อัตโนมัติเมื่อ tournaments.organizer_id ชี้ไปผู้ใช้ที่ยังไม่เคยเป็นผู้จัด (แก้ FK error ตอนเปลี่ยนผู้จัด)
+-- ใช้งานจริงผ่าน MCP apply_migration แล้ว
