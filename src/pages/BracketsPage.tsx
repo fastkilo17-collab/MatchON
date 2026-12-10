@@ -1065,11 +1065,11 @@ function ManualDraw({
 
       {/* popup แอนิเมชันสุ่มกลางจอ */}
       {roll && createPortal(
-        <div className="fixed inset-0 z-[320] bg-black/80 flex flex-col items-center justify-center gap-5 p-6">
+        <div className="fixed inset-0 z-[320] bg-white flex flex-col items-center justify-center gap-5 p-6">
           <ScrollLock />
-          <div className="text-white/80 text-lg font-semibold">กำลังสุ่มทีมเข้า กลุ่ม {String.fromCharCode(65 + roll.g)} : รุ่น {catName}</div>
+          <div className="text-slate-600 text-lg font-semibold">กำลังสุ่มทีมเข้า กลุ่ม {String.fromCharCode(65 + roll.g)} : รุ่น {catName}</div>
           {roll.reg && <TeamAvatars reg={roll.reg} size={96} flat />}
-          <div className={`w-full max-w-2xl rounded-2xl px-5 py-6 text-center font-display text-2xl sm:text-4xl font-semibold leading-snug break-words transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-white text-slate-900'}`}>
+          <div className={`w-full max-w-2xl rounded-2xl px-5 py-6 text-center font-display text-2xl sm:text-4xl font-semibold leading-snug break-words transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-slate-50 text-slate-900'} border border-slate-200 shadow-sm`}>
             {roll.reg ? (
               <>
                 {roll.reg.club && <div className={`text-xl sm:text-2xl font-semibold text-black`}>{roll.reg.club}</div>}
@@ -1079,11 +1079,11 @@ function ManualDraw({
           </div>
           {roll.done && (
             <>
-              <div className="text-emerald-300 text-xl font-bold">🎉 ได้ทีมนี้!</div>
+              <div className="text-emerald-600 text-xl font-bold">🎉 ได้ทีมนี้!</div>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button type="button" onClick={() => { place(roll.g, roll.pickId!); setRoll(null); }} className="min-h-[48px] px-8 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-base font-bold">บันทึก</button>
                 <button type="button" onClick={() => { const g = roll.g; setRoll(null); window.setTimeout(() => drawTo(g, true), 50); }} className="min-h-[48px] px-8 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-base font-bold">สุ่มใหม่</button>
-                <button type="button" onClick={() => setRoll(null)} className="min-h-[48px] px-8 rounded-xl bg-white/15 hover:bg-white/25 text-white text-base font-bold">ปิด</button>
+                <button type="button" onClick={() => setRoll(null)} className="min-h-[48px] px-8 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-base font-bold">ปิด</button>
               </div>
             </>
           )}
