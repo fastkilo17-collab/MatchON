@@ -1065,11 +1065,12 @@ function ManualDraw({
 
       {/* popup แอนิเมชันสุ่มกลางจอ */}
       {roll && createPortal(
-        <div className="fixed inset-0 z-[320] bg-white flex flex-col items-center justify-center gap-5 p-6">
+        <div className="fixed inset-0 z-[320] bg-black/70 flex items-center justify-center p-4">
           <ScrollLock />
+          <div className="w-full max-w-lg rounded-3xl bg-white shadow-2xl px-5 py-6 flex flex-col items-center gap-5">
           <div className="text-slate-600 text-lg font-semibold">กำลังสุ่มทีมเข้า กลุ่ม {String.fromCharCode(65 + roll.g)} : รุ่น {catName}</div>
           {roll.reg && <TeamAvatars reg={roll.reg} size={96} flat />}
-          <div className={`w-full max-w-2xl rounded-2xl px-5 py-6 text-center font-display text-2xl sm:text-4xl font-semibold leading-snug break-words transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-slate-50 text-slate-900'} border border-slate-200 shadow-sm`}>
+          <div className={`w-full rounded-2xl px-5 py-6 text-center font-display text-2xl sm:text-4xl font-semibold leading-snug break-words transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-slate-50 text-slate-900'} border border-slate-200 shadow-sm`}>
             {roll.reg ? (
               <>
                 {roll.reg.club && <div className={`text-xl sm:text-2xl font-semibold text-black`}>{roll.reg.club}</div>}
@@ -1087,6 +1088,7 @@ function ManualDraw({
               </div>
             </>
           )}
+          </div>
         </div>,
         document.body,
       )}
