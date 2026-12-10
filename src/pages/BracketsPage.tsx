@@ -1069,7 +1069,7 @@ function ManualDraw({
           <ScrollLock />
           <div className="text-white/80 text-lg font-semibold">กำลังสุ่มทีมเข้า กลุ่ม {String.fromCharCode(65 + roll.g)} : รุ่น {catName}</div>
           {roll.reg && <TeamAvatars reg={roll.reg} size={96} flat />}
-          <div className={`w-full max-w-2xl rounded-3xl px-6 py-10 text-center font-display text-3xl sm:text-5xl font-extrabold leading-tight transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-white text-slate-900'}`}>
+          <div className={`w-full max-w-2xl rounded-2xl px-5 py-6 text-center font-display text-xl sm:text-3xl font-semibold leading-snug break-words transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-white text-slate-900'}`}>
             {roll.shown}
           </div>
           {roll.done && (
