@@ -1069,7 +1069,7 @@ function ManualDraw({
         <div className="fixed inset-0 z-[320] bg-black/70 flex items-center justify-center p-4">
           <ScrollLock />
           <div className="w-full max-w-lg rounded-3xl bg-white shadow-2xl overflow-hidden">
-            <div className="bg-gradient-to-br from-violet-700 via-indigo-700 to-indigo-900 px-5 pt-5 pb-4 text-center text-white">
+            <div className="bg-gradient-to-br from-violet-700 via-indigo-700 to-indigo-900 px-5 pt-5 pb-9 text-center text-white">
               <div className="text-[11px] tracking-widest uppercase text-white/60 font-semibold">จับสลากลงสาย</div>
               <div className="mt-1 text-sm sm:text-base font-semibold text-white/90 leading-snug break-words">{tourName}</div>
               <div className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold leading-tight break-words">รุ่น {catName}</div>
