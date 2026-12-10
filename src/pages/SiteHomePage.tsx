@@ -214,7 +214,7 @@ export function SiteHomePage() {
 
       {/* Steps */}
       <section className="space-y-4">
-        <h3 className="font-display text-xl font-bold text-slate-900">เริ่มต้นใน 3 ขั้นตอน</h3>
+        <h3 className="font-display text-xl font-bold text-slate-900">สำหรับนักกีฬา เริ่มใน 3 ขั้นตอน</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {STEPS.map((s) => (
             <div key={s.n} className="flex items-start gap-3 rounded-2xl bg-white border border-slate-200/80 p-4">
