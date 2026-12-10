@@ -235,10 +235,12 @@ export function PosterSlider({ images, onZoom, maxH = 420 }: { images: string[];
         ))}
       </div>
       {images.length > 1 && (
-        <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 pointer-events-none">
-          {images.map((_, i) => (
-            <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? 'w-4 bg-slate-800' : 'w-1.5 bg-slate-400/70'}`} />
-          ))}
+        <div className="absolute bottom-3 left-0 right-0 flex justify-center pointer-events-none">
+          <div className="flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-sm px-2.5 py-1.5 shadow-md">
+            {images.map((_, i) => (
+              <span key={i} className={`h-2 rounded-full transition-all ${i === idx ? 'w-5 bg-white' : 'w-2 bg-white/50'}`} />
+            ))}
+          </div>
         </div>
       )}
     </div>
