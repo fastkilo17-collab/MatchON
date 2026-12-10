@@ -650,6 +650,7 @@ export function BracketsPage() {
         perGroup={plan.perGroup}
         draftKey={`matchon.draw.${activeCat.id}`}
         catName={activeCat.name}
+        tourName={activeTournament.name}
         onConfirm={(manualGroups) => {
           try { localStorage.removeItem(`matchon.draw.${activeCat.id}`); } catch { /* ignore */ }
           generateBracket(activeCat.id, { format, groups: manualGroups.length, advance, seeded: false, hasLower, manualGroups });
@@ -892,9 +893,9 @@ function TeamStandCard({
 
 /* ---------- จัดสายเอง: สุ่ม/เลือกทีมลงกลุ่มทีละทีม (ทีม/ก๊วนเดียวกันห้ามอยู่กลุ่มเดียวกัน) ---------- */
 function ManualDraw({
-  open, onClose, teams, groupCount, perGroup, onConfirm, draftKey, catName,
+  open, onClose, teams, groupCount, perGroup, onConfirm, draftKey, catName, tourName,
 }: {
-  draftKey: string; catName: string;
+  draftKey: string; catName: string; tourName: string;
   open: boolean; onClose: () => void; teams: import('../types/matchon').Registration[];
   groupCount: number; perGroup: number; onConfirm: (groups: string[][]) => void;
 }) {
@@ -1067,27 +1068,39 @@ function ManualDraw({
       {roll && createPortal(
         <div className="fixed inset-0 z-[320] bg-black/70 flex items-center justify-center p-4">
           <ScrollLock />
-          <div className="w-full max-w-lg rounded-3xl bg-white shadow-2xl px-5 py-6 flex flex-col items-center gap-5">
-          <div className="text-slate-600 text-lg font-semibold">กำลังสุ่มทีมเข้า กลุ่ม {String.fromCharCode(65 + roll.g)} : รุ่น {catName}</div>
-          {roll.reg && <TeamAvatars reg={roll.reg} size={96} flat />}
-          <div className={`w-full rounded-2xl px-5 py-6 text-center font-display text-2xl sm:text-4xl font-semibold leading-snug break-words transition-colors ${roll.done ? 'bg-emerald-500 text-white' : 'bg-slate-50 text-slate-900'} border border-slate-200 shadow-sm`}>
-            {roll.reg ? (
-              <>
-                {roll.reg.club && <div className={`text-xl sm:text-2xl font-semibold text-black`}>{roll.reg.club}</div>}
-                <div>{playersNick(roll.reg)}</div>
-              </>
-            ) : roll.shown}
-          </div>
-          {roll.done && (
-            <>
-              <div className="text-emerald-600 text-xl font-bold">🎉 ได้ทีมนี้!</div>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <button type="button" onClick={() => { place(roll.g, roll.pickId!); setRoll(null); }} className="min-h-[48px] px-8 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-base font-bold">บันทึก</button>
-                <button type="button" onClick={() => { const g = roll.g; setRoll(null); window.setTimeout(() => drawTo(g, true), 50); }} className="min-h-[48px] px-8 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-base font-bold">สุ่มใหม่</button>
-                <button type="button" onClick={() => setRoll(null)} className="min-h-[48px] px-8 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-base font-bold">ปิด</button>
+          <div className="w-full max-w-lg rounded-3xl bg-white shadow-2xl overflow-hidden">
+            <div className="bg-gradient-to-br from-violet-700 via-indigo-700 to-indigo-900 px-5 pt-5 pb-4 text-center text-white">
+              <div className="text-[11px] tracking-widest uppercase text-white/60 font-semibold">จับสลากลงสาย</div>
+              <div className="mt-1 text-sm sm:text-base font-semibold text-white/90 leading-snug break-words">{tourName}</div>
+              <div className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold leading-tight break-words">รุ่น {catName}</div>
+            </div>
+            <div className="px-5 pb-6 pt-0 flex flex-col items-center gap-4">
+              <div className="-mt-5 flex items-center gap-2 rounded-full bg-white shadow-md border border-slate-200 pl-1.5 pr-4 py-1.5">
+                <span className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-600 to-indigo-700 text-white grid place-items-center font-display text-lg font-extrabold">{String.fromCharCode(65 + roll.g)}</span>
+                <span className="text-sm font-semibold text-slate-700">{roll.done ? 'สุ่มเข้า กลุ่ม ' : 'กำลังสุ่มทีมเข้า กลุ่ม '}{String.fromCharCode(65 + roll.g)}</span>
               </div>
-            </>
-          )}
+              {roll.reg && <div className="rounded-full ring-4 ring-slate-100 p-1 bg-white"><TeamAvatars reg={roll.reg} size={88} flat /></div>}
+              <div className={`w-full rounded-2xl px-5 py-5 text-center font-display text-2xl sm:text-4xl font-semibold leading-snug break-words transition-colors border shadow-sm ${roll.done ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 border-emerald-500 text-white' : 'bg-gradient-to-b from-slate-50 to-slate-100 border-slate-200 text-slate-900'}`}>
+                {roll.reg ? (
+                  <>
+                    {roll.reg.club && <div className="text-xl sm:text-2xl font-semibold text-black">{roll.reg.club}</div>}
+                    <div>{playersNick(roll.reg)}</div>
+                  </>
+                ) : roll.shown}
+              </div>
+              {roll.done ? (
+                <>
+                  <div className="text-emerald-600 text-lg font-bold">🎉 ได้ทีมนี้!</div>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 w-full">
+                    <button type="button" onClick={() => { place(roll.g, roll.pickId!); setRoll(null); }} className="flex-1 min-w-[96px] min-h-[48px] px-5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-base font-bold shadow-sm">บันทึก</button>
+                    <button type="button" onClick={() => { const g = roll.g; setRoll(null); window.setTimeout(() => drawTo(g, true), 50); }} className="flex-1 min-w-[96px] min-h-[48px] px-5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-base font-bold shadow-sm">สุ่มใหม่</button>
+                    <button type="button" onClick={() => setRoll(null)} className="flex-1 min-w-[96px] min-h-[48px] px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-base font-bold">ปิด</button>
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-slate-400">กำลังสุ่ม…</div>
+              )}
+            </div>
           </div>
         </div>,
         document.body,
