@@ -287,7 +287,7 @@ export function shuffle<T>(arr: T[]): T[] {
 }
 
 export function buildKnockout(
-  teams: string[],
+  teams: (string | null)[],
   opts: { tournamentId: string; categoryId: string; startMatchNo: number; stage?: 'main' | 'knockout' | 'lower' },
 ): Match[] {
   const n = teams.length;
@@ -334,7 +334,7 @@ export function buildKnockout(
     });
   }
 
-  const seat = (s: number) => (s <= n ? teams[s - 1] : null);
+  const seat = (s: number) => (s <= n ? teams[s - 1] ?? null : null);
   grid[0].forEach((m, i) => {
     m.reg_a = seat(order[2 * i]);
     m.reg_b = seat(order[2 * i + 1]);
@@ -370,7 +370,7 @@ export function buildKoPlaceholders(
   tokens: string[],
   opts: { tournamentId: string; categoryId: string; stage: 'knockout' | 'lower'; tag?: string },
 ): Match[] {
-  const rows = buildKnockout(tokens, { tournamentId: opts.tournamentId, categoryId: opts.categoryId, startMatchNo: 1, stage: opts.stage });
+  const rows = buildKnockout(tokens.map((t) => (t === 'BYE' ? null : t)), { tournamentId: opts.tournamentId, categoryId: opts.categoryId, startMatchNo: 1, stage: opts.stage });
   return rows.map((m) => ({
     ...m,
     round_label: opts.tag ? `${opts.tag} · ${m.round_label}` : m.round_label,
@@ -918,7 +918,7 @@ export function koLowerTokens(sizes: number[], adv: number, upper: string[]): st
 }
 
 export function koTokenLabel(tok?: string): string {
-  if (!tok) return 'บาย';
+  if (!tok || tok === 'BYE') return 'บาย';
   const lw = /^~(\d+):(\d+)$/.exec(tok);
   if (lw) return `อันดับ ${lw[1]} ที่เหลือ (${lw[2]})`;
   const m = /^([A-Z])(\d+)$/.exec(tok);
@@ -934,7 +934,10 @@ export function koPairs(tokens: string[]): Array<[string | undefined, string | u
   if (n < 2) return [];
   const order = seedOrder(bracketSize(n));
   const out: Array<[string | undefined, string | undefined]> = [];
-  for (let i = 0; i < order.length; i += 2) out.push([order[i] <= n ? tokens[order[i] - 1] : undefined, order[i + 1] <= n ? tokens[order[i + 1] - 1] : undefined]);
+  for (let i = 0; i < order.length; i += 2) {
+    const at = (k: number) => { const t = k <= n ? tokens[k - 1] : undefined; return t === 'BYE' ? undefined : t; };
+    out.push([at(order[i]), at(order[i + 1])]);
+  }
   return out;
 }
 
@@ -952,8 +955,9 @@ export function groupSizesOf(ms: Match[]): number[] {
 /** แมตช์น็อคเอาท์ล่วงหน้า (สายบน + สายล่างถ้ามี) จากขนาดกลุ่มและจำนวนที่เข้ารอบ */
 export function koPlaceholderRows(tid: string, cid: string, sizes: number[], adv: number, hasLower: boolean, order: string[] | null, fill: boolean): Match[] {
   const def = koDefaultTokens(sizes, adv, fill);
-  const upper = order && order.length === def.length ? order : def;
-  if (upper.length < 2) return [];
+  const okOrder = !!order && (order.length === def.length || order.length === bracketSize(def.length));
+  const upper = okOrder ? order! : def;
+  if (upper.filter((t) => t !== 'BYE').length < 2) return [];
   const tag = hasLower ? 'สายบน' : undefined;
   const out = buildKoPlaceholders(upper, { tournamentId: tid, categoryId: cid, stage: 'knockout', tag });
   if (hasLower) {

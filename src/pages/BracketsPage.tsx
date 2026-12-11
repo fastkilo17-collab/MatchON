@@ -93,7 +93,7 @@ export function BracketsPage() {
   const koFill = isManager ? fillNoBye : !!kp?.fill;
   const koSizes = [...new Set(groupMatches.map((m) => m.group_no ?? 0))].sort((a, b) => a - b).map((g) => new Set(groupMatches.filter((m) => (m.group_no ?? 0) === g).flatMap((m) => [m.reg_a, m.reg_b]).filter(Boolean)).size);
   const koDefault = koDefaultTokens(koSizes, meta?.advance || 2, koFill);
-  const koCustom = !!kp?.order && kp.order.length === koDefault.length;
+  const koCustom = !!kp?.order && (kp.order.length === koDefault.length || kp.order.length === bracketSize(koDefault.length));
   const koTokens = koCustom ? (kp!.order as string[]) : koDefault;
   const lowTokens = lowerOn ? koLowerTokens(koSizes, meta?.advance || 2, koTokens) : [];
   const allSections = ([
@@ -1196,17 +1196,23 @@ function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder, low
   lower?: boolean; tokens: string[]; custom: boolean; fill: boolean; show: boolean; isManager: boolean;
   onShow: (v: boolean) => void; onOrder: (o: string[] | null) => void;
 }) {
-  const n = tokens.length;
-  const size = bracketSize(n);
+  const n = tokens.filter((t) => t !== 'BYE').length;
+  const size = bracketSize(tokens.length);
   const seeds = seedOrder(size);
-  const pairs = koPairs(tokens);
+  const padded = Array.from({ length: size }, (_, k) => tokens[k] ?? 'BYE');
+  const pairs = koPairs(padded);
   const setSeat = (seed: number, tok: string) => {
     const i = seed - 1;
-    const j = tokens.indexOf(tok);
-    if (i < 0 || i >= n || j < 0 || j === i) return;
-    const next = [...tokens];
+    if (i < 0 || i >= size) return;
+    const j = tok === 'BYE' ? padded.findIndex((t, k) => t === 'BYE' && k !== i) : padded.indexOf(tok);
+    if (j < 0 || j === i) return;
+    const next = [...padded];
     [next[i], next[j]] = [next[j], next[i]];
-    onOrder(next);
+    // ห้ามบายทั้งคู่ในแมตช์เดียวกัน
+    const pos = seeds.map((_, k) => next[seeds[k] - 1]);
+    for (let k = 0; k < size; k += 2) if (pos[k] === 'BYE' && pos[k + 1] === 'BYE') return;
+    const trailing = next.slice(n).every((t) => t === 'BYE') && next.slice(0, n).every((t) => t !== 'BYE');
+    onOrder(trailing ? next.slice(0, n) : next);
   };
   const P = pairs.length;
   const rounds = P >= 1 ? Math.round(Math.log2(P)) + 1 : 1;
@@ -1231,9 +1237,9 @@ function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder, low
           {head}
           {[a, b].map((tok, side) => {
             const seed = seeds[2 * i + side];
-            return isManager && !lower && tok ? (
-              <select key={side} value={tok} aria-label={`คู่ที่ ${i + 1} ฝั่ง ${side ? 'ล่าง' : 'บน'}`} onChange={(e) => setSeat(seed, e.target.value)} className="w-full min-h-[36px] px-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
-                {tokens.map((t) => <option key={t} value={t}>{koTokenLabel(t)}</option>)}
+            return isManager && !lower ? (
+              <select key={side} value={tok || 'BYE'} aria-label={`คู่ที่ ${i + 1} ฝั่ง ${side ? 'ล่าง' : 'บน'}`} onChange={(e) => setSeat(seed, e.target.value)} className={`w-full min-h-[36px] px-1.5 rounded-lg border border-slate-200 text-xs font-semibold ${tok ? 'bg-white text-slate-800' : 'bg-slate-50 text-slate-500'}`}>
+                {[...new Set(padded)].map((t) => <option key={t} value={t}>{koTokenLabel(t)}</option>)}
               </select>
             ) : (
               <div key={side} className={`min-h-[36px] flex items-center px-2 rounded-lg text-xs font-semibold ${tok ? 'bg-blue-50 text-blue-800' : 'bg-slate-50 text-slate-400'}`}>{koTokenLabel(tok)}</div>
@@ -1286,7 +1292,7 @@ function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder, low
       </div>
       {isManager && !lower && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-slate-500">เลือกอันดับในช่องเพื่อสลับตำแหน่ง ระบบจะสร้างสายจริงตามที่กำหนด</span>
+          <span className="text-[11px] text-slate-500">เลือกอันดับในช่องเพื่อสลับตำแหน่ง หรือเลือก "บาย" เพื่อให้ช่องนั้นได้บาย ระบบจะสร้างสายจริงตามที่กำหนด</span>
           {custom && <button type="button" onClick={() => onOrder(null)} className="min-h-[36px] px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">คืนค่าเริ่มต้น</button>}
         </div>
       )}

@@ -972,7 +972,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         const rows = tops.map((g) => g[k]).filter(Boolean) as StandingRow[];
         return (fill ? [...rows].sort(byPerf) : rows).map((r) => r.id);
       };
-      let order: string[] = [];
+      let order: (string | null)[] = [];
       for (let k = 0; k < adv; k++) order.push(...level(k));
       let usedLevels = adv;
       const maxLen = Math.max(0, ...tops.map((g) => g.length));
@@ -992,33 +992,36 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           }
           usedLevels++;
         }
-        order = avoidSameGroupFirstRound(order, groupOf);
+        order = avoidSameGroupFirstRound(order as string[], groupOf);
       }
       // ผู้จัดกำหนดคู่ล่วงหน้าไว้ (ko_plan.order) → ใช้ตามนั้น
       const planTokens = b?.ko_plan?.order;
-      if (planTokens && planTokens.length === koDefaultTokens(tops.map((g) => g.length), adv, fill).length) {
+      const defLen = koDefaultTokens(tops.map((g) => g.length), adv, fill).length;
+      if (planTokens && (planTokens.length === defLen || planTokens.length === bracketSize(defLen))) {
         const resolve = (tok: string): string | undefined => {
+          if (tok === 'BYE') return undefined;
           const gm = /^([A-Z])(\d+)$/.exec(tok);
           if (gm) return tops[gm[1].charCodeAt(0) - 65]?.[Number(gm[2]) - 1]?.id;
           const wm = /^\*(\d+):(\d+)$/.exec(tok);
           if (wm) return tops.map((g) => g[Number(wm[1]) - 1]).filter(Boolean).sort(byPerf)[Number(wm[2]) - 1]?.id;
           return undefined;
         };
-        const planned = planTokens.map(resolve).filter(Boolean) as string[];
-        if (planned.length >= 2 && new Set(planned).size === planned.length) {
-          order = planned;
+        const slots = planTokens.map((t) => (t === 'BYE' ? null : resolve(t) ?? undefined));
+        const planned = slots.filter(Boolean) as string[];
+        if (!slots.includes(undefined) && planned.length >= 2 && new Set(planned).size === planned.length) {
+          order = slots as (string | null)[];
           filled = planTokens.filter((t) => t.startsWith('*')).length;
         }
       }
       const lowerOrder: string[] = [];
       if (hasLower) {
-        const inUpper = new Set(order);
+        const inUpper = new Set(order.filter(Boolean) as string[]);
         for (let k = adv; k < maxLen; k++) {
           lowerOrder.push(...level(k).filter((id) => !inUpper.has(id)));
         }
       }
       const lowerFinal = fill && lowerOrder.length >= 4 ? avoidSameGroupFirstRound(lowerOrder, groupOf) : lowerOrder;
-      if (order.length < 2) {
+      if (order.filter(Boolean).length < 2) {
         toast('มีผู้เข้ารอบน้อยเกินไป', 'err');
         return;
       }
@@ -1039,7 +1042,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           ...lowM,
         ],
       }));
-      toast(fill ? `สร้างรอบน็อคเอาท์ เรียบร้อย (${order.length} ทีม${filled ? ` · เติมทีมอันดับถัดไป ${filled} ทีม` : ''})` : 'สร้างรอบน็อคเอาท์ เรียบร้อย');
+      toast(fill ? `สร้างรอบน็อคเอาท์ เรียบร้อย (${order.filter(Boolean).length} ทีม${filled ? ` · เติมทีมอันดับถัดไป ${filled} ทีม` : ''})` : 'สร้างรอบน็อคเอาท์ เรียบร้อย');
     },
     [state.categories, state.brackets, state.matches, state.rules, toast],
   );
