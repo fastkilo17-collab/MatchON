@@ -864,8 +864,28 @@ export function koDefaultTokens(sizes: number[], adv: number, fill: boolean): st
   return out;
 }
 
+/** ช่องของสายล่าง (ตัวอย่าง): ทีมอันดับถัดจากที่เข้าสายบน ที่ยังไม่ได้อยู่ในสายบน */
+export function koLowerTokens(sizes: number[], adv: number, upper: string[]): string[] {
+  const used = new Set(upper);
+  const maxLen = Math.max(0, ...sizes);
+  const out: string[] = [];
+  for (let lvl = adv + 1; lvl <= maxLen; lvl++) {
+    const letters = sizes.map((n, g) => (n >= lvl ? g : -1)).filter((g) => g >= 0);
+    const wild = upper.filter((t) => t.startsWith(`*${lvl}:`)).length;
+    if (wild > 0) {
+      const direct = letters.filter((g) => used.has(`${groupLetter(g)}${lvl}`)).length;
+      for (let j = 1; j <= letters.length - direct - wild; j++) out.push(`~${lvl}:${j}`);
+    } else {
+      letters.forEach((g) => { const t = `${groupLetter(g)}${lvl}`; if (!used.has(t)) out.push(t); });
+    }
+  }
+  return out;
+}
+
 export function koTokenLabel(tok?: string): string {
   if (!tok) return 'บาย';
+  const lw = /^~(\d+):(\d+)$/.exec(tok);
+  if (lw) return `อันดับ ${lw[1]} ที่เหลือ (${lw[2]})`;
   const m = /^([A-Z])(\d+)$/.exec(tok);
   if (m) return `อันดับ ${m[2]} กลุ่ม ${m[1]}`;
   const w = /^\*(\d+):(\d+)$/.exec(tok);

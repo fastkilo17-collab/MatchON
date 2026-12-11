@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, GitBranch, Hand, Lock, Printer, Shuffle, Sparkles, Trash2, Unlock, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { BracketFormat, Match, Registration } from '../types/matchon';
-import { koDefaultTokens, koPairs, koTokenLabel, seedOrder, bracketSize, eligibleForBracket, isByeMatch, computeStandings, standingPtsFor, fmtTime, FORMAT_TH, teamName, playersNick, groupPlan, clubKey } from '../utils/bracket';
+import { koDefaultTokens, koLowerTokens, koPairs, koTokenLabel, seedOrder, bracketSize, eligibleForBracket, isByeMatch, computeStandings, standingPtsFor, fmtTime, FORMAT_TH, teamName, playersNick, groupPlan, clubKey } from '../utils/bracket';
 import type { StandingRow, StandingPts } from '../utils/bracket';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
 import { MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
@@ -92,12 +92,13 @@ export function BracketsPage() {
   const koDefault = koDefaultTokens(koSizes, meta?.advance || 2, koFill);
   const koCustom = !!kp?.order && kp.order.length === koDefault.length;
   const koTokens = koCustom ? (kp!.order as string[]) : koDefault;
+  const lowTokens = lowerOn ? koLowerTokens(koSizes, meta?.advance || 2, koTokens) : [];
   const allSections = ([
     { k: 'groups', label: 'แบ่งกลุ่ม', n: groupMatches.length, why: 'รุ่นนี้ไม่มีรอบแบ่งกลุ่ม' },
     ...(lowerOn
       ? [
           { k: 'upper', label: 'น็อคเอาท์สายบน', n: koMatches.length || (koPreviewOn ? 1 : 0), why: 'สายน็อคเอาท์สายบนยังไม่ถูกสร้าง (รอจบรอบแบ่งกลุ่ม)' },
-          { k: 'lower', label: 'น็อคเอาท์สายล่าง', n: lowMatches.length, why: 'สายน็อคเอาท์สายล่างยังไม่ถูกสร้าง (รอจบรอบแบ่งกลุ่ม)' },
+          { k: 'lower', label: 'น็อคเอาท์สายล่าง', n: lowMatches.length || (koPreviewOn && lowTokens.length >= 2 ? 1 : 0), why: koPreviewAvail && lowTokens.length < 2 ? 'ไม่มีทีมตกรอบพอสำหรับสายล่าง' : 'สายน็อคเอาท์สายล่างยังไม่ถูกสร้าง (รอจบรอบแบ่งกลุ่ม)' },
         ]
       : [{ k: 'upper', label: 'น็อคเอาท์', n: koMatches.length || (koPreviewOn ? 1 : 0), why: 'สายน็อคเอาท์ยังไม่ถูกสร้าง' }]),
   ] as Array<{ k: 'groups' | 'upper' | 'lower'; label: string; n: number; why: string }>).map((x) => ({
@@ -634,6 +635,9 @@ export function BracketsPage() {
               onShow={(v) => setKoPlan(activeCat.id, { show: v })}
               onOrder={(o) => setKoPlan(activeCat.id, { order: o, fill: koFill })}
             />
+          )}
+          {!isRoundRobinMain && lowMatches.length === 0 && koPreviewOn && lowTokens.length >= 2 && effView === 'lower' && (
+            <KoPreview lower tokens={lowTokens} custom={false} fill={koFill} show={!!kp?.show} isManager={isManager} onShow={() => {}} onOrder={() => {}} />
           )}
           {!isRoundRobinMain && koMatches.length > 0 && effView === 'upper' && renderTree(koMatches, lowMatches.length ? 'สายบน (Knockout)' : 'สายการแข่งขัน (Knockout)')}
           {!isRoundRobinMain && lowMatches.length > 0 && effView === 'lower' && renderTree(lowMatches, 'สายล่าง (Knockout)')}
@@ -1178,8 +1182,8 @@ function GroupEditSheet({
 }
 
 /* ---------- ตัวอย่างสายน็อคเอาท์ก่อนจบรอบกลุ่ม ---------- */
-function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder }: {
-  tokens: string[]; custom: boolean; fill: boolean; show: boolean; isManager: boolean;
+function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder, lower = false }: {
+  lower?: boolean; tokens: string[]; custom: boolean; fill: boolean; show: boolean; isManager: boolean;
   onShow: (v: boolean) => void; onOrder: (o: string[] | null) => void;
 }) {
   const n = tokens.length;
@@ -1217,7 +1221,7 @@ function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder }: {
           {head}
           {[a, b].map((tok, side) => {
             const seed = seeds[2 * i + side];
-            return isManager && tok ? (
+            return isManager && !lower && tok ? (
               <select key={side} value={tok} aria-label={`คู่ที่ ${i + 1} ฝั่ง ${side ? 'ล่าง' : 'บน'}`} onChange={(e) => setSeat(seed, e.target.value)} className="w-full min-h-[36px] px-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
                 {tokens.map((t) => <option key={t} value={t}>{koTokenLabel(t)}</option>)}
               </select>
@@ -1255,22 +1259,22 @@ function KoPreview({ tokens, custom, fill, show, isManager, onShow, onOrder }: {
     <section className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-base font-bold text-slate-900">สายน็อคเอาท์ (ตัวอย่างก่อนจบรอบกลุ่ม)</h3>
-          <p className="text-xs text-slate-500">ดูว่าอันดับของแต่ละกลุ่มจะไปเจอกับอันดับของกลุ่มไหน {n} ทีมเข้ารอบ</p>
+          <h3 className="font-display text-base font-bold text-slate-900">{lower ? 'สายน็อคเอาท์สายล่าง (ตัวอย่างก่อนจบรอบกลุ่ม)' : 'สายน็อคเอาท์ (ตัวอย่างก่อนจบรอบกลุ่ม)'}</h3>
+          <p className="text-xs text-slate-500">{lower ? `ทีมที่ไม่ได้เข้าสายบน ${n} ทีม จะมาเจอกันในสายล่าง · คู่จริงอาจต่างจากตัวอย่างเมื่อเรียงตามผลงาน` : `ดูว่าอันดับของแต่ละกลุ่มจะไปเจอกับอันดับของกลุ่มไหน ${n} ทีมเข้ารอบ`}</p>
         </div>
-        {isManager && (
+        {isManager && !lower && (
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
             <input type="checkbox" checked={show} onChange={(e) => onShow(e.target.checked)} className="w-4 h-4" />
             แสดงให้นักกีฬาเห็น
           </label>
         )}
       </div>
-      {isManager && !show && <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">ตอนนี้นักกีฬายังไม่เห็นสายนี้ ติ๊ก "แสดงให้นักกีฬาเห็น" เพื่อเปิด</div>}
-      {fill && !custom && <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">โหมดเติมทีมให้ครบสาย: ตอนสร้างจริงจะเรียงมือวางตามผลงาน คู่จริงอาจต่างจากตัวอย่างนี้ จนกว่าผู้จัดจะกำหนดคู่เอง</div>}
+      {isManager && !lower && !show && <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">ตอนนี้นักกีฬายังไม่เห็นสายนี้ ติ๊ก "แสดงให้นักกีฬาเห็น" เพื่อเปิด</div>}
+      {fill && !custom && !lower && <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">โหมดเติมทีมให้ครบสาย: ตอนสร้างจริงจะเรียงมือวางตามผลงาน คู่จริงอาจต่างจากตัวอย่างนี้ จนกว่าผู้จัดจะกำหนดคู่เอง</div>}
       <div className="overflow-x-auto pb-2">
         <div className="min-w-max py-1">{renderNode(rounds, 0)}</div>
       </div>
-      {isManager && (
+      {isManager && !lower && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] text-slate-500">เลือกอันดับในช่องเพื่อสลับตำแหน่ง ระบบจะสร้างสายจริงตามที่กำหนด</span>
           {custom && <button type="button" onClick={() => onOrder(null)} className="min-h-[36px] px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">คืนค่าเริ่มต้น</button>}
