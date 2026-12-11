@@ -906,7 +906,7 @@ function TeamStandCard({
   );
 }
 
-/* ---------- จัดสายเอง: สุ่ม/เลือกทีมลงกลุ่มทีละทีม (ทีม/ก๊วนเดียวกันห้ามอยู่กลุ่มเดียวกัน) ---------- */
+/* ---------- จัดสายเอง: สุ่ม/เลือกทีมลงกลุ่มทีละทีม (สุ่มเลี่ยงก๊วนเดียวกัน เลือกเองซ้ำได้) ---------- */
 function ManualDraw({
   open, onClose, teams, groupCount, perGroup, onConfirm, draftKey, catName, tourName,
 }: {
@@ -994,7 +994,7 @@ function ManualDraw({
   const ready = pool.length === 0 && groups.every((g) => g.length >= 2);
 
   return (
-    <ResponsiveSheet open={open} onClose={onClose} title="จัดสายเอง" subtitle={`ทีม/ก๊วนเดียวกันห้ามอยู่กลุ่มเดียวกัน · ${groupCount} กลุ่ม กลุ่มละไม่เกิน ${cap} ทีม · บันทึกร่างอัตโนมัติ (ผู้เล่นยังไม่เห็นสายจนกว่าจะยืนยัน)`}>
+    <ResponsiveSheet open={open} onClose={onClose} title="จัดสายเอง" subtitle={`สุ่มจะเลี่ยงก๊วนเดียวกันในกลุ่ม · เลือกเองซ้ำก๊วนได้ · ${groupCount} กลุ่ม กลุ่มละไม่เกิน ${cap} ทีม · บันทึกร่างอัตโนมัติ (ผู้เล่นยังไม่เห็นสายจนกว่าจะยืนยัน)`}>
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={randomRest} disabled={!!roll || !pool.length} className="min-h-[38px] px-3 rounded-xl bg-slate-100 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5">
@@ -1063,13 +1063,12 @@ function ManualDraw({
                 <button
                   key={t.id}
                   type="button"
-                  disabled={bad}
                   onClick={() => { place(pickFor, t.id); setPickFor(null); }}
-                  className="w-full flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left disabled:opacity-40"
+                  className={`w-full flex items-center gap-2 rounded-xl border px-3 py-2 text-left ${bad ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200'}`}
                 >
                   <TeamAvatars reg={t} size={28} flat />
                   <span className="flex-1 min-w-0 text-sm font-semibold text-slate-900 truncate">{teamName(t)}</span>
-                  {bad && <span className="text-[11px] text-red-600 font-semibold shrink-0">ซ้ำก๊วน</span>}
+                  {bad && <span className="text-[11px] text-amber-700 font-semibold shrink-0">ก๊วนซ้ำกับในกลุ่ม</span>}
                 </button>
               );
             })}
