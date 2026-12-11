@@ -365,6 +365,35 @@ export function buildKnockout(
   return flat;
 }
 
+/** สร้างแมตช์น็อคเอาท์ล่วงหน้า (ยังไม่รู้ทีม) จากรายการช่อง เช่น A1,B2,*3:1 — ช่องเก็บเป็น label_a/label_b */
+export function buildKoPlaceholders(
+  tokens: string[],
+  opts: { tournamentId: string; categoryId: string; stage: 'knockout' | 'lower'; tag?: string },
+): Match[] {
+  const rows = buildKnockout(tokens, { tournamentId: opts.tournamentId, categoryId: opts.categoryId, startMatchNo: 1, stage: opts.stage });
+  return rows.map((m) => ({
+    ...m,
+    round_label: opts.tag ? `${opts.tag} · ${m.round_label}` : m.round_label,
+    label_a: m.reg_a,
+    label_b: m.reg_b,
+    reg_a: null,
+    reg_b: null,
+    winner: null,
+  }));
+}
+
+/** รุ่นนี้มีแมตช์น็อคเอาท์ที่สร้างล่วงหน้าไว้ (ยังไม่ใส่ทีมจริง) */
+export const koPlanned = (ms: Match[]): boolean =>
+  ms.some((m) => (m.stage === 'knockout' || m.stage === 'lower') && m.round === 1 && (m.label_a || m.label_b));
+
+/** ชื่อฝั่งของแมตช์: ทีมจริง > ป้ายช่องที่วางแผนไว้ > รอผล */
+export function slotName(m: Match, side: 'a' | 'b', regMap: Record<string, Registration>): string {
+  const id = side === 'a' ? m.reg_a : m.reg_b;
+  if (id) return teamName(regMap[id]);
+  const lb = side === 'a' ? m.label_a : m.label_b;
+  return lb ? koTokenLabel(lb) : 'รอผลการแข่ง';
+}
+
 export function buildRoundRobin(
   teams: string[],
   opts: {
@@ -598,9 +627,13 @@ export function planAutoSchedule(
   });
 
   const ord = (cid: string) => { const i = catOrder.indexOf(cid); return i < 0 ? 999 : i; };
+  // รอบแบ่งกลุ่ม/swiss ต้องมาก่อนรอบน็อคเอาท์ของรุ่นเดียวกันเสมอ
+  const stageRank = (m: Match) => (m.stage === 'knockout' || m.stage === 'lower' ? 1 : 0);
+  const groupEnd: Record<string, number> = {};
+  for (const m of existing) if (m.stage === 'group' || m.stage === 'swiss') groupEnd[m.category_id] = Math.max(groupEnd[m.category_id] || 0, ends[m.id]);
   const todo = matches
-    .filter((m) => m.status === 'scheduled' && (timeOnly ? !m.scheduled_at : !m.court || !m.scheduled_at) && (m.reg_a || m.reg_b || feeders[m.id]))
-    .sort((a, b) => ord(a.category_id) - ord(b.category_id) || catStart(a.category_id) - catStart(b.category_id) || a.round - b.round || (a.match_no || 0) - (b.match_no || 0) || a.slot - b.slot);
+    .filter((m) => m.status === 'scheduled' && (timeOnly ? !m.scheduled_at : !m.court || !m.scheduled_at) && (m.reg_a || m.reg_b || m.label_a || m.label_b || feeders[m.id]))
+    .sort((a, b) => ord(a.category_id) - ord(b.category_id) || catStart(a.category_id) - catStart(b.category_id) || stageRank(a) - stageRank(b) || a.round - b.round || (a.match_no || 0) - (b.match_no || 0) || a.slot - b.slot);
 
   const plan: Array<{ id: string; court: number | null; scheduled_at: string }> = [];
   for (const m of todo) {
@@ -611,6 +644,7 @@ export function planAutoSchedule(
     for (const f of feeders[m.id] || []) {
       if (ends[f] != null) ready = Math.max(ready, ends[f] + rest);
     }
+    if ((m.stage === 'knockout' || m.stage === 'lower') && groupEnd[m.category_id]) ready = Math.max(ready, groupEnd[m.category_id] + rest);
     let best: { c: number; s: number } | null = null;
     for (const c of courts) {
       const s = Math.max(courtFree[c], ready);
@@ -619,6 +653,7 @@ export function planAutoSchedule(
     if (!best) continue;
     courtFree[best.c] = best.s + dur;
     ends[m.id] = best.s + dur;
+    if (m.stage === 'group' || m.stage === 'swiss') groupEnd[m.category_id] = Math.max(groupEnd[m.category_id] || 0, best.s + dur);
     for (const id of [m.reg_a, m.reg_b]) {
       if (id) teamFree[id] = best.s + dur + rest;
     }
@@ -902,3 +937,70 @@ export function koPairs(tokens: string[]): Array<[string | undefined, string | u
   for (let i = 0; i < order.length; i += 2) out.push([order[i] <= n ? tokens[order[i] - 1] : undefined, order[i + 1] <= n ? tokens[order[i + 1] - 1] : undefined]);
   return out;
 }
+
+/** จำนวนทีมในแต่ละกลุ่ม (เรียงตามกลุ่ม) จากแมตช์รอบแบ่งกลุ่ม */
+export function groupSizesOf(ms: Match[]): number[] {
+  const g: Record<number, Set<string>> = {};
+  ms.filter((m) => m.stage === 'group').forEach((m) => {
+    const set = (g[m.group_no ?? 0] = g[m.group_no ?? 0] || new Set<string>());
+    if (m.reg_a) set.add(m.reg_a);
+    if (m.reg_b) set.add(m.reg_b);
+  });
+  return Object.keys(g).map(Number).sort((a, b) => a - b).map((k) => g[k].size);
+}
+
+/** แมตช์น็อคเอาท์ล่วงหน้า (สายบน + สายล่างถ้ามี) จากขนาดกลุ่มและจำนวนที่เข้ารอบ */
+export function koPlaceholderRows(tid: string, cid: string, sizes: number[], adv: number, hasLower: boolean, order: string[] | null, fill: boolean): Match[] {
+  const def = koDefaultTokens(sizes, adv, fill);
+  const upper = order && order.length === def.length ? order : def;
+  if (upper.length < 2) return [];
+  const tag = hasLower ? 'สายบน' : undefined;
+  const out = buildKoPlaceholders(upper, { tournamentId: tid, categoryId: cid, stage: 'knockout', tag });
+  if (hasLower) {
+    const lower = koLowerTokens(sizes, adv, upper);
+    if (lower.length >= 2) out.push(...buildKoPlaceholders(lower, { tournamentId: tid, categoryId: cid, stage: 'lower', tag: 'สายล่าง' }));
+  }
+  return out;
+}
+
+/** ใส่ป้ายช่องใหม่ลงแมตช์เดิม (คงรหัส/เลขแมตช์/เวลา/สนาม) ถ้าขนาดสายเท่าเดิม ไม่เช่นนั้นใช้ของใหม่ทั้งหมด */
+export function mergePlaceholders(fresh: Match[], old: Match[]): Match[] {
+  const out: Match[] = [];
+  for (const stage of ['knockout', 'lower'] as const) {
+    const f = fresh.filter((m) => m.stage === stage);
+    const o = old.filter((m) => m.stage === stage);
+    if (!f.length) continue;
+    const same = o.length === f.length && Math.max(...o.map((m) => m.round)) === Math.max(...f.map((m) => m.round));
+    if (!same) { out.push(...f); continue; }
+    const byKey = (arr: Match[]) => Object.fromEntries(arr.map((m) => [`${m.round}:${m.slot}`, m]));
+    const ok = byKey(o);
+    f.forEach((m) => {
+      const e = ok[`${m.round}:${m.slot}`];
+      const bye = m.status === 'finished';
+      out.push({ ...e, round_label: m.round_label, label_a: m.label_a, label_b: m.label_b, status: m.status, ...(bye ? { match_no: null, scheduled_at: null, court: null } : {}), updated_at: new Date().toISOString() });
+    });
+  }
+  return out;
+}
+
+/** เติมทีมจริงลงแมตช์น็อคเอาท์ที่สร้างล่วงหน้า (คงรหัส/เลขแมตช์/เวลา/สนามเดิม) ถ้าขนาดสายไม่ตรงให้ใช้สายใหม่ */
+export function fillPlaceholders(fresh: Match[], old: Match[]): Match[] {
+  if (!old.length || old.length !== fresh.length || Math.max(...old.map((m) => m.round)) !== Math.max(...fresh.map((m) => m.round))) return fresh;
+  const ok = Object.fromEntries(old.map((m) => [`${m.round}:${m.slot}`, m]));
+  const idMap: Record<string, string> = {};
+  fresh.forEach((f) => { const e = ok[`${f.round}:${f.slot}`]; if (e) idMap[f.id] = e.id; });
+  return fresh.map((f) => {
+    const e = ok[`${f.round}:${f.slot}`];
+    if (!e) return f;
+    const bye = f.status === 'finished';
+    return {
+      ...f,
+      id: e.id,
+      next_match: f.next_match ? idMap[f.next_match] || f.next_match : null,
+      label_a: null,
+      label_b: null,
+      ...(bye ? {} : { match_no: e.match_no, scheduled_at: e.scheduled_at, court: e.court }),
+    };
+  });
+}
+

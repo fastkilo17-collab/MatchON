@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, GitBranch, Hand, Lock, Printer, Shuffle, Sparkles, Trash2, Unlock, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { BracketFormat, Match, Registration } from '../types/matchon';
-import { koDefaultTokens, koLowerTokens, koPairs, koTokenLabel, seedOrder, bracketSize, eligibleForBracket, isByeMatch, computeStandings, standingPtsFor, fmtTime, FORMAT_TH, teamName, playersNick, groupPlan, clubKey } from '../utils/bracket';
+import { koDefaultTokens, koLowerTokens, koPlanned, koPairs, koTokenLabel, seedOrder, bracketSize, eligibleForBracket, isByeMatch, computeStandings, standingPtsFor, fmtTime, FORMAT_TH, teamName, playersNick, groupPlan, clubKey } from '../utils/bracket';
 import type { StandingRow, StandingPts } from '../utils/bracket';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
 import { MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
@@ -25,6 +25,7 @@ export function BracketsPage() {
     clearBracket,
     clearKnockoutStage,
     generateGroupKnockoutStage,
+    planKoMatches,
     generateNextSwissRound,
     setGroupTeams,
     toast,
@@ -81,11 +82,13 @@ export function BracketsPage() {
   const wc = groupMatches.length > 0 && meta?.format === 'group_knockout' ? wildcardMap(groupMatches, activeCat.id, tCategories, tRules, meta?.advance || 2) : { wild: {} as Record<string, number>, pos: {} as Record<string, string> };
   const wildMap = wc.wild;
   const swissMatches = catMatches.filter((m) => m.stage === 'swiss');
-  const koMatches = catMatches.filter((m) => m.stage === 'knockout' || m.stage === 'main');
-  const lowMatches = catMatches.filter((m) => m.stage === 'lower');
+  const kPlanned = koPlanned(catMatches);
+  const koPlannedCount = kPlanned ? catMatches.filter((m) => (m.stage === 'knockout' || m.stage === 'lower') && !isByeMatch(m)).length : 0;
+  const koMatches = kPlanned ? catMatches.filter((m) => m.stage === 'main') : catMatches.filter((m) => m.stage === 'knockout' || m.stage === 'main');
+  const lowMatches = kPlanned ? [] : catMatches.filter((m) => m.stage === 'lower');
   const lowerOn = Boolean(meta?.has_lower) || lowMatches.length > 0;
   const kp = meta?.ko_plan || null;
-  const koPreviewAvail = meta?.format === 'group_knockout' && groupMatches.length > 0 && !catMatches.some((m) => m.stage === 'knockout');
+  const koPreviewAvail = meta?.format === 'group_knockout' && groupMatches.length > 0 && !catMatches.some((m) => m.stage === 'knockout' && !kPlanned);
   const koPreviewOn = koPreviewAvail && (isManager || !!kp?.show);
   const koFill = isManager ? fillNoBye : !!kp?.fill;
   const koSizes = [...new Set(groupMatches.map((m) => m.group_no ?? 0))].sort((a, b) => a - b).map((g) => new Set(groupMatches.filter((m) => (m.group_no ?? 0) === g).flatMap((m) => [m.reg_a, m.reg_b]).filter(Boolean)).size);
@@ -365,8 +368,16 @@ export function BracketsPage() {
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {meta?.format === 'group_knockout' && isManager && groupMatches.length > 0 && !koMatches.length && !lowMatches.length && !kPlanned && (
+                  <button type="button" onClick={() => planKoMatches(activeCat.id)} className="min-h-[40px] px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold">
+                    เพิ่มแมตช์น็อคเอาท์ลงตาราง
+                  </button>
+                )}
+                {kPlanned && (
+                  <span className="inline-flex items-center min-h-[40px] px-3 rounded-xl bg-violet-50 text-violet-800 text-xs font-semibold">มีแมตช์น็อคเอาท์ในตารางแล้ว {koPlannedCount} แมตช์ (รอทีมจริงหลังจบรอบกลุ่ม)</span>
+                )}
                 {meta?.format === 'group_knockout' &&
-                  !catMatches.some((m) => m.stage === 'knockout') && (
+                  !koMatches.length && !lowMatches.length && (
                     <button
                       type="button"
                       onClick={() => generateGroupKnockoutStage(activeCat.id, { fill: fillNoBye })}
@@ -376,7 +387,7 @@ export function BracketsPage() {
                     </button>
                   )}
                 {meta?.format === 'group_knockout' &&
-                  !catMatches.some((m) => m.stage === 'knockout') && (
+                  !koMatches.length && !lowMatches.length && (
                     <label className="basis-full flex items-start gap-2 text-xs text-slate-700 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                       <input type="checkbox" checked={fillNoBye} onChange={(e) => { setFillNoBye(e.target.checked); setKoPlan(activeCat.id, { fill: e.target.checked, order: null }); }} className="w-4 h-4 mt-0.5" />
                       <span>
@@ -404,10 +415,10 @@ export function BracketsPage() {
                   {locked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                   {locked ? 'ปลดล็อก' : 'ล็อกสาย'}
                 </button>
-                {!locked && meta?.format === 'group_knockout' && groupMatches.length > 0 && (koMatches.length > 0 || lowMatches.length > 0) && (
+                {!locked && meta?.format === 'group_knockout' && groupMatches.length > 0 && (koMatches.length > 0 || lowMatches.length > 0 || kPlanned) && (
                   <button
                     type="button"
-                    onClick={() => { if (window.confirm(`ล้างสายน็อคเอาท์ของรุ่น ${activeCat.name}? ผลน็อคเอาท์จะถูกลบ แต่รอบแบ่งกลุ่มยังอยู่ครบ`)) clearKnockoutStage(activeCat.id); }}
+                    onClick={() => { if (window.confirm(`ล้างสายน็อคเอาท์ของรุ่น ${activeCat.name}? ผลและแมตช์น็อคเอาท์ในตารางจะถูกลบ แต่รอบแบ่งกลุ่มยังอยู่ครบ`)) clearKnockoutStage(activeCat.id); }}
                     className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

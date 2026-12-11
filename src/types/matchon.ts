@@ -134,6 +134,9 @@ export interface Match {
   group_no?: number;
   reg_a: string | null;
   reg_b: string | null;
+  /** ป้ายช่องของแมตช์น็อคเอาท์ที่สร้างล่วงหน้า เช่น "A1" "*3:1" (ว่างเมื่อมีทีมจริงแล้ว) */
+  label_a?: string | null;
+  label_b?: string | null;
   status: MatchStatus;
   court: number | null;
   scheduled_at: string | null;

@@ -4,6 +4,8 @@ import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import {
   findScheduleConflicts,
+  koTokenLabel,
+  isByeMatch,
   fmtDate,
   fmtTime,
   MATCH_TH,
@@ -63,6 +65,7 @@ export function SchedulePage() {
   }
 
   const isManager = state.role === 'organizer';
+  const sMatches = tMatches.filter((m) => !isByeMatch(m));
   const conflicts = findScheduleConflicts(tMatches, activeTournament, regMap);
   const availableCourtNos = tCourts.filter((c) => c.status === 'available').map((c) => c.no);
 
@@ -122,7 +125,7 @@ export function SchedulePage() {
     setAutoOpen(false);
   };
 
-  const filtered = tMatches
+  const filtered = sMatches
     .filter((m) => {
       if (statusFilter !== 'all' && m.status !== statusFilter) return false;
       if (catFilter && m.category_id !== catFilter) return false;
@@ -230,10 +233,10 @@ export function SchedulePage() {
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl">
           {(
             [
-              ['all', `ทั้งหมด (${tMatches.length})`],
-              ['live', `กำลังแข่ง (${tMatches.filter((m) => m.status === 'live').length})`],
-              ['scheduled', `รอแข่ง (${tMatches.filter((m) => m.status === 'scheduled').length})`],
-              ['finished', `จบแล้ว (${tMatches.filter((m) => m.status === 'finished').length})`],
+              ['all', `ทั้งหมด (${sMatches.length})`],
+              ['live', `กำลังแข่ง (${sMatches.filter((m) => m.status === 'live').length})`],
+              ['scheduled', `รอแข่ง (${sMatches.filter((m) => m.status === 'scheduled').length})`],
+              ['finished', `จบแล้ว (${sMatches.filter((m) => m.status === 'finished').length})`],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -271,9 +274,9 @@ export function SchedulePage() {
             const todayKey = (() => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; })();
             const firstOpen = days.find((x) => x.key === todayKey) || days.find((x) => !x.key.startsWith('fin:') && x.items.some((y) => y.status !== 'finished')) || days[0];
             const isOpen = (k: string) => (!multi ? true : openDays[k] ?? k === firstOpen.key);
-            const side = (r: any, align: 'left' | 'right') => (
+            const side = (r: any, align: 'left' | 'right', lbl?: string | null) => (
               <div className={`min-w-0 ${align === 'right' ? 'text-right' : 'text-left'}`}>
-                <div className="text-[13px] leading-tight font-medium text-slate-900 truncate">{r ? playersNick(r) : 'รอผลการแข่ง'}</div>
+                <div className="text-[13px] leading-tight font-medium text-slate-900 truncate">{r ? playersNick(r) : lbl ? koTokenLabel(lbl) : 'รอผลการแข่ง'}</div>
                 {r?.club && <div className="text-[11px] leading-tight font-normal text-slate-500 truncate">{r.club}</div>}
               </div>
             );
@@ -330,9 +333,9 @@ export function SchedulePage() {
                       </div>
                       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-2">
                         <TeamAvatars reg={ra} size={30} flat />
-                        {side(ra, 'left')}
+                        {side(ra, 'left', m.label_a)}
                         <span className="text-xs font-semibold text-slate-400">vs</span>
-                        {side(rb, 'right')}
+                        {side(rb, 'right', m.label_b)}
                         <TeamAvatars reg={rb} size={30} flat />
                       </div>
                       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">

@@ -26,6 +26,11 @@ import {
   bracketSize,
   avoidSameGroupFirstRound,
   koDefaultTokens,
+  koPlanned,
+  groupSizesOf,
+  koPlaceholderRows,
+  mergePlaceholders,
+  fillPlaceholders,
   type StandingRow,
   matchResult,
   matchWinner,
@@ -116,6 +121,7 @@ interface MatchONContextValue {
   clearBracket: (categoryId: string) => void;
   clearKnockoutStage: (categoryId: string) => void;
   generateGroupKnockoutStage: (categoryId: string, opts?: { fill?: boolean }) => void;
+  planKoMatches: (categoryId: string) => void;
   generateNextSwissRound: (categoryId: string) => void;
   setGroupTeams: (categoryId: string, groupNo: number, teamIds: string[]) => boolean;
   recordMatchSets: (matchId: string, sets: [number, number][], liveCur?: [number, number] | null, silent?: boolean, force?: boolean) => void;
@@ -162,6 +168,7 @@ const ROUTE_KEY = 'matchon.route';
 const ROUTES_OK: NavRoute[] = ['site', 'me', 'tournaments', 'home', 'my', 'athletes', 'roster', 'brackets', 'schedule', 'courts', 'live', 'rules', 'staff', 'results', 'reports', 'settings', 'mine', 'cats', 'info', 'dashboard', 'register', 'admin', 'perms'];
 const DEFAULT_REF_PHONE = '0801234567';
 // one referee per court, created automatically; the organizer edits names / phones later
+
 function withAutoReferees(referees: Referee[], tid: string, courtCount: number): Referee[] {
   const have = referees.filter((r) => r.tournament_id === tid).length;
   if (have >= courtCount) return referees;
@@ -815,6 +822,10 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      if (opts.format === 'group_knockout') {
+        const sizes = groupSizesOf(rows);
+        rows.push(...koPlaceholderRows(cat.tournament_id, categoryId, sizes, opts.advance || 2, !!opts.hasLower, null, false));
+      }
       setState((prev) => ({
         ...prev,
         matches: [...prev.matches.filter((m) => m.category_id !== categoryId), ...rows],
@@ -839,16 +850,53 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
 
   const setKoPlan = useCallback(
     (categoryId: string, patch: Partial<KoPlan> | null) => {
-      setState((prev) => ({
-        ...prev,
-        brackets: prev.brackets.map((b) =>
+      setState((prev) => {
+        const brackets = prev.brackets.map((b) =>
           b.category_id === categoryId
             ? { ...b, ko_plan: patch === null ? null : { show: false, ...(b.ko_plan || {}), ...patch } }
             : b,
-        ),
-      }));
+        );
+        const cm = prev.matches.filter((m) => m.category_id === categoryId);
+        if (!koPlanned(cm)) return { ...prev, brackets };
+        // ผู้จัดเปลี่ยนคู่ล่วงหน้า → อัปเดตป้ายช่องของแมตช์ที่สร้างไว้ (คงเลขแมตช์/เวลาเดิมถ้าขนาดสายเท่าเดิม)
+        const b = brackets.find((x) => x.category_id === categoryId);
+        const cat = prev.categories.find((c) => c.id === categoryId);
+        if (!b || !cat) return { ...prev, brackets };
+        const sizes = groupSizesOf(cm);
+        const fresh = koPlaceholderRows(cat.tournament_id, categoryId, sizes, b.advance || 2, !!b.has_lower, b.ko_plan?.order || null, !!b.ko_plan?.fill);
+        return { ...prev, brackets, matches: [...prev.matches.filter((m) => !(m.category_id === categoryId && (m.stage === 'knockout' || m.stage === 'lower'))), ...mergePlaceholders(fresh, cm.filter((m) => m.stage === 'knockout' || m.stage === 'lower'))] };
+      });
     },
     [],
+  );
+
+  /** สร้างแมตช์น็อคเอาท์ล่วงหน้า (ยังไม่รู้ทีม) ให้ลงตารางแข่งได้ — ใช้กับรุ่นที่จัดรอบกลุ่มไว้แล้ว */
+  const planKoMatches = useCallback(
+    (categoryId: string) => {
+      const cat = state.categories.find((c) => c.id === categoryId);
+      const b = state.brackets.find((x) => x.category_id === categoryId);
+      const cm = state.matches.filter((m) => m.category_id === categoryId);
+      if (!cat || !b || b.format !== 'group_knockout' || !cm.some((m) => m.stage === 'group')) {
+        toast('รุ่นนี้ยังไม่มีรอบแบ่งกลุ่ม', 'err');
+        return;
+      }
+      if (cm.some((m) => (m.stage === 'knockout' || m.stage === 'lower') && !m.label_a && !m.label_b && m.round === 1 && (m.reg_a || m.reg_b)) && !koPlanned(cm)) {
+        toast('รุ่นนี้สร้างรอบน็อคเอาท์จริงแล้ว', 'err');
+        return;
+      }
+      const fresh = koPlaceholderRows(cat.tournament_id, categoryId, groupSizesOf(cm), b.advance || 2, !!b.has_lower, b.ko_plan?.order || null, !!b.ko_plan?.fill);
+      if (!fresh.length) {
+        toast('จำนวนทีมเข้ารอบน้อยเกินไป', 'err');
+        return;
+      }
+      const real = fresh.filter((m) => !(m.status === 'finished')).length;
+      setState((prev) => ({
+        ...prev,
+        matches: [...prev.matches.filter((m) => !(m.category_id === categoryId && (m.stage === 'knockout' || m.stage === 'lower'))), ...fresh],
+      }));
+      toast(`เพิ่มแมตช์น็อคเอาท์ล่วงหน้า ${real} แมตช์ ลงตารางแล้ว กด "จัดตารางอัตโนมัติ" เพื่อกำหนดเวลา`);
+    },
+    [state.categories, state.brackets, state.matches, toast],
   );
 
   const toggleBracketLock = useCallback(
@@ -979,12 +1027,16 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       const low = hasLower && lowerFinal.length >= 2
         ? tag(buildKnockout(lowerFinal, { tournamentId: cat.tournament_id, categoryId, startMatchNo: 1, stage: 'lower' }), 'สายล่าง')
         : [];
+      const oldKo = state.matches.filter((m) => m.category_id === categoryId && (m.stage === 'knockout' || m.stage === 'lower'));
+      const planned = koPlanned(oldKo);
+      const koM = planned ? fillPlaceholders(ko, oldKo.filter((m) => m.stage === 'knockout')) : ko;
+      const lowM = planned && low.length ? fillPlaceholders(low, oldKo.filter((m) => m.stage === 'lower')) : low;
       setState((prev) => ({
         ...prev,
         matches: [
           ...prev.matches.filter((m) => !(m.category_id === categoryId && (m.stage === 'knockout' || m.stage === 'lower'))),
-          ...ko,
-          ...low,
+          ...koM,
+          ...lowM,
         ],
       }));
       toast(fill ? `สร้างรอบน็อคเอาท์ เรียบร้อย (${order.length} ทีม${filled ? ` · เติมทีมอันดับถัดไป ${filled} ทีม` : ''})` : 'สร้างรอบน็อคเอาท์ เรียบร้อย');
@@ -1618,6 +1670,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     clearBracket,
     clearKnockoutStage,
     generateGroupKnockoutStage,
+    planKoMatches,
     generateNextSwissRound,
     setGroupTeams,
     recordMatchSets,
