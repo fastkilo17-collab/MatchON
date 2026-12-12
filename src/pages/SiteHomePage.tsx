@@ -78,7 +78,9 @@ export function SiteHomePage() {
   const sorted = [...ts].filter((t) => t.status !== 'draft').sort(byNearestDate);
   const featured = sorted.slice(0, 6);
   // รายการแนะนำ: เฉพาะรายการที่ผู้ดูแลเว็บติดดาวไว้
-  const recommended = sorted.filter((t) => t.featured).slice(0, 8);
+  const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  // ดาวแนะนำหมดอายุอัตโนมัติเมื่อเลยวันแข่ง (ฐานข้อมูลเอาดาวออกจริงทุก 30 นาที รวมกรณีแข่งจบครบทุกแมตช์)
+  const recommended = sorted.filter((t) => t.featured && (t.end_date || t.start_date || '9999') >= todayTh).slice(0, 8);
   // รายการที่กำลังแข่งสด (มีแมตช์ live หรืออยู่ในช่วงวันแข่ง)
   const liveTours = sorted.filter((t) => stage(t) === 'live' || state.matches.some((m) => m.tournament_id === t.id && m.status === 'live'));
   const [livePop, setLivePop] = React.useState(false);
