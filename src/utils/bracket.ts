@@ -917,6 +917,14 @@ export function koLowerTokens(sizes: number[], adv: number, upper: string[]): st
   return out;
 }
 
+/** ลำดับที่ผู้จัดกำหนดใช้ได้ไหม: ช่องจริงตรงกับค่าเริ่มต้นทุกช่อง (ลำดับต่างได้) และมีความยาวเท่าจำนวนทีม หรือเท่าขนาดสาย (มี BYE) */
+export function validKoOrder(order: string[] | null | undefined, def: string[]): boolean {
+  if (!order) return false;
+  if (order.length !== def.length && order.length !== bracketSize(def.length)) return false;
+  const real = order.filter((t) => t !== 'BYE');
+  return real.length === def.length && new Set(real).size === real.length && real.every((t) => def.includes(t));
+}
+
 export function koTokenLabel(tok?: string): string {
   if (!tok || tok === 'BYE') return 'บาย';
   const lw = /^~(\d+):(\d+)$/.exec(tok);
@@ -953,16 +961,17 @@ export function groupSizesOf(ms: Match[]): number[] {
 }
 
 /** แมตช์น็อคเอาท์ล่วงหน้า (สายบน + สายล่างถ้ามี) จากขนาดกลุ่มและจำนวนที่เข้ารอบ */
-export function koPlaceholderRows(tid: string, cid: string, sizes: number[], adv: number, hasLower: boolean, order: string[] | null, fill: boolean): Match[] {
+export function koPlaceholderRows(tid: string, cid: string, sizes: number[], adv: number, hasLower: boolean, order: string[] | null, fill: boolean, lowerOrder: string[] | null = null): Match[] {
   const def = koDefaultTokens(sizes, adv, fill);
-  const okOrder = !!order && (order.length === def.length || order.length === bracketSize(def.length));
+  const okOrder = validKoOrder(order, def);
   const upper = okOrder ? order! : def;
   if (upper.filter((t) => t !== 'BYE').length < 2) return [];
   const tag = hasLower ? 'สายบน' : undefined;
   const out = buildKoPlaceholders(upper, { tournamentId: tid, categoryId: cid, stage: 'knockout', tag });
   if (hasLower) {
-    const lower = koLowerTokens(sizes, adv, upper);
-    if (lower.length >= 2) out.push(...buildKoPlaceholders(lower, { tournamentId: tid, categoryId: cid, stage: 'lower', tag: 'สายล่าง' }));
+    const lowDef = koLowerTokens(sizes, adv, upper);
+    const lower = validKoOrder(lowerOrder, lowDef) ? lowerOrder! : lowDef;
+    if (lower.filter((t) => t !== 'BYE').length >= 2) out.push(...buildKoPlaceholders(lower, { tournamentId: tid, categoryId: cid, stage: 'lower', tag: 'สายล่าง' }));
   }
   return out;
 }

@@ -863,7 +863,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         const cat = prev.categories.find((c) => c.id === categoryId);
         if (!b || !cat) return { ...prev, brackets };
         const sizes = groupSizesOf(cm);
-        const fresh = koPlaceholderRows(cat.tournament_id, categoryId, sizes, b.advance || 2, !!b.has_lower, b.ko_plan?.order || null, !!b.ko_plan?.fill);
+        const fresh = koPlaceholderRows(cat.tournament_id, categoryId, sizes, b.advance || 2, !!b.has_lower, b.ko_plan?.order || null, !!b.ko_plan?.fill, b.ko_plan?.lower_order || null);
         return { ...prev, brackets, matches: [...prev.matches.filter((m) => !(m.category_id === categoryId && (m.stage === 'knockout' || m.stage === 'lower'))), ...mergePlaceholders(fresh, cm.filter((m) => m.stage === 'knockout' || m.stage === 'lower'))] };
       });
     },
@@ -884,7 +884,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         toast('รุ่นนี้สร้างรอบน็อคเอาท์จริงแล้ว', 'err');
         return;
       }
-      const fresh = koPlaceholderRows(cat.tournament_id, categoryId, groupSizesOf(cm), b.advance || 2, !!b.has_lower, b.ko_plan?.order || null, !!b.ko_plan?.fill);
+      const fresh = koPlaceholderRows(cat.tournament_id, categoryId, groupSizesOf(cm), b.advance || 2, !!b.has_lower, b.ko_plan?.order || null, !!b.ko_plan?.fill, b.ko_plan?.lower_order || null);
       if (!fresh.length) {
         toast('จำนวนทีมเข้ารอบน้อยเกินไป', 'err');
         return;
@@ -1020,14 +1020,29 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           lowerOrder.push(...level(k).filter((id) => !inUpper.has(id)));
         }
       }
-      const lowerFinal = fill && lowerOrder.length >= 4 ? avoidSameGroupFirstRound(lowerOrder, groupOf) : lowerOrder;
+      let lowerFinal: (string | null)[] = fill && lowerOrder.length >= 4 ? avoidSameGroupFirstRound(lowerOrder, groupOf) : lowerOrder;
+      // ผู้จัดกำหนดคู่สายล่างไว้ (ko_plan.lower_order)
+      const lowTok = b?.ko_plan?.lower_order;
+      if (hasLower && lowTok && lowTok.filter((t) => t !== 'BYE').length === lowerOrder.length) {
+        const upperIds = new Set(order.filter(Boolean) as string[]);
+        const resolveLow = (tok: string): string | undefined => {
+          const gm = /^([A-Z])(\d+)$/.exec(tok);
+          if (gm) { const id = tops[gm[1].charCodeAt(0) - 65]?.[Number(gm[2]) - 1]?.id; return id && !upperIds.has(id) ? id : undefined; }
+          const wm = /^~(\d+):(\d+)$/.exec(tok);
+          if (wm) return tops.map((g) => g[Number(wm[1]) - 1]).filter((r) => r && !upperIds.has(r.id)).sort(byPerf as any)[Number(wm[2]) - 1]?.id;
+          return undefined;
+        };
+        const lslots = lowTok.map((t) => (t === 'BYE' ? null : resolveLow(t) ?? undefined));
+        const lids = lslots.filter(Boolean) as string[];
+        if (!lslots.includes(undefined) && new Set(lids).size === lids.length && lids.length === lowerOrder.length && lids.every((id) => lowerOrder.includes(id))) lowerFinal = lslots as (string | null)[];
+      }
       if (order.filter(Boolean).length < 2) {
         toast('มีผู้เข้ารอบน้อยเกินไป', 'err');
         return;
       }
       const tag = (rows: Match[], label: string) => (hasLower ? rows.map((m) => ({ ...m, round_label: `${label} · ${m.round_label}` })) : rows);
       const ko = tag(buildKnockout(order, { tournamentId: cat.tournament_id, categoryId, startMatchNo: 1, stage: 'knockout' }), 'สายบน');
-      const low = hasLower && lowerFinal.length >= 2
+      const low = hasLower && lowerFinal.filter(Boolean).length >= 2
         ? tag(buildKnockout(lowerFinal, { tournamentId: cat.tournament_id, categoryId, startMatchNo: 1, stage: 'lower' }), 'สายล่าง')
         : [];
       const oldKo = state.matches.filter((m) => m.category_id === categoryId && (m.stage === 'knockout' || m.stage === 'lower'));

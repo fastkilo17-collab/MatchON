@@ -165,6 +165,10 @@ export interface KoPlan {
   fill?: boolean;
   /** รายการช่องเรียงตามมือวาง 1..N เช่น "A1","B2","*3:1" (ว่าง = ใช้ค่าเริ่มต้น) */
   order?: string[] | null;
+  /** แสดงตัวอย่างสายล่างให้นักกีฬาเห็น */
+  lower_show?: boolean;
+  /** ช่องสายล่างเรียงตามมือวาง (มี "BYE" ได้; ว่าง = ค่าเริ่มต้น) */
+  lower_order?: string[] | null;
 }
 
 export interface BracketMeta {
