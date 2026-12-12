@@ -51,16 +51,11 @@ function FitInput({ value, onCommit, className = '', type = 'text', placeholder 
   );
 }
 
-/** เหรียญรางวัล: ทอง/เงิน/ทองแดง (วงกลมไล่สี + เลขอันดับ) */
+/** เหรียญรางวัล emoji ขนาดใหญ่: ทอง/เงิน/ทองแดง */
 function Medal({ tier }: { tier: 1 | 2 | 3 }) {
-  const c = tier === 1
-    ? 'from-amber-200 to-amber-500 border-amber-600 text-amber-900'
-    : tier === 2
-      ? 'from-slate-100 to-slate-400 border-slate-500 text-slate-800'
-      : 'from-orange-200 to-orange-600 border-orange-700 text-orange-950';
   return (
-    <span aria-label={tier === 1 ? 'เหรียญทอง' : tier === 2 ? 'เหรียญเงิน' : 'เหรียญทองแดง'} className={`inline-grid place-items-center w-7 h-7 rounded-full border-2 bg-gradient-to-br shadow-sm text-xs font-extrabold shrink-0 ${c}`}>
-      {tier}
+    <span role="img" aria-label={tier === 1 ? 'เหรียญทอง' : tier === 2 ? 'เหรียญเงิน' : 'เหรียญทองแดง'} className="text-4xl leading-none shrink-0 select-none">
+      {tier === 1 ? '🥇' : tier === 2 ? '🥈' : '🥉'}
     </span>
   );
 }

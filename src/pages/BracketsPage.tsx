@@ -740,7 +740,7 @@ function KnockoutTree({ list, title, renderCard }: { list: Match[]; title: strin
         <div ref={wrap} className="relative flex items-stretch gap-10 w-max">
           <svg className="absolute inset-0 pointer-events-none" width={size.w} height={size.h} aria-hidden="true">
             {paths.map((p, i) => (
-              <path key={i} d={p.d} fill="none" strokeWidth={p.done ? 2 : 1.5} className={p.done ? 'stroke-blue-500' : 'stroke-slate-300'} />
+              <path key={i} d={p.d} fill="none" strokeWidth={p.done ? 1.5 : 1} className={p.done ? 'stroke-blue-500' : 'stroke-slate-300'} />
             ))}
           </svg>
           {[...new Set(list.map((m) => m.round))]
