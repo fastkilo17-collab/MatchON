@@ -589,6 +589,13 @@ export function findScheduleConflicts(
   return out;
 }
 
+/** ช่วงการแข่งสำหรับจัดตาราง: g=รอบแบ่งกลุ่ม/swiss, m=สายหลัก, k=น็อคเอาท์(สายบน), l=สายล่าง */
+export type SchedPhase = 'g' | 'm' | 'k' | 'l';
+export const SCHED_PHASES: SchedPhase[] = ['g', 'm', 'k', 'l'];
+export const schedPhase = (m: Match): SchedPhase => (m.stage === 'group' || m.stage === 'swiss' ? 'g' : m.stage === 'knockout' ? 'k' : m.stage === 'lower' ? 'l' : 'm');
+/** รหัสหน่วยจัดตาราง = รุ่น + ช่วงการแข่ง */
+export const schedUnit = (m: Match): string => `${m.category_id}|${schedPhase(m)}`;
+
 export function planAutoSchedule(
   matches: Match[],
   t: Tournament,
@@ -597,11 +604,12 @@ export function planAutoSchedule(
   timeOnly = false,
   catStarts: Record<string, string> = {},
   catOrder: string[] = [],
+  include: string[] | null = null,
 ): Array<{ id: string; court: number | null; scheduled_at: string }> {
   const dur = (t.match_minutes || 30) * MIN;
   const rest = (t.rest_minutes || 0) * MIN;
   const start = +new Date(startIso);
-  const catStart = (cid: string) => (catStarts[cid] ? +new Date(catStarts[cid]) : start);
+  const catStart = (u: string) => (catStarts[u] ? +new Date(catStarts[u]) : start);
   const earliest = Math.min(start, ...Object.values(catStarts).filter(Boolean).map((x) => +new Date(x)));
   const courtFree: Record<number, number> = Object.fromEntries(courts.map((c) => [c, earliest]));
   const teamFree: Record<string, number> = {};
@@ -626,18 +634,33 @@ export function planAutoSchedule(
     }
   });
 
-  const ord = (cid: string) => { const i = catOrder.indexOf(cid); return i < 0 ? 999 : i; };
+  const ord = (u: string) => { const i = catOrder.indexOf(u); return i < 0 ? 999 : i; };
+  // ช่วงหลังของรุ่นเดียวกัน (เช่น น็อคเอาท์) ต้องไม่ถูกจัดก่อนช่วงแรก (รอบกลุ่ม)
+  const eff: Record<string, number> = {};
+  {
+    const byCat: Record<string, SchedPhase[]> = {};
+    for (const m of matches) { const ph = schedPhase(m); const a = (byCat[m.category_id] = byCat[m.category_id] || []); if (!a.includes(ph)) a.push(ph); }
+    for (const [cid, phs] of Object.entries(byCat)) {
+      let run = -1;
+      for (const ph of SCHED_PHASES.filter((x) => phs.includes(x))) {
+        const u = `${cid}|${ph}`;
+        if (include && !include.includes(u)) continue;
+        run = Math.max(run, ord(u));
+        eff[u] = run;
+      }
+    }
+  }
   // รอบแบ่งกลุ่ม/swiss ต้องมาก่อนรอบน็อคเอาท์ของรุ่นเดียวกันเสมอ
-  const stageRank = (m: Match) => (m.stage === 'knockout' || m.stage === 'lower' ? 1 : 0);
+  const stageRank = (m: Match) => SCHED_PHASES.indexOf(schedPhase(m));
   const groupEnd: Record<string, number> = {};
   for (const m of existing) if (m.stage === 'group' || m.stage === 'swiss') groupEnd[m.category_id] = Math.max(groupEnd[m.category_id] || 0, ends[m.id]);
   const todo = matches
-    .filter((m) => m.status === 'scheduled' && (timeOnly ? !m.scheduled_at : !m.court || !m.scheduled_at) && (m.reg_a || m.reg_b || m.label_a || m.label_b || feeders[m.id]))
-    .sort((a, b) => ord(a.category_id) - ord(b.category_id) || catStart(a.category_id) - catStart(b.category_id) || stageRank(a) - stageRank(b) || a.round - b.round || (a.match_no || 0) - (b.match_no || 0) || a.slot - b.slot);
+    .filter((m) => (!include || include.includes(schedUnit(m))) && m.status === 'scheduled' && (timeOnly ? !m.scheduled_at : !m.court || !m.scheduled_at) && (m.reg_a || m.reg_b || m.label_a || m.label_b || feeders[m.id]))
+    .sort((a, b) => (eff[schedUnit(a)] ?? 999) - (eff[schedUnit(b)] ?? 999) || catStart(schedUnit(a)) - catStart(schedUnit(b)) || stageRank(a) - stageRank(b) || a.round - b.round || (a.match_no || 0) - (b.match_no || 0) || a.slot - b.slot);
 
   const plan: Array<{ id: string; court: number | null; scheduled_at: string }> = [];
   for (const m of todo) {
-    let ready = catStart(m.category_id);
+    let ready = catStart(schedUnit(m));
     for (const id of [m.reg_a, m.reg_b]) {
       if (id) ready = Math.max(ready, teamFree[id] || 0);
     }

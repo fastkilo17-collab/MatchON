@@ -10,6 +10,8 @@ import {
   fmtTime,
   MATCH_TH,
   planAutoSchedule,
+  schedPhase,
+  SCHED_PHASES,
   playersNick,
   scoreText,
   teamName,
@@ -51,6 +53,7 @@ export function SchedulePage() {
   const [useTime, setUseTime] = useState(true);
   const timeOnly = !useCourt;
   const [order, setOrder] = useState<string[]>([]);
+  const [skip, setSkip] = useState<Record<string, boolean>>({});
   const [dragId, setDragId] = useState<string | null>(null);
   const [matchMin, setMatchMin] = useState(30);
   const [restMin, setRestMin] = useState(15);
@@ -69,15 +72,34 @@ export function SchedulePage() {
   const conflicts = findScheduleConflicts(tMatches, activeTournament, regMap);
   const availableCourtNos = tCourts.filter((c) => c.status === 'available').map((c) => c.no);
 
-  const pendingCats = tCategories.filter((c) => tMatches.some((m) => m.category_id === c.id && m.status === 'scheduled' && !m.scheduled_at));
-  const orderedCats = [...pendingCats].sort((a, b) => {
+  // หน่วยจัดตาราง = รุ่น + ช่วงการแข่ง (รอบแบ่งกลุ่ม / น็อคเอาท์ / สายล่าง) ที่ยังมีแมตช์รอจัด
+  const PH_TH: Record<string, string> = { g: 'รอบแบ่งกลุ่ม', m: 'สายแข่งขัน', k: 'น็อคเอาท์', l: 'น็อคเอาท์สายล่าง' };
+  const pendingUnits: Array<{ id: string; name: string; n: number; cid: string; ph: string }> = [];
+  for (const c of tCategories) {
+    const cm = tMatches.filter((m) => m.category_id === c.id && m.status === 'scheduled' && !m.scheduled_at && !isByeMatch(m));
+    const hasLower = cm.some((m) => schedPhase(m) === 'l');
+    for (const ph of SCHED_PHASES) {
+      const n = cm.filter((m) => schedPhase(m) === ph).length;
+      if (!n) continue;
+      const only = SCHED_PHASES.filter((x) => cm.some((m) => schedPhase(m) === x)).length === 1;
+      const label = ph === 'k' && hasLower ? 'น็อคเอาท์สายบน' : PH_TH[ph];
+      pendingUnits.push({ id: `${c.id}|${ph}`, name: only && ph !== 'g' ? c.name : `${c.name} · ${label}`, n, cid: c.id, ph });
+    }
+  }
+  const orderedCats = [...pendingUnits].sort((a, b) => {
     const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
     return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
   });
+  const includeIds = orderedCats.filter((u) => !skip[u.id]).map((u) => u.id);
   const moveCat = (id: string, to: number) => {
     const ids = orderedCats.map((c) => c.id).filter((x) => x !== id);
     ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id);
     setOrder(ids);
+  };
+  /** ตั้งลำดับ: ทุกรุ่นทำรอบแบ่งกลุ่มก่อน แล้วค่อยน็อคเอาท์ (คงลำดับรุ่นเดิมในแต่ละช่วง) */
+  const groupsFirst = () => {
+    const rank = (ph: string) => SCHED_PHASES.indexOf(ph as any);
+    setOrder([...orderedCats].sort((a, b) => rank(a.ph) - rank(b.ph)).map((u) => u.id));
   };
   const catStartIso = () => {
     const cs: Record<string, string> = {};
@@ -95,10 +117,11 @@ export function SchedulePage() {
       timeOnly,
       catStartIso(),
       orderedCats.map((c) => c.id),
+      includeIds,
     );
-    const cat: Record<string, string> = Object.fromEntries(tMatches.map((m) => [m.id, m.category_id]));
+    const unitOf: Record<string, string> = Object.fromEntries(tMatches.map((m) => [m.id, `${m.category_id}|${schedPhase(m)}`]));
     for (const x of plan) {
-      const c = cat[x.id];
+      const c = unitOf[x.id];
       if (!preview[c] || x.scheduled_at < preview[c]) preview[c] = x.scheduled_at;
     }
   }
@@ -106,19 +129,21 @@ export function SchedulePage() {
   const openAutoPlanner = () => {
     setMatchMin(activeTournament.match_minutes || 30);
     setRestMin(activeTournament.rest_minutes ?? 15);
-    setOrder(pendingCats.map((c) => c.id));
+    setOrder(pendingUnits.map((c) => c.id));
+    setSkip({});
     setSelectedCourts(availableCourtNos);
     setAutoOpen(true);
   };
 
   const handleRunAuto = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCourts.length || (!useCourt && !useTime)) return;
+    if (!selectedCourts.length || (!useCourt && !useTime) || !includeIds.length) return;
     if (matchMin !== activeTournament.match_minutes || restMin !== activeTournament.rest_minutes) {
       saveTournament({ ...activeTournament, match_minutes: matchMin, rest_minutes: restMin });
     }
     runAutoSchedule(new Date(startDT).toISOString(), selectedCourts, timeOnly, useTime, catStartIso(), {
       order: orderedCats.map((c) => c.id),
+      include: includeIds,
       matchMin,
       restMin,
     });
@@ -416,9 +441,14 @@ export function SchedulePage() {
             </label>
           </div>
 
-          {orderedCats.length > 1 && (
+          {orderedCats.length > 0 && (
             <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-              <div className="text-xs font-semibold text-slate-700">ลำดับการแข่งแต่ละรุ่น (ลากชื่อรุ่น หรือกดลูกศร) · ช่องเวลา = กำหนดเวลาเริ่มเอง เว้นว่างให้ระบบคำนวณตามลำดับ</div>
+              <div className="text-xs font-semibold text-slate-700">เลือกรุ่น/รอบที่จะจัด (ติ๊กออกเพื่อข้าม) และลำดับก่อนหลัง (ลากหรือกดลูกศร) · ช่องเวลา = กำหนดเวลาเริ่มเอง เว้นว่างให้ระบบคำนวณตามลำดับ</div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setSkip({})} className="min-h-[36px] px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">เลือกทั้งหมด</button>
+                <button type="button" onClick={() => setSkip(Object.fromEntries(orderedCats.map((u) => [u.id, true])))} className="min-h-[36px] px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">ล้างทั้งหมด</button>
+                {new Set(orderedCats.map((u) => u.ph)).size > 1 && <button type="button" onClick={groupsFirst} className="min-h-[36px] px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">รอบกลุ่มทุกรุ่นก่อน</button>}
+              </div>
               {orderedCats.map((c, i) => (
                 <div
                   key={c.id}
@@ -427,14 +457,15 @@ export function SchedulePage() {
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => { if (dragId && dragId !== c.id) moveCat(dragId, i); setDragId(null); }}
                   onDragEnd={() => setDragId(null)}
-                  className={`rounded-xl border p-2 space-y-1.5 bg-white ${dragId === c.id ? 'opacity-50 border-blue-400' : 'border-slate-200'}`}
+                  className={`rounded-xl border p-2 space-y-1.5 bg-white ${dragId === c.id ? 'opacity-50 border-blue-400' : 'border-slate-200'} ${skip[c.id] ? 'opacity-50' : ''}`}
                 >
                   <div className="flex items-center gap-2">
+                    <input type="checkbox" checked={!skip[c.id]} onChange={(e) => setSkip({ ...skip, [c.id]: !e.target.checked })} aria-label={`จัด ${c.name}`} className="w-5 h-5 shrink-0" />
                     <GripVertical className="w-4 h-4 text-slate-400 shrink-0 cursor-grab" />
-                    <span className="w-5 text-xs font-bold text-blue-700 tabular-nums">{i + 1}</span>
-                    <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 truncate">{c.name}</span>
+                    <span className="w-5 text-xs font-bold text-blue-700 tabular-nums">{skip[c.id] ? '–' : includeIds.indexOf(c.id) + 1}</span>
+                    <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 truncate">{c.name} <span className="text-[11px] font-normal text-slate-400">({c.n})</span></span>
                     <span className="text-xs text-slate-500 tabular-nums shrink-0">
-                      {preview[c.id] ? `เริ่ม ${fmtDate(preview[c.id])} ${fmtTime(preview[c.id])}` : ''}
+                      {!skip[c.id] && preview[c.id] ? `เริ่ม ${fmtDate(preview[c.id])} ${fmtTime(preview[c.id])}` : ''}
                     </span>
                     <button type="button" aria-label="เลื่อนขึ้น" disabled={i === 0} onClick={() => moveCat(c.id, i - 1)} className="w-8 h-8 grid place-items-center rounded-lg border border-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
                     <button type="button" aria-label="เลื่อนลง" disabled={i === orderedCats.length - 1} onClick={() => moveCat(c.id, i + 1)} className="w-8 h-8 grid place-items-center rounded-lg border border-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
@@ -497,9 +528,10 @@ export function SchedulePage() {
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+            disabled={!includeIds.length}
+            className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-40"
           >
-            เริ่มจัดตารางแมตช์ที่ยังว่าง
+            {orderedCats.length > 0 && includeIds.length < orderedCats.length ? `เริ่มจัดตาราง ${includeIds.length} จาก ${orderedCats.length} รายการที่เลือก` : 'เริ่มจัดตารางแมตช์ที่ยังว่าง'}
           </button>
         </form>
       </ResponsiveSheet>

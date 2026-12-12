@@ -128,7 +128,7 @@ interface MatchONContextValue {
   adjustLivePoint: (matchId: string, side: 'a' | 'b', delta: 1 | -1) => void;
   returnMatchToQueue: (matchId: string) => void;
   updateMatchMeta: (matchId: string, patch: Partial<Match>) => void;
-  runAutoSchedule: (startIso: string, courtNos: number[], timeOnly?: boolean, setTime?: boolean, catStarts?: Record<string, string>, opts?: { order?: string[]; matchMin?: number; restMin?: number }) => number;
+  runAutoSchedule: (startIso: string, courtNos: number[], timeOnly?: boolean, setTime?: boolean, catStarts?: Record<string, string>, opts?: { order?: string[]; include?: string[] | null; matchMin?: number; restMin?: number }) => number;
   clearSchedule: () => number;
   callMatchToCourt: (matchId: string, courtNo: number) => void;
   cancelCourtCall: (matchId: string) => void;
@@ -1295,11 +1295,11 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   );
 
   const runAutoSchedule = useCallback(
-    (startIso: string, courtNos: number[], timeOnly = false, setTime = true, catStarts: Record<string, string> = {}, opts: { order?: string[]; matchMin?: number; restMin?: number } = {}): number => {
+    (startIso: string, courtNos: number[], timeOnly = false, setTime = true, catStarts: Record<string, string> = {}, opts: { order?: string[]; include?: string[] | null; matchMin?: number; restMin?: number } = {}): number => {
       const setCourt = !timeOnly;
       if (!activeTournament) return 0;
       const tt = { ...activeTournament, match_minutes: opts.matchMin ?? activeTournament.match_minutes, rest_minutes: opts.restMin ?? activeTournament.rest_minutes };
-      const plan = planAutoSchedule(tMatches, tt, startIso, courtNos, timeOnly, catStarts, opts.order || []);
+      const plan = planAutoSchedule(tMatches, tt, startIso, courtNos, timeOnly, catStarts, opts.order || [], opts.include ?? null);
       if (!plan.length) {
         toast('ไม่มีแมตช์ที่รอจัดตาราง (หรือจัดครบแล้ว)', 'info');
         return 0;
