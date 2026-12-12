@@ -331,7 +331,7 @@ export function SchedulePage() {
                   </button>
                 </h3>
                 {isOpen(d.key) && (
-                <div className="bg-white border border-slate-200/80 rounded-2xl divide-y-2 divide-slate-300 border-slate-300 overflow-hidden">
+                <div className="bg-white border border-slate-200/80 rounded-2xl divide-y divide-slate-300 border-slate-300 overflow-hidden">
                   {d.items.map((m) => {
                     const ra = m.reg_a ? regMap[m.reg_a] : null;
                     const rb = m.reg_b ? regMap[m.reg_b] : null;
