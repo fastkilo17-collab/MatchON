@@ -163,7 +163,7 @@ export function ToastStack({
 /** Tap-to-view photo lightbox (portal-free fixed overlay) */
 export function PhotoLightbox({ src, caption, onClose }: { src: string | null; caption?: string; onClose: () => void }) {
   if (!src) return null;
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-label="ดูรูป"
@@ -172,9 +172,10 @@ export function PhotoLightbox({ src, caption, onClose }: { src: string | null; c
     >
       <ScrollLock />
       <button type="button" aria-label="ปิด" onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute top-3 right-3 w-11 h-11 rounded-full bg-white/15 text-white text-xl">✕</button>
-      <img src={src} alt={caption || ''} className="max-w-full max-h-[80vh] object-contain rounded-xl" />
+      <img src={src} alt={caption || ''} className="max-w-[90vw] max-h-[80vh] w-auto h-auto min-w-[160px] object-contain rounded-xl bg-white/5" />
       {caption && <div className="text-white text-sm font-semibold">{caption}</div>}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

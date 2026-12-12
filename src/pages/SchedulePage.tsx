@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ChevronDown, ArrowUp, CalendarX, GripVertical, Search, Wand2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ChevronDown, ArrowUp, CalendarX, GripVertical, Search, Trophy, Wand2 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import {
@@ -274,10 +274,14 @@ export function SchedulePage() {
             const todayKey = (() => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; })();
             const firstOpen = days.find((x) => x.key === todayKey) || days.find((x) => !x.key.startsWith('fin:') && x.items.some((y) => y.status !== 'finished')) || days[0];
             const isOpen = (k: string) => (!multi ? true : openDays[k] ?? k === firstOpen.key);
-            const side = (r: any, align: 'left' | 'right', lbl?: string | null) => (
+            const side = (r: any, align: 'left' | 'right', lbl?: string | null, res?: 'win' | 'lose' | null) => (
               <div className={`min-w-0 ${align === 'right' ? 'text-right' : 'text-left'}`}>
-                <div className="text-[13px] leading-tight font-medium text-slate-900 truncate">{r ? playersNick(r) : lbl ? koTokenLabel(lbl) : 'รอผลการแข่ง'}</div>
-                {r?.club && <div className="text-[11px] leading-tight font-normal text-slate-500 truncate">{r.club}</div>}
+                <div className={`text-[13px] leading-tight truncate flex items-center gap-1 ${align === 'right' ? 'justify-end' : ''} ${res === 'win' ? 'font-extrabold text-emerald-700' : res === 'lose' ? 'font-medium text-slate-400' : 'font-medium text-slate-900'}`}>
+                  {res === 'win' && align === 'left' && <Trophy className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-label="ชนะ" />}
+                  <span className="truncate">{r ? playersNick(r) : lbl ? koTokenLabel(lbl) : 'รอผลการแข่ง'}</span>
+                  {res === 'win' && align === 'right' && <Trophy className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-label="ชนะ" />}
+                </div>
+                {r?.club && <div className={`text-[11px] leading-tight font-normal truncate ${res === 'lose' ? 'text-slate-300' : 'text-slate-500'}`}>{r.club}</div>}
               </div>
             );
             return days.map((d) => (
@@ -302,16 +306,19 @@ export function SchedulePage() {
                   </button>
                 </h3>
                 {isOpen(d.key) && (
-                <div className="bg-white border border-slate-200/80 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+                <div className="bg-white border border-slate-200/80 rounded-2xl divide-y-2 divide-slate-300 border-slate-300 overflow-hidden">
                   {d.items.map((m) => {
                     const ra = m.reg_a ? regMap[m.reg_a] : null;
                     const rb = m.reg_b ? regMap[m.reg_b] : null;
+                    const fin = m.status === 'finished' && !!m.winner;
+                    const resA = fin && m.reg_a ? (m.winner === m.reg_a ? 'win' : 'lose') : null;
+                    const resB = fin && m.reg_b ? (m.winner === m.reg_b ? 'win' : 'lose') : null;
                     return (
                     <button
                       key={m.id}
                       type="button"
                       onClick={() => isManager && setEditingMatch(m)}
-                      className={`w-full px-3 py-2.5 text-left transition-colors space-y-1.5 ${m.status === 'live' ? 'bg-red-50 border-l-4 border-red-500 hover:bg-red-50' : m.status === 'finished' ? 'opacity-80 hover:bg-slate-50/70' : 'hover:bg-slate-50/70'}`}
+                      className={`w-full px-3 py-2.5 text-left transition-colors space-y-1.5 ${m.status === 'live' ? 'bg-red-50 border-l-4 border-red-500 hover:bg-red-50' : m.status === 'finished' ? 'hover:bg-slate-50/70' : 'hover:bg-slate-50/70'}`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0 text-xs text-slate-500">
@@ -332,11 +339,11 @@ export function SchedulePage() {
                         </span>
                       </div>
                       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-2">
-                        <TeamAvatars reg={ra} size={30} flat />
-                        {side(ra, 'left', m.label_a)}
+                        <span className={resB === 'win' ? 'opacity-50' : ''}><TeamAvatars reg={ra} size={30} flat /></span>
+                        {side(ra, 'left', m.label_a, resA)}
                         <span className="text-xs font-semibold text-slate-400">vs</span>
-                        {side(rb, 'right', m.label_b)}
-                        <TeamAvatars reg={rb} size={30} flat />
+                        {side(rb, 'right', m.label_b, resB)}
+                        <span className={resA === 'win' ? 'opacity-50' : ''}><TeamAvatars reg={rb} size={30} flat /></span>
                       </div>
                       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">
                         <span className="flex items-center gap-1.5 justify-self-start min-w-0">
