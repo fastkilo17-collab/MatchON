@@ -459,21 +459,26 @@ export function SchedulePage() {
                   onDragEnd={() => setDragId(null)}
                   className={`rounded-xl border p-2 space-y-1.5 bg-white ${dragId === c.id ? 'opacity-50 border-blue-400' : 'border-slate-200'} ${skip[c.id] ? 'opacity-50' : ''}`}
                 >
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={!skip[c.id]} onChange={(e) => setSkip({ ...skip, [c.id]: !e.target.checked })} aria-label={`จัด ${c.name}`} className="w-5 h-5 shrink-0" />
-                    <GripVertical className="w-4 h-4 text-slate-400 shrink-0 cursor-grab" />
-                    <span className="w-5 text-xs font-bold text-blue-700 tabular-nums">{skip[c.id] ? '–' : includeIds.indexOf(c.id) + 1}</span>
-                    <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 truncate">{c.name} <span className="text-[11px] font-normal text-slate-400">({c.n})</span></span>
-                    <span className="text-xs text-slate-500 tabular-nums shrink-0">
-                      {!skip[c.id] && preview[c.id] ? `เริ่ม ${fmtDate(preview[c.id])} ${fmtTime(preview[c.id])}` : ''}
+                  <div className="flex items-start gap-2">
+                    <input type="checkbox" checked={!skip[c.id]} onChange={(e) => setSkip({ ...skip, [c.id]: !e.target.checked })} aria-label={`จัด ${c.name}`} className="w-5 h-5 shrink-0 mt-0.5" />
+                    <GripVertical className="w-4 h-4 text-slate-400 shrink-0 cursor-grab mt-1" />
+                    <span className="w-5 text-sm font-bold text-blue-700 tabular-nums shrink-0">{skip[c.id] ? '–' : includeIds.indexOf(c.id) + 1}</span>
+                    <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 leading-snug break-words">{c.name} <span className="text-[11px] font-normal text-slate-400">({c.n} แมตช์)</span></span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pl-[3.25rem]">
+                    <span className="text-xs text-slate-500 tabular-nums min-w-0">
+                      {!skip[c.id] && preview[c.id] ? `เริ่ม ${fmtDate(preview[c.id])} ${fmtTime(preview[c.id])}` : skip[c.id] ? 'ข้าม ไม่จัดรอบนี้' : ''}
                     </span>
-                    <button type="button" aria-label="เลื่อนขึ้น" disabled={i === 0} onClick={() => moveCat(c.id, i - 1)} className="w-8 h-8 grid place-items-center rounded-lg border border-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
-                    <button type="button" aria-label="เลื่อนลง" disabled={i === orderedCats.length - 1} onClick={() => moveCat(c.id, i + 1)} className="w-8 h-8 grid place-items-center rounded-lg border border-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
+                    <span className="flex gap-1.5 shrink-0">
+                      <button type="button" aria-label="เลื่อนขึ้น" disabled={i === 0} onClick={() => moveCat(c.id, i - 1)} className="w-9 h-9 grid place-items-center rounded-lg border border-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
+                      <button type="button" aria-label="เลื่อนลง" disabled={i === orderedCats.length - 1} onClick={() => moveCat(c.id, i + 1)} className="w-9 h-9 grid place-items-center rounded-lg border border-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
+                    </span>
                   </div>
                   <input
                     type="datetime-local"
                     value={catStart[c.id] || ''}
                     onChange={(e) => setCatStart({ ...catStart, [c.id]: e.target.value })}
+                    aria-label={`เวลาเริ่มเอง ${c.name}`}
                     className="w-full min-h-[40px] px-2 rounded-lg border border-slate-200 text-xs"
                   />
                 </div>
