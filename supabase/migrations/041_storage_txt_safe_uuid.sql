@@ -1,0 +1,1 @@
+-- 041: can_manage_txt/owns_tournament_txt/has_perm_txt ไม่ error เมื่อโฟลเดอร์ไม่ใช่ uuid (เช่น posters/board/) — applied via MCP
