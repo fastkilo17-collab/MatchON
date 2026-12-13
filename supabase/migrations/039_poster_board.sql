@@ -1,0 +1,1 @@
+-- 039: poster_board (โปสเตอร์รายการแข่งทั่วประเทศ เพิ่มโดยผู้ดูแลเว็บ; อ่านได้ทุกคน) + storage policy posters/board — applied via MCP

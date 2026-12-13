@@ -15,6 +15,7 @@ const CourtsPage = lazy(() => import('./pages/CourtsPage').then((m) => ({ defaul
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const LiveScorePage = lazy(() => import('./pages/LiveScorePage').then((m) => ({ default: m.LiveScorePage })));
 const SchedulePage = lazy(() => import('./pages/SchedulePage').then((m) => ({ default: m.SchedulePage })));
+const PostersPage = lazy(() => import('./pages/PostersPage').then((m) => ({ default: m.PostersPage })));
 const SiteHomePage = lazy(() => import('./pages/SiteHomePage').then((m) => ({ default: m.SiteHomePage })));
 const MePage = lazy(() => import('./pages/MePage').then((m) => ({ default: m.MePage })));
 const TournamentHomePage = lazy(() => import('./pages/TournamentHomePage').then((m) => ({ default: m.TournamentHomePage })));
@@ -92,6 +93,8 @@ function RouteSwitch() {
       return <TournamentHomePage />;
     case 'me':
       return <MePage />;
+    case 'posters':
+      return <PostersPage />;
     case 'site':
       return <SiteHomePage />;
     case 'roster':

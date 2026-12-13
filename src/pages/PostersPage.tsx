@@ -1,0 +1,184 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Plus, Search, Trash2, X } from 'lucide-react';
+import { useMatchON } from '../context/MatchONContext';
+import { addBoard, deleteBoard, fmtRange, mergeBoard, monthKey, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
+
+/** กล่องดูโปสเตอร์ขนาดใหญ่ + รายละเอียด */
+export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClose: () => void }) {
+  const { isAdmin, setActiveTid, navigate, toast } = useMatchON();
+  if (!item) return null;
+  const del = async () => {
+    if (!window.confirm('ลบโปสเตอร์นี้ออกจากกระดาน?')) return;
+    try { await deleteBoard(item.id); onClose(); toast('ลบแล้ว'); } catch (e) { toast(e instanceof Error ? e.message : 'ลบไม่สำเร็จ'); }
+  };
+  return createPortal(
+    <div role="dialog" aria-label={item.title} onClick={onClose} className="fixed inset-0 z-[200] bg-black/85 flex items-center justify-center p-3">
+      <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-md max-h-[94vh] overflow-y-auto rounded-3xl bg-white shadow-2xl">
+        <button type="button" aria-label="ปิด" onClick={onClose} className="absolute right-3 top-3 z-10 w-10 h-10 grid place-items-center rounded-full bg-black/55 text-white"><X className="w-5 h-5" /></button>
+        <img src={item.poster} alt={item.title} className="w-full max-h-[62vh] object-contain bg-slate-100" />
+        <div className="p-4 space-y-2.5">
+          <div className="font-display text-lg font-extrabold text-slate-900 leading-snug">{item.title}</div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+            <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-amber-600" />{fmtRange(item.start, item.end)}</span>
+            {(item.venue || item.province) && <span className="inline-flex items-center gap-1.5 min-w-0"><MapPin className="w-4 h-4 text-rose-500 shrink-0" /><span className="truncate">{[item.venue, item.province].filter(Boolean).join(' · ')}</span></span>}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {item.kind === 'matchon' && (
+              <button type="button" onClick={() => { onClose(); setActiveTid(item.id); navigate('home'); }} className="min-h-[44px] px-4 rounded-xl bg-blue-600 text-white text-sm font-bold inline-flex items-center gap-1.5">สมัคร / ดูรายการ <ArrowRight className="w-4 h-4" /></button>
+            )}
+            {item.source && (
+              <a href={item.source} target="_blank" rel="noopener noreferrer" className="min-h-[44px] px-4 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold inline-flex items-center gap-1.5">ดูที่มา <ExternalLink className="w-4 h-4" /></a>
+            )}
+            {isAdmin && item.kind === 'board' && (
+              <button type="button" onClick={del} className="min-h-[44px] px-4 rounded-xl bg-red-50 text-red-700 text-sm font-semibold inline-flex items-center gap-1.5"><Trash2 className="w-4 h-4" /> ลบ</button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** แถบสไลด์โปสเตอร์ในหน้าหลัก (สูงสุด 10 ใบ) */
+export function PosterStrip() {
+  const { state, navigate } = useMatchON();
+  const { rows } = useBoard();
+  const [open, setOpen] = React.useState<BoardItem | null>(null);
+  const items = React.useMemo(() => mergeBoard(state.tournaments, rows), [state.tournaments, rows]);
+  if (!items.length) return null;
+  const top = items.slice(0, 10);
+  return (
+    <section className="space-y-3">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์แข่งแบดทั่วประเทศ</h3>
+          <p className="text-xs text-slate-500 mt-0.5">รายการที่ยังไม่เลยวันแข่ง · เรียงตามวันใกล้ถึง</p>
+        </div>
+        <button type="button" onClick={() => navigate('posters')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px] shrink-0">ดูทั้งหมด ({items.length}) <ArrowRight className="w-4 h-4" /></button>
+      </div>
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
+        {top.map((p) => (
+          <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title} className="relative snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left">
+            <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-x-0 bottom-0 pt-10 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+              <div className="text-[11px] font-bold text-amber-300 tabular-nums">{fmtRange(p.start, p.end)}</div>
+              <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>
+            </div>
+          </button>
+        ))}
+        <button type="button" onClick={() => navigate('posters')} className="snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl border-2 border-dashed border-slate-300 grid place-items-center text-slate-500 text-sm font-bold">ดูทั้งหมด<br />→</button>
+      </div>
+      <PosterDetail item={open} onClose={() => setOpen(null)} />
+    </section>
+  );
+}
+
+/** หน้าแกลเลอรีโปสเตอร์ทั้งหมด */
+export function PostersPage() {
+  const { state, navigate, isAdmin, toast } = useMatchON();
+  const { rows, loading } = useBoard();
+  const [q, setQ] = React.useState('');
+  const [mon, setMon] = React.useState('');
+  const [prov, setProv] = React.useState('');
+  const [open, setOpen] = React.useState<BoardItem | null>(null);
+  const [adding, setAdding] = React.useState(false);
+  const all = React.useMemo(() => mergeBoard(state.tournaments, rows), [state.tournaments, rows]);
+  const months = [...new Set(all.map((x) => monthKey(x.start)))];
+  const provs = [...new Set(all.map((x) => x.province).filter(Boolean))].sort();
+  const list = all.filter((x) => (!mon || monthKey(x.start) === mon) && (!prov || x.province === prov) && (!q || `${x.title} ${x.venue} ${x.province}`.toLowerCase().includes(q.toLowerCase())));
+
+  return (
+    <div className="space-y-5 pb-6">
+      <div className="rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-800 to-slate-900 text-white px-5 py-6 sm:px-8 sm:py-8 space-y-2">
+        <button type="button" onClick={() => navigate('site')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/80 min-h-[36px]"><ArrowLeft className="w-4 h-4" /> หน้าหลัก</button>
+        <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์แข่งแบดทั่วประเทศ</h2>
+        <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง · {all.length} รายการ</p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <label className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม จังหวัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
+          </label>
+          {provs.length > 0 && (
+            <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
+              <option value="">ทุกจังหวัด</option>
+              {provs.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          )}
+        </div>
+        {months.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {['', ...months].map((m) => (
+              <button key={m || 'all'} type="button" onClick={() => setMon(m)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border ${mon === m ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>{m ? monthLabel(m) : 'ทุกเดือน'}</button>
+            ))}
+          </div>
+        )}
+        {isAdmin && (
+          <button type="button" onClick={() => setAdding((v) => !v)} className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold inline-flex items-center gap-1.5"><Plus className="w-4 h-4" /> เพิ่มโปสเตอร์ (ผู้ดูแลเว็บ)</button>
+        )}
+        {isAdmin && adding && <AddForm onDone={() => { setAdding(false); toast('เพิ่มโปสเตอร์แล้ว'); }} />}
+      </div>
+
+      {loading && !all.length ? (
+        <div className="p-10 text-center text-sm text-slate-500">กำลังโหลด…</div>
+      ) : list.length ? (
+        <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 [column-fill:_balance]">
+          {list.map((p) => (
+            <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title} className="relative mb-3 w-full break-inside-avoid rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left block group">
+              <img src={p.poster} alt="" loading="lazy" className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.03]" />
+              <span className="absolute left-2 top-2 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold px-2.5 py-1 shadow tabular-nums">{fmtRange(p.start, p.end)}</span>
+              <div className="absolute inset-x-0 bottom-0 pt-12 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+                <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>
+                {(p.province || p.venue) && <div className="text-[10px] text-white/75 mt-0.5 truncate">{p.province || p.venue}</div>}
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center text-sm text-slate-500">ไม่พบโปสเตอร์ที่ตรงกับตัวกรอง</div>
+      )}
+      <PosterDetail item={open} onClose={() => setOpen(null)} />
+    </div>
+  );
+}
+
+function AddForm({ onDone }: { onDone: () => void }) {
+  const { toast } = useMatchON();
+  const [f, setF] = React.useState({ title: '', event_date: '', end_date: '', venue: '', province: '', source_url: '' });
+  const [file, setFile] = React.useState<File | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const inp = 'w-full min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm';
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file || !f.title.trim() || !f.event_date) { toast('กรอกชื่อรายการ วันแข่ง และเลือกรูปโปสเตอร์'); return; }
+    setBusy(true);
+    try {
+      const url = await uploadBoardImage(file);
+      await addBoard({ title: f.title.trim(), poster_url: url, event_date: f.event_date, end_date: f.end_date || null, venue: f.venue.trim() || null, province: f.province.trim() || null, source_url: f.source_url.trim() || null });
+      onDone();
+    } catch (err) { toast(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ'); } finally { setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} className="rounded-2xl bg-white border border-slate-300 p-4 space-y-3">
+      <input className={inp} placeholder="ชื่อรายการ *" maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-xs text-slate-500 space-y-1">วันแข่ง *<input type="date" className={inp} value={f.event_date} onChange={(e) => setF({ ...f, event_date: e.target.value })} /></label>
+        <label className="text-xs text-slate-500 space-y-1">ถึงวันที่ (ถ้ามี)<input type="date" className={inp} value={f.end_date} min={f.event_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></label>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <input className={inp} placeholder="สนาม/สถานที่" maxLength={120} value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} />
+        <input className={inp} placeholder="จังหวัด" maxLength={60} value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })} />
+      </div>
+      <input className={inp} placeholder="ลิงก์ที่มา (เช่น เพจผู้จัด) https://…" value={f.source_url} onChange={(e) => setF({ ...f, source_url: e.target.value })} />
+      <label className="flex items-center gap-2 min-h-[44px] px-3 rounded-xl border border-dashed border-slate-400 text-sm text-slate-600 cursor-pointer">
+        <ImagePlus className="w-4 h-4" /> {file ? file.name : 'เลือกรูปโปสเตอร์ *'}
+        <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+      </label>
+      <button type="submit" disabled={busy} className="w-full min-h-[46px] rounded-xl bg-blue-600 disabled:opacity-50 text-white text-sm font-bold">{busy ? 'กำลังบันทึก…' : 'บันทึกโปสเตอร์'}</button>
+    </form>
+  );
+}

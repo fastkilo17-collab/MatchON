@@ -5,6 +5,7 @@ import { isByeMatch, tourStage, byNearestDate } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
 import { QrCodeSvg } from '../components/UiKit';
 import { ADMIN_CONTACT_URL } from '../lib/line';
+import { PosterStrip } from './PostersPage';
 import { CatLine, DateChip, RegMeter, StageBadge, TourButtons, VenueLine } from '../components/TourCard';
 
 /** สไลด์โชว์รายการแนะนำ: เลื่อนอัตโนมัติทุก 5 วินาที, ปัด/กดจุดเพื่อเปลี่ยน */
@@ -162,6 +163,8 @@ export function SiteHomePage() {
           <Slideshow items={recommended} onOpen={openT} />
         </section>
       )}
+
+      <PosterStrip />
 
       {/* Tournaments */}
       <section className="space-y-4">
