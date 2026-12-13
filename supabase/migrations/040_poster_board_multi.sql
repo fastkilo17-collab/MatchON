@@ -1,0 +1,1 @@
+-- 040: poster_board.posters text[] (หลายรูป ≤8) — applied via MCP
