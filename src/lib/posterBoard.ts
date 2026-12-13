@@ -7,6 +7,7 @@ export interface BoardRow {
   id: string;
   title: string;
   poster_url: string;
+  posters?: string[] | null;
   event_date: string;
   end_date: string | null;
   venue: string | null;
@@ -20,6 +21,7 @@ export interface BoardItem {
   id: string;
   title: string;
   poster: string;
+  images: string[];
   start: string;
   end: string;
   venue: string;
@@ -30,7 +32,7 @@ export interface BoardItem {
 export const todayTh = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 export async function listBoard(): Promise<BoardRow[]> {
-  const { data, error } = await sb.from('poster_board').select('id,title,poster_url,event_date,end_date,venue,province,source_url').gte('event_date', '2000-01-01').order('event_date');
+  const { data, error } = await sb.from('poster_board').select('id,title,poster_url,posters,event_date,end_date,venue,province,source_url').gte('event_date', '2000-01-01').order('event_date');
   if (error) throw new Error(error.message);
   return (data || []) as BoardRow[];
 }
@@ -63,10 +65,11 @@ export function mergeBoard(tours: Tournament[], rows: BoardRow[]): BoardItem[] {
     .map((t) => ({
       key: `t:${t.id}`, kind: 'matchon' as const, id: t.id, title: t.name,
       poster: (t.posters?.[0] || t.poster) as string,
+      images: t.posters && t.posters.length ? t.posters : [t.poster as string],
       start: t.start_date, end: t.end_date || t.start_date, venue: t.venue || '', province: '',
     }));
   const b: BoardItem[] = rows.map((r) => ({
-    key: `b:${r.id}`, kind: 'board' as const, id: r.id, title: r.title, poster: r.poster_url,
+    key: `b:${r.id}`, kind: 'board' as const, id: r.id, title: r.title, poster: r.poster_url, images: r.posters && r.posters.length ? r.posters : [r.poster_url],
     start: r.event_date, end: r.end_date || r.event_date, venue: r.venue || '', province: r.province || '', source: r.source_url,
   }));
   return [...a, ...b].filter((x) => (x.end || x.start) >= today).sort((x, y) => x.start.localeCompare(y.start));

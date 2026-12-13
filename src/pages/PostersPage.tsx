@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Plus, Search, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
+import { PosterSlider } from '../components/UiKit';
 import { addBoard, deleteBoard, fmtRange, mergeBoard, monthKey, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
 
 /** กล่องดูโปสเตอร์ขนาดใหญ่ + รายละเอียด */
@@ -16,7 +17,7 @@ export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClos
     <div role="dialog" aria-label={item.title} onClick={onClose} className="fixed inset-0 z-[200] bg-black/85 flex items-center justify-center p-3">
       <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-md max-h-[94vh] overflow-y-auto rounded-3xl bg-white shadow-2xl">
         <button type="button" aria-label="ปิด" onClick={onClose} className="absolute right-3 top-3 z-10 w-10 h-10 grid place-items-center rounded-full bg-black/55 text-white"><X className="w-5 h-5" /></button>
-        <img src={item.poster} alt={item.title} className="w-full max-h-[62vh] object-contain bg-slate-100" />
+        <PosterSlider images={item.images} maxH={Math.round(window.innerHeight * 0.6)} />
         <div className="p-4 space-y-2.5">
           <div className="font-display text-lg font-extrabold text-slate-900 leading-snug">{item.title}</div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
@@ -62,6 +63,7 @@ export function PosterStrip() {
         {top.map((p) => (
           <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title} className="relative snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left">
             <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+            {p.images.length > 1 && <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5">{p.images.length} รูป</span>}
             <div className="absolute inset-x-0 bottom-0 pt-10 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
               <div className="text-[11px] font-bold text-amber-300 tabular-nums">{fmtRange(p.start, p.end)}</div>
               <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>
@@ -131,6 +133,7 @@ export function PostersPage() {
             <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title} className="relative mb-3 w-full break-inside-avoid rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left block group">
               <img src={p.poster} alt="" loading="lazy" className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.03]" />
               <span className="absolute left-2 top-2 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold px-2.5 py-1 shadow tabular-nums">{fmtRange(p.start, p.end)}</span>
+              {p.images.length > 1 && <span className="absolute right-2 top-2 rounded-full bg-black/60 text-white text-[11px] font-bold px-2 py-1">{p.images.length} รูป</span>}
               <div className="absolute inset-x-0 bottom-0 pt-12 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
                 <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>
                 {(p.province || p.venue) && <div className="text-[10px] text-white/75 mt-0.5 truncate">{p.province || p.venue}</div>}
@@ -149,16 +152,19 @@ export function PostersPage() {
 function AddForm({ onDone }: { onDone: () => void }) {
   const { toast } = useMatchON();
   const [f, setF] = React.useState({ title: '', event_date: '', end_date: '', venue: '', province: '', source_url: '' });
-  const [file, setFile] = React.useState<File | null>(null);
+  const [files, setFiles] = React.useState<File[]>([]);
   const [busy, setBusy] = React.useState(false);
+  const previews = React.useMemo(() => files.map((x) => URL.createObjectURL(x)), [files]);
+  React.useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
   const inp = 'w-full min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm';
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !f.title.trim() || !f.event_date) { toast('กรอกชื่อรายการ วันแข่ง และเลือกรูปโปสเตอร์'); return; }
+    if (!files.length || !f.title.trim() || !f.event_date) { toast('กรอกชื่อรายการ วันแข่ง และเลือกรูปโปสเตอร์'); return; }
     setBusy(true);
     try {
-      const url = await uploadBoardImage(file);
-      await addBoard({ title: f.title.trim(), poster_url: url, event_date: f.event_date, end_date: f.end_date || null, venue: f.venue.trim() || null, province: f.province.trim() || null, source_url: f.source_url.trim() || null });
+      const urls: string[] = [];
+      for (const fl of files) urls.push(await uploadBoardImage(fl));
+      await addBoard({ title: f.title.trim(), poster_url: urls[0], posters: urls, event_date: f.event_date, end_date: f.end_date || null, venue: f.venue.trim() || null, province: f.province.trim() || null, source_url: f.source_url.trim() || null });
       onDone();
     } catch (err) { toast(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ'); } finally { setBusy(false); }
   };
@@ -175,9 +181,21 @@ function AddForm({ onDone }: { onDone: () => void }) {
       </div>
       <input className={inp} placeholder="ลิงก์ที่มา (เช่น เพจผู้จัด) https://…" value={f.source_url} onChange={(e) => setF({ ...f, source_url: e.target.value })} />
       <label className="flex items-center gap-2 min-h-[44px] px-3 rounded-xl border border-dashed border-slate-400 text-sm text-slate-600 cursor-pointer">
-        <ImagePlus className="w-4 h-4" /> {file ? file.name : 'เลือกรูปโปสเตอร์ *'}
-        <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+        <ImagePlus className="w-4 h-4" /> {files.length ? `เลือกแล้ว ${files.length} รูป · กดเพื่อเลือกใหม่` : 'เลือกรูปโปสเตอร์ * (เลือกได้หลายรูป สูงสุด 8)'}
+        <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 8))} />
       </label>
+      {previews.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {previews.map((u, i) => (
+            <div key={u} className="relative shrink-0">
+              <img src={u} alt={`รูปที่ ${i + 1}`} className="w-20 h-28 object-cover rounded-lg border border-slate-300" />
+              <span className="absolute left-1 top-1 rounded bg-black/60 text-white text-[10px] font-bold px-1">{i + 1}</span>
+              <button type="button" aria-label={`ลบรูปที่ ${i + 1}`} onClick={() => setFiles(files.filter((_, k) => k !== i))} className="absolute -right-1.5 -top-1.5 w-6 h-6 grid place-items-center rounded-full bg-red-600 text-white"><X className="w-3.5 h-3.5" /></button>
+              {i > 0 && <button type="button" aria-label="เลื่อนไปก่อน" onClick={() => setFiles(files.map((x, k, a) => (k === i - 1 ? a[i] : k === i ? a[i - 1] : x)))} className="absolute left-0 bottom-0 w-6 h-6 grid place-items-center rounded-tr-lg bg-white/90 text-slate-800 text-xs font-bold">←</button>}
+            </div>
+          ))}
+        </div>
+      )}
       <button type="submit" disabled={busy} className="w-full min-h-[46px] rounded-xl bg-blue-600 disabled:opacity-50 text-white text-sm font-bold">{busy ? 'กำลังบันทึก…' : 'บันทึกโปสเตอร์'}</button>
     </form>
   );
