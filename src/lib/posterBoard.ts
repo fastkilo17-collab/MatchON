@@ -131,3 +131,10 @@ export function catStyle(name: string): { icon: string; cls: string } {
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { icon: '🔖', cls: CAT_OTHER[h % CAT_OTHER.length] };
 }
+
+const PROV_SHORT: Record<string, string> = { 'กรุงเทพมหานคร': 'กทม', 'กรุงเทพฯ': 'กทม', 'กรุงเทพ': 'กทม', 'พระนครศรีอยุธยา': 'อยุธยา' };
+/** บรรทัดสนาม + จังหวัด เช่น "CC badminton rama2 | กทม" */
+export function venueLine(venue: string, province: string): string {
+  const pv = PROV_SHORT[province.trim()] || province.trim();
+  return [venue.trim(), pv].filter(Boolean).join(' | ');
+}

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider } from '../components/UiKit';
-import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
+import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, venueLine, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
 
 function CatChip({ name, small = false }: { name: string; small?: boolean }) {
   if (!name) return null;
@@ -41,7 +41,7 @@ export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClos
           <div className={`font-display text-lg font-extrabold leading-snug ${item.title ? 'text-slate-900' : 'text-slate-400'}`}>{item.title || 'ยังไม่ระบุชื่อรายการ'}</div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
             {item.start && <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-amber-600" />{fmtRange(item.start, item.end)}</span>}
-            {(item.venue || item.province) && <span className="inline-flex items-center gap-1.5 min-w-0"><MapPin className="w-4 h-4 text-rose-500 shrink-0" /><span className="truncate">{[item.venue, item.province].filter(Boolean).join(' · ')}</span></span>}
+            {(item.venue || item.province) && <span className="inline-flex items-center gap-1.5 min-w-0"><MapPin className="w-4 h-4 text-rose-500 shrink-0" /><span className="truncate">{venueLine(item.venue, item.province)}</span></span>}
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             {item.kind === 'matchon' && (
@@ -90,6 +90,7 @@ export function PosterStrip() {
             <div className="absolute inset-x-0 bottom-0 pt-10 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
               {p.start && <div className="text-[11px] font-bold text-amber-300 tabular-nums">{fmtRange(p.start, p.end)}</div>}
               {p.title && <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>}
+              {venueLine(p.venue, p.province) && <div className="text-[10px] text-white/80 mt-0.5 line-clamp-1">{venueLine(p.venue, p.province)}</div>}
             </div>
           </button>
         ))}
@@ -171,7 +172,7 @@ export function PostersPage() {
               {p.category && <span className="absolute left-2 top-10"><CatChip name={p.category} /></span>}
               <div className="absolute inset-x-0 bottom-0 pt-12 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
                 {p.title ? <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div> : isAdmin && <div className="text-xs text-white/70">ยังไม่ระบุชื่อ</div>}
-                {(p.province || p.venue) && <div className="text-[10px] text-white/75 mt-0.5 truncate">{p.province || p.venue}</div>}
+                {venueLine(p.venue, p.province) && <div className="text-[10px] text-white/80 mt-0.5 line-clamp-1">{venueLine(p.venue, p.province)}</div>}
               </div>
             </button>
           ))}
