@@ -143,10 +143,10 @@ export function PostersPage() {
       {loading && !all.length ? (
         <div className="p-10 text-center text-sm text-slate-500">กำลังโหลด…</div>
       ) : list.length ? (
-        <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 [column-fill:_balance]">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {list.map((p) => (
-            <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative mb-3 w-full break-inside-avoid rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left block group">
-              <img src={p.poster} alt="" loading="lazy" className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.03]" />
+            <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left block group">
+              <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
               {p.start ? <span className="absolute left-2 top-2 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold px-2.5 py-1 shadow tabular-nums">{fmtRange(p.start, p.end)}</span> : isAdmin && <span className="absolute left-2 top-2 rounded-full bg-white/90 text-slate-600 text-[11px] font-bold px-2.5 py-1 shadow">ยังไม่ใส่วันที่</span>}
               {p.images.length > 1 && <span className="absolute right-2 top-2 rounded-full bg-black/60 text-white text-[11px] font-bold px-2 py-1">{p.images.length} รูป</span>}
               <div className="absolute inset-x-0 bottom-0 pt-12 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
