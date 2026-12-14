@@ -1,0 +1,1 @@
+-- 042: poster_board.title/event_date เป็น optional — applied via MCP

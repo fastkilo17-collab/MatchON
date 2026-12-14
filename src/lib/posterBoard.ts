@@ -8,7 +8,7 @@ export interface BoardRow {
   title: string;
   poster_url: string;
   posters?: string[] | null;
-  event_date: string;
+  event_date: string | null;
   end_date: string | null;
   venue: string | null;
   province: string | null;
@@ -27,18 +27,25 @@ export interface BoardItem {
   venue: string;
   province: string;
   source?: string | null;
+  row?: BoardRow;
 }
 
 export const todayTh = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 export async function listBoard(): Promise<BoardRow[]> {
-  const { data, error } = await sb.from('poster_board').select('id,title,poster_url,posters,event_date,end_date,venue,province,source_url').gte('event_date', '2000-01-01').order('event_date');
+  const { data, error } = await sb.from('poster_board').select('id,title,poster_url,posters,event_date,end_date,venue,province,source_url').order('event_date', { ascending: true, nullsFirst: false });
   if (error) throw new Error(error.message);
   return (data || []) as BoardRow[];
 }
 
 export async function addBoard(r: Omit<BoardRow, 'id'>): Promise<void> {
   const { error } = await sb.from('poster_board').insert(r);
+  if (error) throw new Error(error.message);
+  window.dispatchEvent(new Event('matchon:board'));
+}
+
+export async function updateBoard(id: string, r: Omit<BoardRow, 'id'>): Promise<void> {
+  const { error } = await sb.from('poster_board').update(r).eq('id', id);
   if (error) throw new Error(error.message);
   window.dispatchEvent(new Event('matchon:board'));
 }
@@ -70,9 +77,11 @@ export function mergeBoard(tours: Tournament[], rows: BoardRow[]): BoardItem[] {
     }));
   const b: BoardItem[] = rows.map((r) => ({
     key: `b:${r.id}`, kind: 'board' as const, id: r.id, title: r.title, poster: r.poster_url, images: r.posters && r.posters.length ? r.posters : [r.poster_url],
-    start: r.event_date, end: r.end_date || r.event_date, venue: r.venue || '', province: r.province || '', source: r.source_url,
+    start: r.event_date || '', end: r.end_date || r.event_date || '', venue: r.venue || '', province: r.province || '', source: r.source_url, row: r,
   }));
-  return [...a, ...b].filter((x) => (x.end || x.start) >= today).sort((x, y) => x.start.localeCompare(y.start));
+  return [...a, ...b].filter((x) => !x.start || (x.end || x.start) >= today)
+    // ยังไม่ใส่วันที่ → อยู่ท้ายสุด
+    .sort((x, y) => (x.start ? 0 : 1) - (y.start ? 0 : 1) || x.start.localeCompare(y.start));
 }
 
 export function useBoard() {
