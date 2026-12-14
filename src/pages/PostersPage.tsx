@@ -69,7 +69,7 @@ export function PosterStrip() {
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์แข่งแบดทั่วประเทศ</h3>
+          <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์รายการทั่วประเทศ</h3>
           <p className="text-xs text-slate-500 mt-0.5">รายการที่ยังไม่เลยวันแข่ง · เรียงตามวันใกล้ถึง</p>
         </div>
         <button type="button" onClick={() => navigate('posters')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px] shrink-0">ดูทั้งหมด ({items.length}) <ArrowRight className="w-4 h-4" /></button>
@@ -110,7 +110,7 @@ export function PostersPage() {
     <div className="space-y-5 pb-6">
       <div className="rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-800 to-slate-900 text-white px-5 py-6 sm:px-8 sm:py-8 space-y-2">
         <button type="button" onClick={() => navigate('site')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/80 min-h-[36px]"><ArrowLeft className="w-4 h-4" /> หน้าหลัก</button>
-        <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์แข่งแบดทั่วประเทศ</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์รายการทั่วประเทศ</h2>
         <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง · {all.length} รายการ</p>
       </div>
 

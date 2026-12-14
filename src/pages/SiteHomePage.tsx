@@ -170,7 +170,7 @@ export function SiteHomePage() {
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h3 className="font-display text-xl font-bold text-slate-900">รายการแข่ง</h3>
+            <h3 className="font-display text-xl font-bold text-slate-900">รายการที่จัดแข่งขัน</h3>
             <p className="text-xs text-slate-500 mt-0.5">รายการที่กำลังแข่งและเปิดรับสมัคร</p>
           </div>
           <button type="button" onClick={() => navigate('tournaments')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px]">
