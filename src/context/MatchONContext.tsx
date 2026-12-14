@@ -165,7 +165,7 @@ const dataOf = (s: MatchONState): Data => ({
 const ACTIVE_KEY = 'matchon.activeTid';
 const ROUTE_KEY = 'matchon.route';
 // หน้าที่จำตอนรีเฟรชได้ (ไม่รวมหน้าที่ต้องมีข้อมูลประกอบ)
-const ROUTES_OK: NavRoute[] = ['site', 'me', 'tournaments', 'home', 'my', 'athletes', 'roster', 'brackets', 'schedule', 'courts', 'live', 'rules', 'staff', 'results', 'reports', 'settings', 'mine', 'cats', 'info', 'dashboard', 'register', 'admin', 'perms'];
+const ROUTES_OK: NavRoute[] = ['site', 'me', 'tournaments', 'home', 'my', 'athletes', 'roster', 'brackets', 'schedule', 'courts', 'live', 'rules', 'staff', 'results', 'reports', 'settings', 'mine', 'cats', 'info', 'dashboard', 'register', 'admin', 'perms', 'models', 'sponsors', 'posters'];
 const DEFAULT_REF_PHONE = '0801234567';
 // one referee per court, created automatically; the organizer edits names / phones later
 
