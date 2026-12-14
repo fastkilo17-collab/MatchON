@@ -13,6 +13,7 @@ export interface BoardRow {
   venue: string | null;
   province: string | null;
   source_url: string | null;
+  category?: string | null;
 }
 
 export interface BoardItem {
@@ -26,6 +27,7 @@ export interface BoardItem {
   end: string;
   venue: string;
   province: string;
+  category: string;
   source?: string | null;
   row?: BoardRow;
 }
@@ -33,7 +35,7 @@ export interface BoardItem {
 export const todayTh = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 export async function listBoard(): Promise<BoardRow[]> {
-  const { data, error } = await sb.from('poster_board').select('id,title,poster_url,posters,event_date,end_date,venue,province,source_url').order('event_date', { ascending: true, nullsFirst: false });
+  const { data, error } = await sb.from('poster_board').select('id,title,poster_url,posters,event_date,end_date,venue,province,source_url,category').order('event_date', { ascending: true, nullsFirst: false });
   if (error) throw new Error(error.message);
   return (data || []) as BoardRow[];
 }
@@ -73,11 +75,11 @@ export function mergeBoard(tours: Tournament[], rows: BoardRow[]): BoardItem[] {
       key: `t:${t.id}`, kind: 'matchon' as const, id: t.id, title: t.name,
       poster: (t.posters?.[0] || t.poster) as string,
       images: t.posters && t.posters.length ? t.posters : [t.poster as string],
-      start: t.start_date, end: t.end_date || t.start_date, venue: t.venue || '', province: '',
+      start: t.start_date, end: t.end_date || t.start_date, venue: t.venue || '', province: '', category: 'MatchON',
     }));
   const b: BoardItem[] = rows.map((r) => ({
     key: `b:${r.id}`, kind: 'board' as const, id: r.id, title: r.title, poster: r.poster_url, images: r.posters && r.posters.length ? r.posters : [r.poster_url],
-    start: r.event_date || '', end: r.end_date || r.event_date || '', venue: r.venue || '', province: r.province || '', source: r.source_url, row: r,
+    start: r.event_date || '', end: r.end_date || r.event_date || '', venue: r.venue || '', province: r.province || '', category: r.category || '', source: r.source_url, row: r,
   }));
   return [...a, ...b].filter((x) => !x.start || (x.end || x.start) >= today)
     // ยังไม่ใส่วันที่ → อยู่ท้ายสุด
@@ -113,3 +115,19 @@ export const monthKey = (d: string) => d.slice(0, 7);
 export const monthLabel = (k: string) => { const [y, m] = k.split('-').map(Number); return `${TH_MON[m - 1]} ${String(y + 543).slice(2)}`; };
 
 export const TH_PROVINCES = ['กรุงเทพมหานคร','กระบี่','กาญจนบุรี','กาฬสินธุ์','กำแพงเพชร','ขอนแก่น','จันทบุรี','ฉะเชิงเทรา','ชลบุรี','ชัยนาท','ชัยภูมิ','ชุมพร','เชียงราย','เชียงใหม่','ตรัง','ตราด','ตาก','นครนายก','นครปฐม','นครพนม','นครราชสีมา','นครศรีธรรมราช','นครสวรรค์','นนทบุรี','นราธิวาส','น่าน','บึงกาฬ','บุรีรัมย์','ปทุมธานี','ประจวบคีรีขันธ์','ปราจีนบุรี','ปัตตานี','พระนครศรีอยุธยา','พะเยา','พังงา','พัทลุง','พิจิตร','พิษณุโลก','เพชรบุรี','เพชรบูรณ์','แพร่','ภูเก็ต','มหาสารคาม','มุกดาหาร','แม่ฮ่องสอน','ยโสธร','ยะลา','ร้อยเอ็ด','ระนอง','ระยอง','ราชบุรี','ลพบุรี','ลำปาง','ลำพูน','เลย','ศรีสะเกษ','สกลนคร','สงขลา','สตูล','สมุทรปราการ','สมุทรสงคราม','สมุทรสาคร','สระแก้ว','สระบุรี','สิงห์บุรี','สุโขทัย','สุพรรณบุรี','สุราษฎร์ธานี','สุรินทร์','หนองคาย','หนองบัวลำภู','อ่างทอง','อำนาจเจริญ','อุดรธานี','อุตรดิตถ์','อุทัยธานี','อุบลราชธานี'];
+
+/** ประเภทรายการ: แบดเวป / สมาคม / กกท (เพิ่มประเภทอื่นได้โดยพิมพ์ในฟอร์ม) พร้อมสัญลักษณ์และสี */
+export const CATEGORY_PRESETS = ['แบดเวป', 'สมาคม', 'กกท'];
+const CAT_STYLE: Record<string, { icon: string; cls: string }> = {
+  'แบดเวป': { icon: '🏸', cls: 'bg-sky-100 text-sky-900 border-sky-300' },
+  'สมาคม': { icon: '🏛️', cls: 'bg-violet-100 text-violet-900 border-violet-300' },
+  'กกท': { icon: '🏅', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+  MatchON: { icon: '⚡', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
+};
+const CAT_OTHER = ['bg-rose-100 text-rose-900 border-rose-300', 'bg-teal-100 text-teal-900 border-teal-300', 'bg-orange-100 text-orange-900 border-orange-300', 'bg-indigo-100 text-indigo-900 border-indigo-300'];
+export function catStyle(name: string): { icon: string; cls: string } {
+  if (CAT_STYLE[name]) return CAT_STYLE[name];
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { icon: '🔖', cls: CAT_OTHER[h % CAT_OTHER.length] };
+}

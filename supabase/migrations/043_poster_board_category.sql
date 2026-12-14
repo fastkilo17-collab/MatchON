@@ -1,0 +1,1 @@
+-- 043: poster_board.category (แบดเวป/สมาคม/กกท/อื่นๆ พิมพ์เพิ่มได้) — applied via MCP

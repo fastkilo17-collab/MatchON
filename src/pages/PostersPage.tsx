@@ -3,7 +3,13 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider } from '../components/UiKit';
-import { TH_PROVINCES, addBoard, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
+import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
+
+function CatChip({ name, small = false }: { name: string; small?: boolean }) {
+  if (!name) return null;
+  const c = catStyle(name);
+  return <span className={`inline-flex items-center gap-1 rounded-full border font-bold shadow-sm whitespace-nowrap ${small ? 'text-[10px] px-1.5 py-0.5' : 'text-[11px] px-2 py-0.5'} ${c.cls}`}><span aria-hidden>{c.icon}</span>{name}</span>;
+}
 
 /** กล่องดูโปสเตอร์ขนาดใหญ่ + รายละเอียด */
 export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClose: () => void }) {
@@ -31,6 +37,7 @@ export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClos
         <button type="button" aria-label="ปิด" onClick={onClose} className="absolute right-3 top-3 z-10 w-10 h-10 grid place-items-center rounded-full bg-black/55 text-white"><X className="w-5 h-5" /></button>
         <PosterSlider images={item.images} maxH={Math.round(window.innerHeight * 0.6)} />
         <div className="p-4 space-y-2.5">
+          {item.category && <div><CatChip name={item.category} /></div>}
           <div className={`font-display text-lg font-extrabold leading-snug ${item.title ? 'text-slate-900' : 'text-slate-400'}`}>{item.title || 'ยังไม่ระบุชื่อรายการ'}</div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
             {item.start && <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-amber-600" />{fmtRange(item.start, item.end)}</span>}
@@ -70,7 +77,7 @@ export function PosterStrip() {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์รายการทั่วประเทศ</h3>
-          <p className="text-xs text-slate-500 mt-0.5">รายการที่ยังไม่เลยวันแข่ง · เรียงตามวันใกล้ถึง</p>
+          <p className="text-xs text-slate-500 mt-0.5">ทั้งหมด {items.length} รายการ · {items.reduce((n, x) => n + x.images.length, 0)} รูป · เรียงตามวันใกล้ถึง</p>
         </div>
         <button type="button" onClick={() => navigate('posters')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px] shrink-0">ดูทั้งหมด ({items.length}) <ArrowRight className="w-4 h-4" /></button>
       </div>
@@ -79,6 +86,7 @@ export function PosterStrip() {
           <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left">
             <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
             {p.images.length > 1 && <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5">{p.images.length} รูป</span>}
+            {p.category && <span className="absolute left-1.5 top-1.5"><CatChip name={p.category} small /></span>}
             <div className="absolute inset-x-0 bottom-0 pt-10 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
               {p.start && <div className="text-[11px] font-bold text-amber-300 tabular-nums">{fmtRange(p.start, p.end)}</div>}
               {p.title && <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>}
@@ -99,19 +107,21 @@ export function PostersPage() {
   const [q, setQ] = React.useState('');
   const [mon, setMon] = React.useState('');
   const [prov, setProv] = React.useState('');
+  const [cat, setCat] = React.useState('');
   const [open, setOpen] = React.useState<BoardItem | null>(null);
   const [adding, setAdding] = React.useState(false);
   const all = React.useMemo(() => mergeBoard(state.tournaments, rows), [state.tournaments, rows]);
+  const cats = [...new Set(all.map((x) => x.category).filter(Boolean))];
   const months = [...new Set(all.filter((x) => x.start).map((x) => monthKey(x.start)))];
   const provs = [...new Set(all.map((x) => x.province).filter(Boolean))].sort();
-  const list = all.filter((x) => (!mon || (x.start && monthKey(x.start) === mon)) && (!prov || x.province === prov) && (!q || `${x.title} ${x.venue} ${x.province}`.toLowerCase().includes(q.toLowerCase())));
+  const list = all.filter((x) => (!mon || (x.start && monthKey(x.start) === mon)) && (!prov || x.province === prov) && (!cat || x.category === cat) && (!q || `${x.title} ${x.venue} ${x.province}`.toLowerCase().includes(q.toLowerCase())));
 
   return (
     <div className="space-y-5 pb-6">
       <div className="rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-800 to-slate-900 text-white px-5 py-6 sm:px-8 sm:py-8 space-y-2">
         <button type="button" onClick={() => navigate('site')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/80 min-h-[36px]"><ArrowLeft className="w-4 h-4" /> หน้าหลัก</button>
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์รายการทั่วประเทศ</h2>
-        <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง · {all.length} รายการ</p>
+        <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง · ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
       </div>
 
       <div className="space-y-3">
@@ -127,6 +137,15 @@ export function PostersPage() {
             </select>
           )}
         </div>
+        {cats.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {['', ...cats].map((c) => (
+              <button key={c || 'all'} type="button" onClick={() => setCat(c)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${cat === c ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
+                {c ? <><span aria-hidden>{catStyle(c).icon}</span>{c} <span className="opacity-60 tabular-nums">{all.filter((x) => x.category === c).length}</span></> : <>ทุกประเภท <span className="opacity-60 tabular-nums">{all.length}</span></>}
+              </button>
+            ))}
+          </div>
+        )}
         {months.length > 1 && (
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             {['', ...months].map((m) => (
@@ -149,6 +168,7 @@ export function PostersPage() {
               <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
               {p.start ? <span className="absolute left-2 top-2 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold px-2.5 py-1 shadow tabular-nums">{fmtRange(p.start, p.end)}</span> : isAdmin && <span className="absolute left-2 top-2 rounded-full bg-white/90 text-slate-600 text-[11px] font-bold px-2.5 py-1 shadow">ยังไม่ใส่วันที่</span>}
               {p.images.length > 1 && <span className="absolute right-2 top-2 rounded-full bg-black/60 text-white text-[11px] font-bold px-2 py-1">{p.images.length} รูป</span>}
+              {p.category && <span className="absolute left-2 top-10"><CatChip name={p.category} /></span>}
               <div className="absolute inset-x-0 bottom-0 pt-12 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
                 {p.title ? <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div> : isAdmin && <div className="text-xs text-white/70">ยังไม่ระบุชื่อ</div>}
                 {(p.province || p.venue) && <div className="text-[10px] text-white/75 mt-0.5 truncate">{p.province || p.venue}</div>}
@@ -172,10 +192,11 @@ function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => voi
   const { rows: saved } = useBoard();
   // ตัวเลือกที่เคยบันทึกไว้ + สนามของรายการใน MatchON + รายชื่อจังหวัด
   const venueOpts = React.useMemo(() => [...new Set([...saved.map((r) => r.venue || ''), ...state.tournaments.map((t) => t.venue || '')].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th')), [saved, state.tournaments]);
+  const catOpts = React.useMemo(() => [...new Set([...CATEGORY_PRESETS, ...saved.map((r) => r.category || '').filter(Boolean)])], [saved]);
   const provOpts = React.useMemo(() => [...new Set([...saved.map((r) => r.province || '').filter(Boolean), ...TH_PROVINCES])], [saved]);
   const [f, setF] = React.useState({
     title: initial?.title || '', event_date: initial?.event_date || '', end_date: initial?.end_date || '',
-    venue: initial?.venue || '', province: initial?.province || '', source_url: initial?.source_url || '',
+    venue: initial?.venue || '', province: initial?.province || '', category: initial?.category || '', source_url: initial?.source_url || '',
   });
   const [imgs, setImgs] = React.useState<Img[]>(() => (initial ? (initial.posters && initial.posters.length ? initial.posters : [initial.poster_url]).map((u) => ({ url: u, prev: u })) : []));
   const [busy, setBusy] = React.useState(false);
@@ -195,7 +216,7 @@ function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => voi
       for (const im of imgs) urls.push(im.url || (await uploadBoardImage(im.file as File)));
       const row = {
         title: f.title.trim(), poster_url: urls[0], posters: urls, event_date: f.event_date || null, end_date: f.event_date && f.end_date ? f.end_date : null,
-        venue: f.venue.trim() || null, province: f.province.trim() || null, source_url: f.source_url.trim() || null,
+        venue: f.venue.trim() || null, province: f.province.trim() || null, category: f.category.trim() || null, source_url: f.source_url.trim() || null,
       };
       if (initial) await updateBoard(initial.id, row); else await addBoard(row);
       onDone();
@@ -225,6 +246,16 @@ function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => voi
         <label className="text-xs text-slate-500 space-y-1">วันแข่ง<input type="date" className={inp} value={f.event_date} onChange={(e) => setF({ ...f, event_date: e.target.value })} /></label>
         <label className="text-xs text-slate-500 space-y-1">ถึงวันที่ (ถ้ามี)<input type="date" className={inp} value={f.end_date} min={f.event_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></label>
       </div>
+      <div className="space-y-1.5">
+        <input className={inp} list="board-cats" autoComplete="off" placeholder="ประเภทรายการ (พิมพ์หรือเลือก)" maxLength={40} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
+        <div className="flex flex-wrap gap-1.5">
+          {catOpts.map((c) => (
+            <button key={c} type="button" onClick={() => setF({ ...f, category: f.category === c ? '' : c })} className={`min-h-[34px] px-3 rounded-full text-xs font-bold border inline-flex items-center gap-1 ${f.category === c ? `${catStyle(c).cls} ring-2 ring-slate-400` : 'bg-white border-slate-300 text-slate-600'}`}><span aria-hidden>{catStyle(c).icon}</span>{c}</button>
+          ))}
+        </div>
+        <p className="text-[11px] text-slate-400">ประเภทใหม่ที่พิมพ์เอง จะบันทึกและขึ้นเป็นตัวเลือกในครั้งถัดไป</p>
+      </div>
+      <datalist id="board-cats">{catOpts.map((v) => <option key={v} value={v} />)}</datalist>
       <div className="grid grid-cols-2 gap-2">
         <input className={inp} list="board-venues" autoComplete="off" placeholder="สนาม/สถานที่ (พิมพ์หรือเลือก)" maxLength={120} value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} />
         <input className={inp} list="board-provinces" autoComplete="off" placeholder="จังหวัด (พิมพ์หรือเลือก)" maxLength={60} value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })} />
