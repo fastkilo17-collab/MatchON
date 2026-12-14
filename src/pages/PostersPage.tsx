@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider } from '../components/UiKit';
-import { addBoard, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
+import { TH_PROVINCES, addBoard, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
 
 /** กล่องดูโปสเตอร์ขนาดใหญ่ + รายละเอียด */
 export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClose: () => void }) {
@@ -168,7 +168,11 @@ type Img = { url?: string; file?: File; prev: string };
 
 /** ฟอร์มเพิ่ม/แก้ไขโปสเตอร์: ต้องมีรูปอย่างน้อย 1 รูป ส่วนอื่นเว้นว่างได้ แก้ภายหลังได้ */
 function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => void }) {
-  const { toast } = useMatchON();
+  const { toast, state } = useMatchON();
+  const { rows: saved } = useBoard();
+  // ตัวเลือกที่เคยบันทึกไว้ + สนามของรายการใน MatchON + รายชื่อจังหวัด
+  const venueOpts = React.useMemo(() => [...new Set([...saved.map((r) => r.venue || ''), ...state.tournaments.map((t) => t.venue || '')].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th')), [saved, state.tournaments]);
+  const provOpts = React.useMemo(() => [...new Set([...saved.map((r) => r.province || '').filter(Boolean), ...TH_PROVINCES])], [saved]);
   const [f, setF] = React.useState({
     title: initial?.title || '', event_date: initial?.event_date || '', end_date: initial?.end_date || '',
     venue: initial?.venue || '', province: initial?.province || '', source_url: initial?.source_url || '',
@@ -222,9 +226,11 @@ function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => voi
         <label className="text-xs text-slate-500 space-y-1">ถึงวันที่ (ถ้ามี)<input type="date" className={inp} value={f.end_date} min={f.event_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></label>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <input className={inp} placeholder="สนาม/สถานที่" maxLength={120} value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} />
-        <input className={inp} placeholder="จังหวัด" maxLength={60} value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })} />
+        <input className={inp} list="board-venues" autoComplete="off" placeholder="สนาม/สถานที่ (พิมพ์หรือเลือก)" maxLength={120} value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} />
+        <input className={inp} list="board-provinces" autoComplete="off" placeholder="จังหวัด (พิมพ์หรือเลือก)" maxLength={60} value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })} />
       </div>
+      <datalist id="board-venues">{venueOpts.map((v) => <option key={v} value={v} />)}</datalist>
+      <datalist id="board-provinces">{provOpts.map((v) => <option key={v} value={v} />)}</datalist>
       <input className={inp} placeholder="ลิงก์ที่มา (เช่น เพจผู้จัด) https://…" value={f.source_url} onChange={(e) => setF({ ...f, source_url: e.target.value })} />
       <button type="submit" disabled={busy} className="w-full min-h-[46px] rounded-xl bg-blue-600 disabled:opacity-50 text-white text-sm font-bold">{busy ? 'กำลังบันทึก…' : initial ? 'บันทึกการแก้ไข' : 'บันทึกโปสเตอร์'}</button>
     </form>
