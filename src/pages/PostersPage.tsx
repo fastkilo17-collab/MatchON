@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { PosterSlider } from '../components/UiKit';
+import { PhotoLightbox, PosterSlider } from '../components/UiKit';
 import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, venueLine, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
 
 function CatChip({ name, small = false }: { name: string; small?: boolean }) {
@@ -15,6 +15,7 @@ function CatChip({ name, small = false }: { name: string; small?: boolean }) {
 export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClose: () => void }) {
   const { isAdmin, setActiveTid, navigate, toast } = useMatchON();
   const [editing, setEditing] = React.useState(false);
+  const [zoom, setZoom] = React.useState<string | null>(null);
   if (!item) return null;
   if (editing && item.row) {
     return createPortal(
@@ -35,20 +36,20 @@ export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClos
     <div role="dialog" aria-label={item.title || 'โปสเตอร์'} onClick={onClose} className="fixed inset-0 z-[200] bg-black/85 flex items-center justify-center p-3">
       <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-md max-h-[94vh] overflow-y-auto rounded-3xl bg-white shadow-2xl">
         <button type="button" aria-label="ปิด" onClick={onClose} className="absolute right-3 top-3 z-10 w-10 h-10 grid place-items-center rounded-full bg-black/55 text-white"><X className="w-5 h-5" /></button>
-        <PosterSlider images={item.images} maxH={Math.round(window.innerHeight * 0.6)} />
+        <PosterSlider images={item.images} maxH={Math.round(window.innerHeight * 0.6)} onZoom={(i) => setZoom(item.images[i] || null)} />
         <div className="p-4 space-y-2.5">
           {item.category && <div><CatChip name={item.category} /></div>}
           <div className={`font-display text-lg font-extrabold leading-snug ${item.title ? 'text-slate-900' : 'text-slate-400'}`}>{item.title || 'ยังไม่ระบุชื่อรายการ'}</div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
-            {item.start && <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-amber-600" />{fmtRange(item.start, item.end)}</span>}
-            {(item.venue || item.province) && <span className="inline-flex items-center gap-1.5 min-w-0"><MapPin className="w-4 h-4 text-rose-500 shrink-0" /><span className="truncate">{venueLine(item.venue, item.province)}</span></span>}
+          <div className="space-y-1 text-sm text-slate-600">
+            {item.start && <div className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-amber-600 shrink-0" />{fmtRange(item.start, item.end)}</div>}
+            {(item.venue || item.province) && <div className="flex items-start gap-1.5"><MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" /><span className="min-w-0 break-words">{venueLine(item.venue, item.province)}</span></div>}
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             {item.kind === 'matchon' && (
               <button type="button" onClick={() => { onClose(); setActiveTid(item.id); navigate('home'); }} className="min-h-[44px] px-4 rounded-xl bg-blue-600 text-white text-sm font-bold inline-flex items-center gap-1.5">สมัคร / ดูรายการ <ArrowRight className="w-4 h-4" /></button>
             )}
             {item.source && (
-              <a href={item.source} target="_blank" rel="noopener noreferrer" className="min-h-[44px] px-4 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold inline-flex items-center gap-1.5">ดูที่มา <ExternalLink className="w-4 h-4" /></a>
+              <a href={item.source} target="_blank" rel="noopener noreferrer" className="min-h-[44px] px-4 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold inline-flex items-center gap-1.5">ลิงค์สมัคร <ExternalLink className="w-4 h-4" /></a>
             )}
             {isAdmin && item.kind === 'board' && (
               <button type="button" onClick={() => setEditing(true)} className="min-h-[44px] px-4 rounded-xl bg-amber-50 text-amber-800 text-sm font-semibold inline-flex items-center gap-1.5"><Pencil className="w-4 h-4" /> แก้ไข</button>
@@ -59,6 +60,7 @@ export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClos
           </div>
         </div>
       </div>
+      <PhotoLightbox src={zoom} caption={item.title || undefined} onClose={() => setZoom(null)} />
     </div>,
     document.body,
   );
