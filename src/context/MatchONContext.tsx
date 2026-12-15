@@ -191,11 +191,12 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       // ลิงก์แชร์: ?t=<id รายการ>&p=<หน้า>
       const qs = new URLSearchParams(window.location.search);
       const sharedT = qs.get('t');
+      const sharedP = qs.get('p') as NavRoute | null;
+      if (!sharedT && sharedP && ROUTES_OK.includes(sharedP)) return sharedP;
       if (sharedT) {
         SHARED_TID = sharedT;
         localStorage.setItem(ACTIVE_KEY, sharedT);
         const sp = qs.get('p') as NavRoute | null;
-        window.history.replaceState(null, '', window.location.pathname);
         return sp && ROUTES_OK.includes(sp) ? sp : 'home';
       }
       const saved = localStorage.getItem(ROUTE_KEY) as NavRoute | null;
@@ -424,6 +425,19 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   );
 
   const tid = activeTournament?.id || '';
+
+  // ให้ URL ในแถบที่อยู่ตรงกับหน้าที่เปิดอยู่ (คัดลอกส่งต่อแล้วเปิดหน้าเดิมได้)
+  useEffect(() => {
+    if (loading) return;
+    try {
+      const noTid = route === 'site' || route === 'tournaments' || route === 'me' || route === 'posters' || route === 'perms' || route === 'models' || route === 'sponsors';
+      const qs = new URLSearchParams();
+      if (tid && !noTid) qs.set('t', tid);
+      if (route !== 'tournaments') qs.set('p', route);
+      const next = window.location.pathname + (qs.toString() ? `?${qs.toString()}` : '');
+      if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next);
+    } catch { /* ignore */ }
+  }, [route, tid, loading]);
 
   // บทบาทของฉันต่อรายการ: admin > ผู้จัด > staff > นักกีฬา/ผู้ชม
   const roleIn = useCallback(
