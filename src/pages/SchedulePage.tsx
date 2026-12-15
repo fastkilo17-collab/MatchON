@@ -301,7 +301,7 @@ export function SchedulePage() {
             const isOpen = (k: string) => (!multi ? true : openDays[k] ?? k === firstOpen.key);
             const side = (r: any, align: 'left' | 'right', lbl?: string | null, res?: 'win' | 'lose' | null) => (
               <div className={`min-w-0 ${align === 'right' ? 'text-right' : 'text-left'}`}>
-                <div className={`text-[13px] leading-tight truncate flex items-center gap-1 ${align === 'right' ? 'justify-end' : ''} ${res === 'win' ? 'font-extrabold text-sky-700' : 'font-medium text-slate-900'}`}>
+                <div className={`text-[13px] leading-tight truncate flex items-center gap-1 ${align === 'right' ? 'justify-end' : ''} ${res === 'win' ? 'font-extrabold text-[#0a66ff]' : 'font-medium text-slate-900'}`}>
                   {res === 'win' && align === 'left' && <Trophy className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-label="ชนะ" />}
                   <span className="truncate">{r ? playersNick(r) : lbl ? koTokenLabel(lbl) : 'รอผลการแข่ง'}</span>
                   {res === 'win' && align === 'right' && <Trophy className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-label="ชนะ" />}
