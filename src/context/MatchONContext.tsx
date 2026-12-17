@@ -434,7 +434,10 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       const qs = new URLSearchParams();
       if (tid && !noTid) qs.set('t', tid);
       if (route !== 'tournaments') qs.set('p', route);
-      const next = window.location.pathname + (qs.toString() ? `?${qs.toString()}` : '');
+      // หน้าโปสเตอร์ใช้ลิงก์ /posters/ (มีหน้าการ์ดตัวอย่างลิงก์สำหรับ LINE/Facebook) แล้วพาเข้าแอป
+      const next = route === 'posters'
+        ? `${import.meta.env.BASE_URL}posters/`
+        : window.location.pathname + (qs.toString() ? `?${qs.toString()}` : '');
       if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next);
     } catch { /* ignore */ }
   }, [route, tid, loading]);
