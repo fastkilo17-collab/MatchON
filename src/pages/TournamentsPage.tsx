@@ -802,7 +802,19 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                     <div className="text-sm font-bold text-slate-900">{c.name} <span className="text-xs font-semibold text-blue-700">· รับ {c.max_teams} ทีม</span></div>
                     <div className="text-xs text-slate-600">{KIND_TH[c.kind]} · {GENDER_TH[c.gender]}</div>
                     <div className="text-xs text-slate-600">ระบบสาย: {FORMAT_TH[c.format]}</div>
-                    <div className="text-xs text-slate-600 tabular-nums">กติกา: {c.best_of === 1 ? '1 เซต' : `${Math.ceil(c.best_of / 2)} ใน ${c.best_of} เซต`} · {c.points} แต้ม{c.deuce ? ` · ดิวซ์ (สูงสุด ${c.cap})` : ' · ไม่มีดิวซ์'}</div>
+                    {(() => {
+                      const describe = (r: { best_of: number; points: number; deuce: boolean; cap: number; play_two?: boolean }) =>
+                        `${r.best_of === 1 ? '1 เซต' : `${Math.ceil(r.best_of / 2)} ใน ${r.best_of} เซต`} · ${r.points} แต้ม${r.deuce ? ` · ดิวซ์ (สูงสุด ${r.cap})` : ' · ไม่มีดิวซ์'}`;
+                      const fmtC = state.brackets.find((b) => b.category_id === c.id)?.format || c.format;
+                      const pick = (id?: string | null) => state.rules.find((r) => r.id === id && r.tournament_id === c.tournament_id) || c;
+                      const hasGroup = fmtC !== 'knockout';
+                      const hasKo = fmtC === 'knockout' || fmtC === 'group_knockout';
+                      const lines: [string, string][] = [];
+                      if (hasGroup && hasKo) { lines.push(['รอบกลุ่ม', describe(pick(c.rule_group))]); lines.push(['น็อคเอาท์', describe(pick(c.rule_ko))]); }
+                      else if (hasKo) lines.push(['กติกา', describe(pick(c.rule_ko))]);
+                      else lines.push(['กติกา', describe(pick(c.rule_group))]);
+                      return lines.map(([k, v]) => <div key={k} className="text-xs text-slate-600 tabular-nums">{k}: {v}</div>);
+                    })()}
                     {can('cat_rules', c.tournament_id) && <button
                       type="button"
                       onClick={() => { setRuleCat(c); setRuleForm({ best_of: c.best_of, points: c.points, cap: c.cap, deuce: c.deuce }); }}
