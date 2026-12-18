@@ -797,10 +797,12 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           {managedCategories.length ? (
             <div className="space-y-2.5">
               {managedCategories.map((c) => (
-                <div key={c.id} className="p-3.5 rounded-2xl border border-slate-200 bg-white flex items-start justify-between gap-2">
+                <div key={c.id} className="relative p-3.5 rounded-2xl border border-slate-200 bg-white">
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-sm font-bold text-slate-900">{c.name} <span className="text-xs font-semibold text-blue-700">· รับ {c.max_teams} ทีม</span></div>
-                    <div className="text-xs text-slate-600">{KIND_TH[c.kind]} · {GENDER_TH[c.gender]}</div>
+                    <div className={`space-y-0.5 ${can('cat_manage', c.tournament_id) ? 'pr-24' : ''}`}>
+                      <div className="text-sm font-bold text-slate-900">{c.name} <span className="text-xs font-semibold text-blue-700">· รับ {c.max_teams} ทีม</span></div>
+                      <div className="text-xs text-slate-600">{KIND_TH[c.kind]} · {GENDER_TH[c.gender]}</div>
+                    </div>
                     <div className="text-xs text-slate-600">ระบบสาย: {FORMAT_TH[c.format]}</div>
                     {(() => {
                       const describe = (r: { best_of: number; points: number; deuce: boolean; cap: number; play_two?: boolean }) =>
@@ -831,7 +833,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                       <div key={ln} className="text-xs font-semibold text-amber-700 tabular-nums">🏆 {ln}</div>
                     ))}
                   </div>
-                  {can('cat_manage', c.tournament_id) && <div className="flex items-center gap-1 shrink-0">
+                  {can('cat_manage', c.tournament_id) && <div className="absolute top-2 right-2 flex items-center gap-1">
                     <button type="button" onClick={() => loadCatForEdit(c)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600">
                       <Edit3 className="w-4 h-4" />
                     </button>
