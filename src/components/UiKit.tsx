@@ -1,7 +1,7 @@
 import { ScrollLock } from '../lib/scrollLock';
 import { createPortal } from 'react-dom';
 import React, { useEffect, useMemo } from 'react';
-import { Share2, X } from 'lucide-react';
+import { ArrowLeft, Share2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import QRCode from 'qrcode';
 import { photoUrl } from '../lib/supabase';
@@ -17,6 +17,7 @@ export function ResponsiveSheet({
   subtitle,
   children,
   footer,
+  inline,
 }: {
   open: boolean;
   onClose: () => void;
@@ -24,15 +25,41 @@ export function ResponsiveSheet({
   subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** แสดงเป็นหน้า (ไม่ใช่ popup) */
+  inline?: boolean;
 }) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, inline]);
+
+  if (inline) {
+    if (!open) return null;
+    return (
+      <div className="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
+        <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-200">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="ย้อนกลับ"
+            className="min-h-[40px] min-w-[40px] -ml-2 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold text-slate-900 truncate">{title}</h3>
+            {subtitle && <p className="text-xs text-slate-500 mt-0.5 truncate">{subtitle}</p>}
+          </div>
+        </div>
+        <div className="min-w-0 px-4 sm:px-5 py-4 space-y-4 break-words">{children}</div>
+        {footer && <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200 bg-slate-50/70">{footer}</div>}
+      </div>
+    );
+  }
 
   const node = (
     <AnimatePresence>

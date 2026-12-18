@@ -66,6 +66,8 @@ interface ToastMessage {
 interface MatchONContextValue {
   state: MatchONState;
   loading: boolean;
+  /** โหลดสิทธิ์/ทีมงานเสร็จแล้ว (ใช้กันการเด้งออกจากหน้าตอนรีเฟรชก่อนรู้สิทธิ์) */
+  permsReady: boolean;
   profile: Profile | null;
   canCreate: boolean;
   isAdmin: boolean;
@@ -213,6 +215,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const manageable = useRef<Set<string>>(new Set());
   const [perms, setPerms] = useState<Record<string, boolean>>({});
   const [staffOf, setStaffOf] = useState<Set<string>>(new Set());
+  const [permsReady, setPermsReady] = useState(false);
   const reloadPerms = useCallback(async () => {
     const [pr, sr] = await Promise.all([
       sb.from('role_permissions').select('perm,role,allowed'),
@@ -222,6 +225,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     (pr.data || []).forEach((x: any) => { m[`${x.perm}|${x.role}`] = !!x.allowed; });
     setPerms(m);
     setStaffOf(new Set((sr.data || []).map((x: any) => x.tournament_id)));
+    setPermsReady(true);
   }, []);
   const synced = useRef<Data>(EMPTY_DATA);
   const latest = useRef<Data>(EMPTY_DATA);
@@ -1661,6 +1665,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const value: MatchONContextValue = {
     state: { ...state, role: (permRole === 'player' ? 'player' : 'organizer') as MatchONState['role'] },
     loading,
+    permsReady,
     profile,
     canCreate,
     isAdmin,

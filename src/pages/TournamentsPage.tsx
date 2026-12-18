@@ -239,6 +239,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       notice: tForm.notice.trim(),
     } as any);
     setTSheetOpen(false);
+    if (mode === 'info' && editingT) setInfoTid(editingT.id);
   };
 
   const openCategoryManager = (tid: string) => {
@@ -338,13 +339,18 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     setCatFormOpen(false);
   };
 
+  // เมนู "จัดการรุ่น" และ "ข้อมูลรายการ" แสดงเป็นหน้า (ไม่ใช่ popup)
+  const pageMode = mode === 'cats' || mode === 'info';
+  const inlineSub = pageMode && (catFormOpen || (mode === 'info' && tSheetOpen));
+  const inlineOpen = pageMode && (Boolean(infoTid) || Boolean(catManagerTid) || inlineSub);
+
   const managedCategories = catManagerTid
     ? state.categories.filter((c) => c.tournament_id === catManagerTid)
     : [];
 
   return (
     <div className="space-y-6">
-      {mode !== 'list' && (
+      {!inlineOpen && mode !== 'list' && (
         <div>
           <h2 className="font-display text-xl font-bold text-slate-900">
             {mode === 'mine' ? 'รายการของฉัน' : mode === 'cats' ? 'จัดการรุ่นการแข่งขัน' : 'ข้อมูลรายการ'}
@@ -358,7 +364,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
 
       {/* Tournaments Grid */}
-      <section className="space-y-4">
+      {!inlineOpen && <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-lg font-bold text-slate-900">
             {mode === 'list' ? 'รายการแข่งขัน' : 'รายการของฉัน'} ({shownTournaments.length})
@@ -480,7 +486,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             );
           })}
         </div>
-      </section>
+      </section>}
 
       {/* ดูข้อมูลรายการ (อ่านอย่างเดียว) มีปุ่มแก้ไข */}
       {(() => {
@@ -490,7 +496,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         ));
         return (
           <ResponsiveSheet
-            open={Boolean(it)}
+            inline={pageMode}
+            open={Boolean(it) && !(pageMode && tSheetOpen)}
             onClose={closeSheets}
             title="ข้อมูลรายการ"
             subtitle={it?.name}
@@ -529,8 +536,9 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
       {/* Create / Edit Tournament Sheet */}
       <ResponsiveSheet
+        inline={mode === 'info'}
         open={tSheetOpen}
-        onClose={closeSheets}
+        onClose={mode === 'info' && editingT ? () => { setTSheetOpen(false); setInfoTid(editingT.id); } : closeSheets}
         title={editingT ? 'แก้ไขรายการแข่งขัน' : 'สร้างรายการแข่งขันใหม่'}
         subtitle="กำหนดชื่อรายการ สถานที่ จำนวนสนาม และเวลาแข่ง"
         footer={
@@ -550,7 +558,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             )}
             <button
               type="button"
-              onClick={() => setTSheetOpen(false)}
+              onClick={() => { setTSheetOpen(false); if (mode === 'info' && editingT) setInfoTid(editingT.id); }}
               className="flex-1 min-h-[46px] px-4 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold"
             >
               ยกเลิก
@@ -767,7 +775,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
       {/* Category Manager Sheet */}
       <ResponsiveSheet
-        open={Boolean(catManagerTid)}
+        inline={pageMode}
+        open={Boolean(catManagerTid) && !(pageMode && catFormOpen)}
         onClose={closeSheets}
         title="จัดการรุ่นการแข่งขัน"
         subtitle={state.tournaments.find((t) => t.id === catManagerTid)?.name}
@@ -830,6 +839,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
       {/* Add / Edit category popup */}
       <ResponsiveSheet
+        inline={pageMode}
         open={catFormOpen}
         onClose={() => { setCatFormOpen(false); setEditingCatId(null); }}
         title={editingCatId ? 'แก้ไขรุ่น' : 'เพิ่มรุ่น'}

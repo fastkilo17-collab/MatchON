@@ -150,7 +150,7 @@ function NotificationBell() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { state, route, navigate, activeTournament, toasts, profile, isAdmin, menuAllowed } = useMatchON();
+  const { state, route, navigate, activeTournament, toasts, profile, isAdmin, menuAllowed, loading, permsReady } = useMatchON();
   const [menuOpen, setMenuOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('matchon.side') === '1'; } catch { return false; } });
@@ -161,8 +161,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const currentMeta = NAV_ITEMS.find((item) => item.id === route);
   // หน้าที่สิทธิ์ปัจจุบันไม่เห็น (เช่น สลับไปรายการที่ไม่มีชื่อเป็นทีมงาน) -> กลับหน้าหลักรายการ
   useEffect(() => {
+    if (loading || !permsReady) return; // ยังไม่รู้สิทธิ์ (เพิ่งรีเฟรช) อย่าเด้งออกจากหน้า
     if (route !== 'home' && NAV_ITEMS.some((n) => n.id === route) && !visibleItems.some((n) => n.id === route)) navigate('home');
-  }, [route, visibleItems.map((n) => n.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route, loading, permsReady, visibleItems.map((n) => n.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const primaryBottomIds: NavRoute[] =
     role === 'organizer'
