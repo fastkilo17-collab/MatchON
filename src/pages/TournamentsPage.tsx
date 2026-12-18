@@ -49,6 +49,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     toggleTournamentStatus,
     deleteTournament,
     saveCategory,
+    assignCategoryRule,
     deleteCategory,
     toast,
   } = useMatchON();
@@ -984,61 +985,65 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         </form>
       </ResponsiveSheet>
 
-      {/* Per-category rules */}
-      <ResponsiveSheet
-        open={!!ruleCat}
-        onClose={() => setRuleCat(null)}
-        title={`กติกา ${ruleCat?.name || ''}`}
-        subtitle="ใช้กับทุกแมตช์ของรุ่นนี้"
-        footer={
-          <button
-            type="button"
-            onClick={() => {
-              if (!ruleCat) return;
-              saveCategory({ ...ruleCat, best_of: ruleForm.best_of, points: Number(ruleForm.points) || 21, cap: Number(ruleForm.cap) || 30, deuce: ruleForm.deuce, rule_group: null, rule_ko: null, play_two: false });
-              setRuleCat(null);
-            }}
-            className="w-full min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+      {/* กติกาประจำรุ่น: เลือกชุดกติกาของรอบกลุ่ม / น็อคเอาท์ (เหมือนหน้ากติกา & กรรมการ) */}
+      {(() => {
+        const rc = ruleCat ? state.categories.find((x) => x.id === ruleCat.id) || ruleCat : null;
+        const tRules = state.rules.filter((r) => r.tournament_id === catManagerTid);
+        const fmt = rc ? (state.brackets.find((b) => b.category_id === rc.id)?.format || rc.format) : 'group_stage';
+        const canAssign = can('cat_manage', catManagerTid || undefined);
+        const selCls = 'min-h-[44px] w-full px-3 rounded-xl border border-slate-300 bg-white disabled:bg-slate-100 disabled:text-slate-400 text-sm';
+        return (
+          <ResponsiveSheet
+            open={!!ruleCat}
+            onClose={() => setRuleCat(null)}
+            title="กำหนดกติกาประจำรุ่น"
+            subtitle="ใช้กับทุกแมตช์ของรุ่นนี้ · เปลี่ยนแล้วบันทึกทันที"
+            footer={<button type="button" onClick={() => setRuleCat(null)} className="w-full min-h-[46px] rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-800">เสร็จสิ้น</button>}
           >
-            บันทึกกติกา
-          </button>
-        }
-      >
-        <div className="space-y-4">
-          {state.rules.filter((r) => r.tournament_id === catManagerTid).length > 0 && (
-            <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-slate-500">เลือกจากชุดกติกาที่มี</div>
-              <div className="flex flex-wrap gap-1.5">
-                {state.rules.filter((r) => r.tournament_id === catManagerTid).map((r) => (
-                  <button key={r.id} type="button" onClick={() => setRuleForm({ best_of: r.best_of, points: r.points, cap: r.cap, deuce: r.deuce })} className="min-h-[36px] px-3 rounded-xl border border-slate-200 bg-white hover:border-blue-300 text-xs font-semibold text-slate-700">{r.name}</button>
-                ))}
+            {rc && (
+              <div className="space-y-3">
+                <div>
+                  <div className="text-base font-bold text-slate-900">{rc.name}</div>
+                  <div className="text-xs text-slate-500">{FORMAT_TH[fmt]}</div>
+                </div>
+                {tRules.length === 0 ? (
+                  <div className="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 leading-relaxed">
+                    รายการนี้ยังไม่มีชุดกติกา สร้างชุดกติกา (เช่น 1 เซต 30 แต้ม, 2 ใน 3 เซต 21 แต้ม) ได้ที่เมนู "กติกา &amp; กรรมการ" ก่อน แล้วกลับมาเลือกที่นี่
+                    <button type="button" onClick={() => { setRuleCat(null); navigate('rules'); }} className="mt-2 block min-h-[40px] px-3 rounded-xl bg-white border border-amber-300 font-semibold">ไปสร้างชุดกติกา</button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label className="space-y-1 block">
+                      <span className="text-xs font-semibold text-slate-500">รอบกลุ่ม</span>
+                      <select
+                        disabled={!canAssign || fmt === 'knockout'}
+                        value={rc.rule_group || ''}
+                        onChange={(e) => assignCategoryRule(rc.id, 'group', e.target.value || null)}
+                        className={selCls}
+                      >
+                        <option value="">รอบกลุ่ม: ค่าเริ่มต้น</option>
+                        {tRules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="text-xs font-semibold text-slate-500">น็อคเอาท์</span>
+                      <select
+                        disabled={!canAssign || fmt === 'group_stage' || fmt === 'round_robin' || fmt === 'league' || fmt === 'swiss'}
+                        value={rc.rule_ko || ''}
+                        onChange={(e) => assignCategoryRule(rc.id, 'ko', e.target.value || null)}
+                        className={selCls}
+                      >
+                        <option value="">น็อคเอาท์: ค่าเริ่มต้น</option>
+                        {tRules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-slate-500">จำนวนเซต</div>
-            <div className="flex gap-1.5">
-              {[1, 3, 5].map((n) => (
-                <button key={n} type="button" onClick={() => setRuleForm({ ...ruleForm, best_of: n })} className={`flex-1 min-h-[42px] rounded-xl text-xs font-semibold border ${ruleForm.best_of === n ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-700'}`}>{n === 1 ? '1 เซต' : `${Math.ceil(n / 2)} ใน ${n} เซต`}</button>
-              ))}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-slate-500">แต้มต่อเซต</span>
-              <input type="number" inputMode="numeric" value={ruleForm.points} onChange={(e) => setRuleForm({ ...ruleForm, points: Number(e.target.value) })} className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm bg-white" />
-            </label>
-            <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-slate-500">แต้มสูงสุด (Cap)</span>
-              <input type="number" inputMode="numeric" value={ruleForm.cap} onChange={(e) => setRuleForm({ ...ruleForm, cap: Number(e.target.value) })} className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm bg-white" />
-            </label>
-          </div>
-          <label className="flex items-center gap-2.5 min-h-[44px] text-sm font-semibold text-slate-800">
-            <input type="checkbox" checked={ruleForm.deuce} onChange={(e) => setRuleForm({ ...ruleForm, deuce: e.target.checked })} className="w-5 h-5" />
-            มีดิวซ์ (ต้องนำ 2 แต้ม)
-          </label>
-        </div>
-      </ResponsiveSheet>
+            )}
+          </ResponsiveSheet>
+        );
+      })()}
     </div>
   );
 }

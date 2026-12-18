@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Share2, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { PhotoLightbox, PosterSlider } from '../components/UiKit';
 import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, venueLine, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
@@ -121,7 +121,19 @@ export function PostersPage() {
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-800 to-slate-900 text-white px-5 py-6 sm:px-8 sm:py-8 space-y-2">
+      <div className="relative rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-800 to-slate-900 text-white px-5 py-6 sm:px-8 sm:py-8 space-y-2">
+        <button
+          type="button"
+          aria-label="แชร์หน้านี้"
+          onClick={async () => {
+            const url = `${window.location.origin}${import.meta.env.BASE_URL}posters/`;
+            try {
+              if (navigator.share) { await navigator.share({ title: 'โปสเตอร์รายการแข่งแบดทั่วประเทศ — MatchON', text: 'รวมโปสเตอร์รายการแข่งแบดมินตันทั่วประเทศ ดูวันที่ สนาม และลิงก์สมัคร', url }); return; }
+            } catch (err: any) { if (err?.name === 'AbortError') return; }
+            try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); } catch { window.prompt('คัดลอกลิงก์นี้', url); }
+          }}
+          className="absolute top-4 right-4 sm:top-5 sm:right-5 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 flex items-center justify-center"
+        ><Share2 className="w-5 h-5" /></button>
         <button type="button" onClick={() => navigate('site')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/80 min-h-[36px]"><ArrowLeft className="w-4 h-4" /> หน้าหลัก</button>
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์รายการทั่วประเทศ</h2>
         <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง · ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
