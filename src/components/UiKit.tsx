@@ -318,3 +318,28 @@ export function ShareButton({ tid, name, page, label = 'แชร์', compact =
     </button>
   );
 }
+
+/** แปลงลิงก์เว็บและเบอร์โทรในข้อความให้กดได้ (เว็บเปิดแท็บใหม่ เบอร์โทรกดโทรออก) */
+const LINK_RE = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?<![\d])(?:\+66|0)\d{1,2}[- ]?\d{3}[- ]?\d{3,4}(?![\d]))/g;
+export function Linkify({ text }: { text: string }) {
+  const parts = String(text).split(LINK_RE);
+  return (
+    <>
+      {parts.map((p, i) => {
+        if (i % 2 === 0) return <React.Fragment key={i}>{p}</React.Fragment>;
+        if (/^(https?:\/\/|www\.)/i.test(p)) {
+          const m = p.match(/^(.*?)([).,;:!?]*)$/)!;
+          const url = m[1];
+          return (
+            <React.Fragment key={i}>
+              <a href={/^www\./i.test(url) ? `https://${url}` : url} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline underline-offset-2 break-all" onClick={(e) => e.stopPropagation()}>{url}</a>
+              {m[2]}
+            </React.Fragment>
+          );
+        }
+        const tel = p.replace(/[^\d+]/g, '');
+        return <a key={i} href={`tel:${tel}`} className="text-blue-700 underline underline-offset-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>{p}</a>;
+      })}
+    </>
+  );
+}

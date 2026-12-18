@@ -3,7 +3,7 @@ import {
   Activity, CalendarDays, ClipboardCheck, Edit3, GitBranch, ListChecks, MapPin, Trophy, Users,
 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { PosterSlider, PhotoLightbox, ShareButton } from '../components/UiKit';
+import { PosterSlider, PhotoLightbox, ShareButton, Linkify } from '../components/UiKit';
 import type { NavRoute } from '../types/matchon';
 import { isByeMatch, fmtRange } from '../utils/bracket';
 import { DateChip, StageBadge, ModelButton } from '../components/TourCard';
@@ -61,10 +61,10 @@ export function TournamentHomePage() {
           <div className="space-y-1.5 text-sm text-slate-600">
             <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /><span>{t.venue || 'ไม่ระบุสนาม'} · {t.courts} สนาม</span></div>
             {t.shuttle && <div className="flex items-center gap-2"><Trophy className="w-4 h-4 text-slate-400" />ลูกที่ใช้แข่ง: {t.shuttle}</div>}
-            {t.contact && <div className="flex items-start gap-2"><Users className="w-4 h-4 text-slate-400 mt-0.5" /><span>ติดต่อสอบถาม: {t.contact}</span></div>}
+            {t.contact && <div className="flex items-start gap-2"><Users className="w-4 h-4 text-slate-400 mt-0.5" /><span className="min-w-0 break-words whitespace-pre-line">ติดต่อสอบถาม: <Linkify text={t.contact} /></span></div>}
             {t.reg_deadline && <div className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-slate-400" />ปิดรับสมัคร {fmtRange(t.reg_deadline.slice(0, 10), t.reg_deadline.slice(0, 10))}{t.reg_deadline.length > 10 ? ` ${t.reg_deadline.slice(11, 16)} น.` : ''}</div>}
           </div>
-          {t.description && <p className="text-sm text-slate-600 whitespace-pre-line">{t.description}</p>}
+          {t.description && <p className="text-sm text-slate-600 whitespace-pre-line"><Linkify text={t.description} /></p>}
         </div>
       </section>
 
@@ -125,7 +125,7 @@ export function TournamentHomePage() {
         v ? (
           <section key={h} className="bg-white border border-slate-200/80 rounded-2xl p-5">
             <h3 className="font-display text-base font-bold text-slate-900">{h}</h3>
-            <p className="text-sm text-slate-600 whitespace-pre-line mt-1.5">{v}</p>
+            <p className="text-sm text-slate-600 whitespace-pre-line mt-1.5"><Linkify text={String(v)} /></p>
           </section>
         ) : null,
       )}

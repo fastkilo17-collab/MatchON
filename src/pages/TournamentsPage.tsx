@@ -27,7 +27,7 @@ import {
 } from '../utils/bracket';
 import { tourStage, byNearestDate, fmtDate } from '../utils/bracket';
 import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from '../components/TourCard';
-import { ResponsiveSheet, ShareButton } from '../components/UiKit';
+import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
 import { UserPicker } from '../components/UserPicker';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 
@@ -523,12 +523,12 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                 {row('รันแมตช์', it.match_minutes ? `ทุก ${it.match_minutes} นาที` : '')}
                 {row('เวลาพักเหนื่อย', it.rest_minutes ? `${it.rest_minutes} นาที` : '')}
                 {row('ลูกที่ใช้แข่ง', it.shuttle)}
-                {row('ช่องทางติดต่อ', it.contact)}
+                {row('ช่องทางติดต่อ', it.contact ? <Linkify text={it.contact} /> : '')}
                 {row('PromptPay', it.promptpay_id)}
-                {row('รายละเอียด', it.description)}
-                {row('รูปแบบการแข่ง', it.format_text)}
-                {row('กติกา', it.rules_text)}
-                {row('ประกาศ', it.notice)}
+                {row('รายละเอียด', it.description ? <Linkify text={it.description} /> : '')}
+                {row('รูปแบบการแข่ง', it.format_text ? <Linkify text={it.format_text} /> : '')}
+                {row('กติกา', it.rules_text ? <Linkify text={it.rules_text} /> : '')}
+                {row('ประกาศ', it.notice ? <Linkify text={it.notice} /> : '')}
               </div>
             )}
           </ResponsiveSheet>
