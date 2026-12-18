@@ -162,7 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // หน้าที่สิทธิ์ปัจจุบันไม่เห็น (เช่น สลับไปรายการที่ไม่มีชื่อเป็นทีมงาน) -> กลับหน้าหลักรายการ
   useEffect(() => {
     if (loading || !permsReady) return; // ยังไม่รู้สิทธิ์ (เพิ่งรีเฟรช) อย่าเด้งออกจากหน้า
-    if (route !== 'home' && NAV_ITEMS.some((n) => n.id === route) && !visibleItems.some((n) => n.id === route)) navigate('home');
+    if (route !== 'home' && NAV_ITEMS.some((n) => n.id === route) && !visibleItems.some((n) => n.id === route)) navigate('home', { replace: true });
   }, [route, loading, permsReady, visibleItems.map((n) => n.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const primaryBottomIds: NavRoute[] =

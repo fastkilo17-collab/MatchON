@@ -81,7 +81,7 @@ interface MatchONContextValue {
   reload: () => Promise<void>;
   signOut: () => Promise<void>;
   route: NavRoute;
-  navigate: (next: NavRoute, opts?: { regTid?: string; filter?: string }) => void;
+  navigate: (next: NavRoute, opts?: { regTid?: string; filter?: string; replace?: boolean }) => void;
   routeParam: string | null;
   activeTournament: Tournament | null;
   setActiveTid: (id: string) => void;
@@ -391,8 +391,11 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
 
   const isManagerOf = useCallback((id: string) => manageable.current.has(id), [state.tournaments]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const replaceNext = useRef(false);
+  const histSynced = useRef(false);
   const navigate = useCallback(
-    (next: NavRoute, opts?: { regTid?: string; filter?: string }) => {
+    (next: NavRoute, opts?: { regTid?: string; filter?: string; replace?: boolean }) => {
+      if (opts?.replace) replaceNext.current = true;
       if (opts?.regTid) {
         setState((prev) => ({ ...prev, activeTid: opts.regTid! }));
       }
@@ -442,9 +445,39 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       const next = route === 'posters'
         ? `${import.meta.env.BASE_URL}posters/`
         : import.meta.env.BASE_URL + (qs.toString() ? `?${qs.toString()}` : '');
-      if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next);
+      if (next !== window.location.pathname + window.location.search) {
+        // เปลี่ยนหน้า -> เพิ่มประวัติ (ปุ่มย้อนกลับของเบราว์เซอร์/มือถือกลับหน้าที่ผ่านมา) ครั้งแรกและการพาไปหน้าอื่นอัตโนมัติ -> แทนที่ของเดิม
+        if (!histSynced.current || replaceNext.current) window.history.replaceState(null, '', next);
+        else window.history.pushState(null, '', next);
+      }
+      histSynced.current = true;
+      replaceNext.current = false;
     } catch { /* ignore */ }
   }, [route, tid, loading]);
+
+  // ปุ่มย้อนกลับ/เดินหน้าของเบราว์เซอร์ -> กลับไปหน้า/รายการตามลิงก์ในประวัติ
+  useEffect(() => {
+    const onPop = () => {
+      try {
+        const base = import.meta.env.BASE_URL;
+        const path = window.location.pathname;
+        const qs = new URLSearchParams(window.location.search);
+        let r: NavRoute = 'tournaments';
+        if (path.startsWith(`${base}posters`)) r = 'posters';
+        else {
+          const p = qs.get('p') as NavRoute | null;
+          if (p && ROUTES_OK.includes(p)) r = p;
+        }
+        const t = qs.get('t');
+        if (t && stateRef.current.tournaments.some((x) => x.id === t)) setState((prev) => ({ ...prev, activeTid: t }));
+        setRouteParam(null);
+        setRoute(r);
+        try { localStorage.setItem(ROUTE_KEY, r); } catch { /* ignore */ }
+      } catch { /* ignore */ }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // บทบาทของฉันต่อรายการ: admin > ผู้จัด > staff > นักกีฬา/ผู้ชม
   const roleIn = useCallback(
