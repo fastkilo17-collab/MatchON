@@ -531,10 +531,13 @@ export async function pushDiff(prev: Data, next: Data, uid: string, manageable: 
 
   // tournaments first (everything else references them)
   const td = diff(prev.tournaments, next.tournaments);
-  const tRows = [...td.added, ...td.changed]
-    .filter((t) => td.added.includes(t) || ok(t.id))
-    .map((t) => tournamentToDb(t as any, uid));
-  if (tRows.length) await must(sb.from('tournaments').upsert(tRows, { onConflict: 'id' }));
+  const tAdd = td.added.map((t) => tournamentToDb(t as any, uid));
+  if (tAdd.length) await must(sb.from('tournaments').upsert(tAdd, { onConflict: 'id' }));
+  // รายการเดิมที่แก้: ใช้ UPDATE (ไม่ใช่ upsert) เพราะ upsert ต้องผ่านสิทธิ์ INSERT ซึ่งมีเฉพาะผู้ดูแลระบบ -> ผู้จัด/staff บันทึกไม่ได้
+  for (const t of td.changed.filter((x) => ok(x.id))) {
+    const { id: tid, organizer_id: _o, ...patch } = tournamentToDb(t as any, uid);
+    await must(sb.from('tournaments').update(patch).eq('id', tid));
+  }
   td.added.forEach((t) => manageable.add(t.id));
 
   // rules before categories (categories reference them)
