@@ -85,9 +85,9 @@ export function TournamentHomePage() {
           {menu.filter((m) => m.show !== false).map((m) => {
             const Icon = m.icon;
             return (
-              <button key={m.id} type="button" onClick={() => navigate(m.id)} className="min-h-[64px] flex items-center gap-3 px-4 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40 text-left transition-colors">
-                <Icon className="w-5 h-5 text-blue-600 shrink-0" />
-                <span className="text-sm font-semibold text-slate-800">{m.label}</span>
+              <button key={m.id} type="button" onClick={() => navigate(m.id)} className={`min-h-[64px] flex items-center gap-3 px-4 rounded-2xl text-left transition-colors ${m.id === 'register' ? 'bg-[#0a66ff] hover:bg-[#0852cc] border border-[#0a66ff] shadow-md shadow-blue-500/30' : 'bg-white border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40'}`}>
+                <Icon className={`w-5 h-5 shrink-0 ${m.id === 'register' ? 'text-white' : 'text-blue-600'}`} />
+                <span className={`text-sm font-semibold ${m.id === 'register' ? 'text-white' : 'text-slate-800'}`}>{m.label}</span>
               </button>
             );
           })}
