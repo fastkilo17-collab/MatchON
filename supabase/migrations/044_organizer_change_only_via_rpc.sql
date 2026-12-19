@@ -1,0 +1,1 @@
+-- 044: เปลี่ยน organizer_id ได้เฉพาะผ่าน set_organizer (ตั้ง app.set_organizer) ; UPDATE ตรงๆ ถูกคืนค่าเดิม (apply ผ่าน Supabase MCP)

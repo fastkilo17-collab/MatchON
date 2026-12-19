@@ -920,7 +920,7 @@ export function SettingsPage() {
 }
 
 export function StaffPage() {
-  const { activeTournament, isManagerOf, state, toast, can, isAdmin } = useMatchON();
+  const { activeTournament, isManagerOf, state, toast, can, isAdmin, reload } = useMatchON();
   const [rows, setRows] = useState<StaffRow[]>([]);
   const [newOrg, setNewOrg] = useState('');
   const [q, setQ] = useState('');
@@ -947,6 +947,7 @@ export function StaffPage() {
     toast('เปลี่ยนผู้จัดแล้ว');
     setNewOrg('');
     await load();
+    await reload(); // ให้ข้อมูลรายการในเว็บเป็นผู้จัดใหม่ทันที (ไม่ค้างผู้จัดเดิม)
   };
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
