@@ -210,8 +210,8 @@ function ManageAthletes() {
 
       {/* Search & Segmented Filter Bar */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="relative sm:col-span-2">
+        <div className="grid grid-cols-1 gap-3">
+          <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               value={query}
@@ -220,19 +220,22 @@ function ManageAthletes() {
               className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm"
             />
           </div>
-          <select
-            aria-label="กรองตามรุ่น"
-            value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-            className="min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white text-sm"
-          >
-            <option value="">ทุกรุ่น ({tCategories.length})</option>
-            {tCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+        </div>
+
+        {/* เลือกรุ่น: แถบเลื่อนแนวนอน */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-200/70 rounded-2xl" aria-label="กรองตามรุ่น">
+          {[{ id: '', name: `ทุกรุ่น (${tCategories.length})` }, ...tCategories].map((c) => (
+            <button
+              key={c.id || 'all'}
+              type="button"
+              onClick={() => setCatFilter(c.id)}
+              className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                catFilter === c.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {c.name}
+            </button>
+          ))}
         </div>
 
         {/* Horizontal Filter Tabs */}
