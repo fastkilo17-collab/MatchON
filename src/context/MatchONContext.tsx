@@ -201,10 +201,10 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         const sp = qs.get('p') as NavRoute | null;
         return sp && ROUTES_OK.includes(sp) ? sp : 'home';
       }
-      const saved = localStorage.getItem(ROUTE_KEY) as NavRoute | null;
-      return saved && ROUTES_OK.includes(saved) ? saved : 'tournaments';
+      // ลิงก์เปล่า (ไม่มี ?t / ?p) = หน้าเว็บหลักเสมอ ไม่เด้งไปหน้าที่เคยเปิดค้างไว้
+      return 'site';
     } catch {
-      return 'tournaments';
+      return 'site';
     }
   });
   const [routeParam, setRouteParam] = useState<string | null>(null);
@@ -440,7 +440,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       const noTid = route === 'site' || route === 'tournaments' || route === 'me' || route === 'posters' || route === 'perms' || route === 'models' || route === 'sponsors';
       const qs = new URLSearchParams();
       if (tid && !noTid) qs.set('t', tid);
-      if (route !== 'tournaments') qs.set('p', route);
+      if (route !== 'site') qs.set('p', route);
       // หน้าโปสเตอร์ใช้ลิงก์ /posters/ (มีหน้าการ์ดตัวอย่างลิงก์สำหรับ LINE/Facebook) แล้วพาเข้าแอป
       const next = route === 'posters'
         ? `${import.meta.env.BASE_URL}posters/`
@@ -462,7 +462,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         const base = import.meta.env.BASE_URL;
         const path = window.location.pathname;
         const qs = new URLSearchParams(window.location.search);
-        let r: NavRoute = 'tournaments';
+        let r: NavRoute = 'site';
         if (path.startsWith(`${base}posters`)) r = 'posters';
         else {
           const p = qs.get('p') as NavRoute | null;
