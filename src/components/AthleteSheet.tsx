@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Camera, ExternalLink, Film, Lock, MessageSquare, Pencil, Phone, ReceiptText, Trash2, Trophy, Users } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { ResponsiveSheet, PhotoThumb, PhotoLightbox, TeamAvatars } from './UiKit';
+import { ResponsiveSheet, PhotoThumb, PhotoLightbox, TeamAvatars, ClipModal } from './UiKit';
 import { rpcSubmitSlip, rpcUpdateRegistration, slipSignedUrl } from '../lib/db';
 import { uploadPhoto } from '../lib/supabase';
 import { PAY_TH, REG_STATUS_TH, baht, catTotal, fmtDate, shuttleText, teamName } from '../utils/bracket';
@@ -101,6 +101,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   const [d, setD] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [slipSrc, setSlipSrc] = useState<string | null>(null);
+  const [clip, setClip] = useState<{ url: string; title: string } | null>(null);
   const [noteEdit, setNoteEdit] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
 
@@ -252,10 +253,10 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
           </div>
         )}
         {!edit && vidHref && (
-          <a href={vidHref} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 min-h-[40px] px-3 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold">
-            <span className="inline-flex items-center gap-1.5 min-w-0"><Film className="w-3.5 h-3.5 shrink-0" /><span className="truncate">คลิปการแข่ง</span></span>
-            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-          </a>
+          <button type="button" onClick={() => setClip({ url: vidHref, title: nm || 'คลิปการแข่ง' })} className="w-full flex items-center justify-between gap-2 min-h-[40px] px-3 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 min-w-0"><Film className="w-3.5 h-3.5 shrink-0" /><span className="truncate">ดูคลิปการแข่ง</span></span>
+            <Film className="w-3.5 h-3.5 shrink-0" />
+          </button>
         )}
       </Section>
     );
@@ -388,10 +389,10 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
 
             {!edit && videoHref && videoHref !== live.p1_video && videoHref !== live.p2_video && (
               <Section icon={Film} title="คลิปการแข่ง">
-                <a href={videoHref} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl bg-blue-50 text-blue-700 text-sm font-semibold">
+                <button type="button" onClick={() => setClip({ url: videoHref, title: 'คลิปการแข่ง' })} className="w-full flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl bg-blue-50 text-blue-700 text-sm font-semibold">
                   <span className="truncate">{live.video_url}</span>
-                  <ExternalLink className="w-4 h-4 shrink-0" />
-                </a>
+                  <Film className="w-4 h-4 shrink-0" />
+                </button>
               </Section>
             )}
 
@@ -421,6 +422,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
         )}
       </ResponsiveSheet>
       <PhotoLightbox src={slipSrc} caption="สลิปโอนเงิน" onClose={() => setSlipSrc(null)} />
+      <ClipModal url={clip?.url || null} title={clip?.title} onClose={() => setClip(null)} />
     </>
   );
 }
@@ -431,6 +433,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
 export function AthleteCard({ r, cat, seq, onOpen, extra }: { r: Registration; cat?: Category | null; seq?: number; onOpen: () => void; extra?: React.ReactNode }) {
   const pay = payInfo(r, cat);
   const clip = r.video_url && /^https?:\/\//i.test(r.video_url) ? r.video_url : '';
+  const [clipOpen, setClipOpen] = useState(false);
   const one = (n?: string, k?: string) => (n ? (k && k !== n ? `${n} (${k})` : n) : '');
   const names = r.p2_name ? [one(r.p1_name, r.p1_nick), one(r.p2_name, r.p2_nick)] : [r.p1_name, r.p1_nick && r.p1_nick !== r.p1_name ? r.p1_nick : ''];
   return (
@@ -455,9 +458,9 @@ export function AthleteCard({ r, cat, seq, onOpen, extra }: { r: Registration; c
         <div className="shrink-0 flex flex-col items-center gap-1">
           <TeamAvatars reg={r} size={30} flat />
           {clip && (
-            <a href={clip} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-0.5 text-[10px] leading-tight font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600">
+            <button type="button" onClick={(e) => { e.stopPropagation(); setClipOpen(true); }} className="inline-flex items-center gap-0.5 text-[10px] leading-tight font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600">
               <Film className="w-2.5 h-2.5" /> คลิป
-            </a>
+            </button>
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-0 pt-0">
@@ -467,6 +470,7 @@ export function AthleteCard({ r, cat, seq, onOpen, extra }: { r: Registration; c
           {r.note && <div className="text-[10px] leading-snug text-slate-600 bg-amber-50/70 rounded px-1.5 py-0.5 mt-0.5 break-words">📝 {r.note}</div>}
         </div>
       </div>
+      <ClipModal url={clipOpen ? clip : null} title={r.club || r.p1_name} onClose={() => setClipOpen(false)} />
     </div>
   );
 }

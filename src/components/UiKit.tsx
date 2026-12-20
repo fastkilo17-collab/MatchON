@@ -206,6 +206,53 @@ export function PhotoLightbox({ src, caption, onClose }: { src: string | null; c
   );
 }
 
+/** แปลงลิงก์คลิปเป็น URL ที่ฝังได้ (YouTube / Facebook / TikTok / ไฟล์วิดีโอตรง) */
+export function clipEmbed(url: string): { kind: 'iframe' | 'video' | 'none'; src: string; ratio: string } {
+  const u = (url || '').trim();
+  let m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{6,})/i);
+  if (m) {
+    const vertical = /\/shorts\//i.test(u);
+    return { kind: 'iframe', src: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0`, ratio: vertical ? '9/16' : '16/9' };
+  }
+  if (/(?:facebook\.com|fb\.watch|fb\.com)/i.test(u)) {
+    const vertical = /\/reel\//i.test(u);
+    return { kind: 'iframe', src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false&autoplay=true`, ratio: vertical ? '9/16' : '16/9' };
+  }
+  m = u.match(/tiktok\.com\/.*\/video\/(\d+)/i);
+  if (m) return { kind: 'iframe', src: `https://www.tiktok.com/embed/v2/${m[1]}`, ratio: '9/16' };
+  if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)) return { kind: 'video', src: u, ratio: '16/9' };
+  return { kind: 'none', src: u, ratio: '16/9' };
+}
+
+/** Popup เล่นคลิปในหน้าเว็บ */
+export function ClipModal({ url, title, onClose }: { url: string | null; title?: string; onClose: () => void }) {
+  if (!url) return null;
+  const e = clipEmbed(url);
+  const vertical = e.ratio === '9/16';
+  return createPortal(
+    <div role="dialog" aria-label="ดูคลิป" onClick={(ev) => { ev.stopPropagation(); onClose(); }} className="fixed inset-0 z-[210] bg-black/85 flex items-center justify-center p-3">
+      <ScrollLock />
+      <div onClick={(ev) => ev.stopPropagation()} className="w-full max-w-[560px] max-h-[94vh] flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2 text-white">
+          <div className="text-sm font-bold truncate">{title || 'คลิปการแข่ง'}</div>
+          <button type="button" aria-label="ปิด" onClick={onClose} className="w-10 h-10 shrink-0 rounded-full bg-white/15 text-lg">✕</button>
+        </div>
+        {e.kind === 'iframe' && (
+          <div className="mx-auto bg-black rounded-xl overflow-hidden w-full" style={vertical ? { maxWidth: 'min(100%, 56vh)', aspectRatio: '9/16' } : { aspectRatio: '16/9' }}>
+            <iframe src={e.src} title="คลิป" className="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+          </div>
+        )}
+        {e.kind === 'video' && <video src={e.src} controls autoPlay playsInline className="w-full max-h-[70vh] rounded-xl bg-black" />}
+        {e.kind === 'none' && <div className="rounded-xl bg-white/10 text-white text-sm p-4 text-center">ลิงก์นี้เล่นในหน้าเว็บไม่ได้ กดปุ่มด้านล่างเพื่อเปิดดู</div>}
+        <a href={url} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-xl bg-white text-slate-800 text-sm font-semibold grid place-items-center">
+          เปิดในแท็บใหม่ (ถ้าคลิปไม่ขึ้น)
+        </a>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /** Round avatar that opens the lightbox when tapped */
 export function PhotoThumb({ photo, name, size = 44, className = '' }: { photo?: string | null; name?: string; size?: number; className?: string }) {
   const [open, setOpen] = React.useState(false);
