@@ -432,8 +432,9 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
  *  แถวล่าง: รูป (ใต้รูป = ลิงก์คลิป) + ชื่อนักกีฬา (บาง/เล็ก) + หมายเหตุใต้คนที่ 2 */
 export function AthleteCard({ r, cat, seq, onOpen, extra }: { r: Registration; cat?: Category | null; seq?: number; onOpen: () => void; extra?: React.ReactNode }) {
   const pay = payInfo(r, cat);
-  const clip = r.video_url && /^https?:\/\//i.test(r.video_url) ? r.video_url : '';
-  const [clipOpen, setClipOpen] = useState(false);
+  const okUrl = (v?: string | null) => (v && /^https?:\/\//i.test(v.trim()) ? v.trim() : '');
+  const clips = Array.from(new Set([okUrl(r.p1_video), r.p2_name ? okUrl(r.p2_video) : '', okUrl(r.video_url)].filter(Boolean)));
+  const [clipOpen, setClipOpen] = useState<number | null>(null);
   const one = (n?: string, k?: string) => (n ? (k && k !== n ? `${n} (${k})` : n) : '');
   const names = r.p2_name ? [one(r.p1_name, r.p1_nick), one(r.p2_name, r.p2_nick)] : [r.p1_name, r.p1_nick && r.p1_nick !== r.p1_name ? r.p1_nick : ''];
   return (
@@ -457,10 +458,14 @@ export function AthleteCard({ r, cat, seq, onOpen, extra }: { r: Registration; c
       <div className="flex items-start gap-2 min-w-0">
         <div className="shrink-0 flex flex-col items-center gap-1">
           <TeamAvatars reg={r} size={30} flat />
-          {clip && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); setClipOpen(true); }} className="inline-flex items-center gap-0.5 text-[10px] leading-tight font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600">
-              <Film className="w-2.5 h-2.5" /> คลิป
-            </button>
+          {clips.length > 0 && (
+            <div className="flex items-center justify-center gap-1">
+              {clips.map((u, i) => (
+                <button key={i} type="button" onClick={(e) => { e.stopPropagation(); setClipOpen(i); }} className="inline-flex items-center gap-0.5 text-[10px] leading-tight font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600 whitespace-nowrap">
+                  {clips.length === 1 && <Film className="w-2.5 h-2.5" />} คลิป{clips.length > 1 ? ` ${i + 1}` : ''}
+                </button>
+              ))}
+            </div>
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-0 pt-0">
@@ -470,7 +475,7 @@ export function AthleteCard({ r, cat, seq, onOpen, extra }: { r: Registration; c
           {r.note && <div className="text-[10px] leading-snug text-slate-600 bg-amber-50/70 rounded px-1.5 py-0.5 mt-0.5 break-words">📝 {r.note}</div>}
         </div>
       </div>
-      <ClipModal url={clipOpen ? clip : null} title={r.club || r.p1_name} onClose={() => setClipOpen(false)} />
+      <ClipModal url={clipOpen != null ? clips[clipOpen] || null : null} title={`${r.club || r.p1_name}${clips.length > 1 && clipOpen != null ? ` · คลิป ${clipOpen + 1}` : ''}`} onClose={() => setClipOpen(null)} />
     </div>
   );
 }
