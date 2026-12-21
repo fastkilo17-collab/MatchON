@@ -30,6 +30,7 @@ import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from 
 import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
 import { UserPicker } from '../components/UserPicker';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
+import { offloadPosters } from '../lib/tposters';
 
 export type TournamentsMode = 'list' | 'mine' | 'cats' | 'info';
 
@@ -226,15 +227,25 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       if (error || !data) return toast(error?.message || 'ไม่พบบัญชีผู้จัด', 'err');
       organizer_id = data as string;
     }
+    // ย้ายรูปโปสเตอร์ไป Storage ก่อนบันทึก (เก็บเป็นลิงก์ ไม่ยัดรูปลงฐานข้อมูล)
+    const tid = editingT?.id || crypto.randomUUID();
+    let posterList = tForm.posters;
+    if (posterList.some((u) => u.startsWith('data:'))) {
+      setSavingT(true);
+      const r = await offloadPosters(tid, posterList);
+      setSavingT(false);
+      posterList = r.list;
+      if (r.failed) toast(`อัปโหลดโปสเตอร์ไม่สำเร็จ ${r.failed} รูป (เก็บแบบเดิมไว้ก่อน)`, 'err');
+    }
     saveTournament({
-      id: editingT?.id,
+      id: tid,
       ...tForm,
       ...(organizer_id ? { organizer_id } : {}),
       name: tForm.name.trim(),
       venue: tForm.venue.trim(),
       description: tForm.description.trim(),
-      poster: tForm.posters[0] || null,
-      posters: tForm.posters,
+      poster: posterList[0] || null,
+      posters: posterList,
       format_text: tForm.format_text.trim(),
       rules_text: tForm.rules_text.trim(),
       notice: tForm.notice.trim(),

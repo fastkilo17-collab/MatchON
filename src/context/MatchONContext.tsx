@@ -41,12 +41,14 @@ import {
   uuid,
 } from '../utils/bracket';
 import { avatarDataUri, sb } from '../lib/supabase';
+import { migrateTournamentPosters } from '../lib/tposters';
 import {
   EMPTY_DATA,
   loadAll,
   loadPosters,
   loadLive,
   cachePosters,
+  posterCache,
   loadProfile,
   deleteRegistrationDb,
   pushDiff,
@@ -247,6 +249,8 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const canCreate = !!profile && profile.role === 'super_admin'; // สร้างรายการได้เฉพาะผู้ดูแลระบบ
   const isAdmin = profile?.role === 'super_admin';
 
+  // ผู้ดูแลระบบ: ย้ายโปสเตอร์เดิมที่ยัดอยู่ในฐานข้อมูลไป Storage (ครั้งเดียวต่อรอบเปิดเว็บ ลดข้อมูลที่ส่งออก)
+  const posterMigrated = useRef(false);
   const firstLoad = useRef(true);
   const viewerTick = useRef(0);
   const applyLoaded = useCallback((l: Awaited<ReturnType<typeof loadAll>>) => {
@@ -303,10 +307,22 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           setState((prev) => fill(prev));
         }).catch(() => {});
       }
+      if (p?.role === 'super_admin' && !posterMigrated.current) {
+        posterMigrated.current = true;
+        void migrateTournamentPosters()
+          .then((n) => {
+            if (n > 0) {
+              toast(`ย้ายโปสเตอร์ไป Storage แล้ว ${n} รายการ`);
+              for (const t of l.data.tournaments) delete posterCache[t.id];
+              void reload();
+            }
+          })
+          .catch(() => {});
+      }
     } catch (e) {
       console.error(e);
     }
-  }, [applyLoaded]);
+  }, [applyLoaded, toast]);
 
   // first load + react to sign in / sign out
   useEffect(() => {
