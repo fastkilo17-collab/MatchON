@@ -41,6 +41,7 @@ export type NavRoute =
 export interface Tournament {
   id: string;
   slug: string;
+  short_link?: string;
   name: string;
   venue: string;
   description: string;

@@ -42,6 +42,7 @@ import {
 } from '../utils/bracket';
 import { avatarDataUri, sb } from '../lib/supabase';
 import { migrateTournamentPosters } from '../lib/tposters';
+import { shortFromPath } from '../lib/shortLink';
 import {
   EMPTY_DATA,
   loadAll,
@@ -184,6 +185,7 @@ function withAutoReferees(referees: Referee[], tid: string, courtCount: number):
 }
 /** รายการจากลิงก์แชร์ (?t=) จดไว้ครั้งเดียวตอนเปิดแอป ใช้เลือกรายการหลังโหลดข้อมูลเสร็จ */
 let SHARED_TID = '';
+let SHARED_SLUG = '';
 const INITIAL_STATE: MatchONState = { role: 'player', activeTid: '', ...EMPTY_DATA };
 
 export function MatchONProvider({ children }: { children: React.ReactNode }) {
@@ -196,6 +198,11 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       const qs = new URLSearchParams(window.location.search);
       const sharedT = qs.get('t');
       const sharedP = qs.get('p') as NavRoute | null;
+      const sharedS = !sharedT ? shortFromPath(window.location.pathname, import.meta.env.BASE_URL) : '';
+      if (sharedS) {
+        SHARED_SLUG = sharedS;
+        return sharedP && ROUTES_OK.includes(sharedP) ? sharedP : 'home';
+      }
       if (!sharedT && sharedP && ROUTES_OK.includes(sharedP)) return sharedP;
       if (sharedT) {
         SHARED_TID = sharedT;
@@ -272,10 +279,14 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     // อ่าน/ล้างค่า "โหลดครั้งแรก" นอก updater (updater อาจถูกเรียกซ้ำ ทำให้ค่าเพี้ยน)
     const first = firstLoad.current;
     firstLoad.current = false;
+    // ลิงก์สั้นที่ไม่มีรายการนี้ -> กลับหน้าเว็บหลัก (ไม่ให้เด้งไปรายการอื่น)
+    if (first && SHARED_SLUG && !l.data.tournaments.some((t) => (t.short_link || '').toLowerCase() === SHARED_SLUG)) setRoute('site');
     setState((prev) => {
       let activeTid = prev.activeTid;
       if (first && SHARED_TID) {
         activeTid = SHARED_TID;
+      } else if (first && SHARED_SLUG && l.data.tournaments.some((t) => (t.short_link || '').toLowerCase() === SHARED_SLUG)) {
+        activeTid = l.data.tournaments.find((t) => (t.short_link || '').toLowerCase() === SHARED_SLUG)!.id;
       } else if (!activeTid && first) {
         try {
           activeTid = localStorage.getItem(ACTIVE_KEY) || '';
@@ -458,9 +469,11 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       if (tid && !noTid) qs.set('t', tid);
       if (route !== 'site') qs.set('p', route);
       // หน้าโปสเตอร์ใช้ลิงก์ /posters/ (มีหน้าการ์ดตัวอย่างลิงก์สำหรับ LINE/Facebook) แล้วพาเข้าแอป
+      const short = import.meta.env.BASE_URL === '/' && tid && !noTid ? (activeTournament?.short_link || '') : '';
+      if (short) { qs.delete('t'); if (route === 'home') qs.delete('p'); }
       const next = route === 'posters'
         ? `${import.meta.env.BASE_URL}posters/`
-        : import.meta.env.BASE_URL + (qs.toString() ? `?${qs.toString()}` : '');
+        : (short ? `/${short}` : import.meta.env.BASE_URL) + (qs.toString() ? `?${qs.toString()}` : '');
       if (next !== window.location.pathname + window.location.search) {
         // เปลี่ยนหน้า -> เพิ่มประวัติ (ปุ่มย้อนกลับของเบราว์เซอร์/มือถือกลับหน้าที่ผ่านมา) ครั้งแรกและการพาไปหน้าอื่นอัตโนมัติ -> แทนที่ของเดิม
         if (!histSynced.current || replaceNext.current) window.history.replaceState(null, '', next);
@@ -469,7 +482,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       histSynced.current = true;
       replaceNext.current = false;
     } catch { /* ignore */ }
-  }, [route, tid, loading]);
+  }, [route, tid, loading, activeTournament?.short_link]);
 
   // ปุ่มย้อนกลับ/เดินหน้าของเบราว์เซอร์ -> กลับไปหน้า/รายการตามลิงก์ในประวัติ
   useEffect(() => {
@@ -479,7 +492,13 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         const path = window.location.pathname;
         const qs = new URLSearchParams(window.location.search);
         let r: NavRoute = 'site';
-        if (path.startsWith(`${base}posters`)) r = 'posters';
+        const sl = shortFromPath(path, base);
+        if (sl) {
+          const f = stateRef.current.tournaments.find((x) => (x.short_link || '').toLowerCase() === sl);
+          if (f) setState((prev) => ({ ...prev, activeTid: f.id }));
+          const p = qs.get('p') as NavRoute | null;
+          r = p && ROUTES_OK.includes(p) ? p : 'home';
+        } else if (path.startsWith(`${base}posters`)) r = 'posters';
         else {
           const p = qs.get('p') as NavRoute | null;
           if (p && ROUTES_OK.includes(p)) r = p;

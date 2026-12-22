@@ -1,0 +1,1 @@
+-- applied via Supabase MCP: add tournaments.short_link (unique, format check, reserved words); backfill khlung-open-3

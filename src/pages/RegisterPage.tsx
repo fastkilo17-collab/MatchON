@@ -210,7 +210,7 @@ function RegisterForm() {
             <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">
               {targetTournament.name}
             </h2>
-            <div className="pt-1.5"><ShareButton tid={targetTournament.id} name={targetTournament.name} page="register" compact onDone={(m) => toast(m)} /></div>
+            <div className="pt-1.5"><ShareButton tid={targetTournament.id} name={targetTournament.name} short={targetTournament.short_link} page="register" compact onDone={(m) => toast(m)} /></div>
             {targetTournament.reg_deadline && (
               <p className="text-xs text-slate-500 mt-0.5">ปิดรับสมัคร {fmtDate(targetTournament.reg_deadline)}</p>
             )}

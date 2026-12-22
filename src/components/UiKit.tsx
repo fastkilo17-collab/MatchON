@@ -333,10 +333,12 @@ export function MatchNo({ n, className = '' }: { n?: number | null; className?: 
 }
 
 /** ปุ่มแชร์รายการแข่ง: เปิดหน้าต่างแชร์ของเครื่อง (LINE/Facebook ฯลฯ) ถ้าไม่รองรับให้คัดลอกลิงก์ */
-export function ShareButton({ tid, name, page, label = 'แชร์', compact = false, iconOnly = false, onDone }: { tid: string; name: string; page?: string; label?: string; compact?: boolean; iconOnly?: boolean; onDone?: (msg: string) => void }) {
+export function ShareButton({ tid, name, page, short, label = 'แชร์', compact = false, iconOnly = false, onDone }: { tid: string; name: string; page?: string; short?: string; label?: string; compact?: boolean; iconOnly?: boolean; onDone?: (msg: string) => void }) {
   const go = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const url = `${window.location.origin}${window.location.pathname}?t=${encodeURIComponent(tid)}&p=${page || 'home'}`;
+    const url = short && import.meta.env.BASE_URL === '/'
+      ? `${window.location.origin}/${short}${page && page !== 'home' ? `?p=${page}` : ''}`
+      : `${window.location.origin}${import.meta.env.BASE_URL}?t=${encodeURIComponent(tid)}&p=${page || 'home'}`;
     const text = `ร่วมแข่งขัน/ติดตามผล "${name}" บน MatchON`;
     try {
       if (navigator.share) {

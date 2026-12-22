@@ -12,9 +12,9 @@ function thDate(s) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
 }
 
-async function loadTournament(id) {
+async function loadTournament(filter) {
   try {
-    const r = await fetch(`${SB}/rest/v1/tournaments?id=eq.${id}&select=name,venue,start_date,end_date,poster,posters,status`, {
+    const r = await fetch(`${SB}/rest/v1/tournaments?${filter}&select=name,venue,start_date,end_date,poster,posters,status`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
       cf: { cacheTtl: 120, cacheEverything: true },
     });
@@ -24,6 +24,19 @@ async function loadTournament(id) {
   } catch {
     return null;
   }
+}
+
+const RESERVED = new Set(['posters', 'board', 'courts', 'referee', 'v1', 'img', 'js', 'assets', 'favicon', 'index', 'api', 'admin', 'functions', 'login']);
+
+function cardOf(row, origin) {
+  const when = row.start_date ? thDate(row.start_date) + (row.end_date && row.end_date !== row.start_date ? ` – ${thDate(row.end_date)}` : '') : '';
+  const list = Array.isArray(row.posters) && row.posters.length ? row.posters : row.poster ? [row.poster] : [];
+  const first = list.find((u) => typeof u === 'string' && /^https?:\/\//.test(u));
+  return {
+    title: `${row.name} — MatchON`,
+    desc: [when && `📅 ${when}`, row.venue && `📍 ${row.venue}`, 'สมัคร ดูสายการแข่งขัน ตารางแข่ง และคะแนนสด'].filter(Boolean).join(' · '),
+    image: first || `${origin}/img/app-logo-share.jpg`,
+  };
 }
 
 export async function onRequest(ctx) {
@@ -46,16 +59,16 @@ export async function onRequest(ctx) {
     const t = url.searchParams.get('t');
     pageUrl = url.toString();
     if (t && UUID.test(t)) {
-      const row = await loadTournament(t);
-      if (row && row.status !== 'draft') {
-        title = `${row.name} — MatchON`;
-        const when = row.start_date ? thDate(row.start_date) + (row.end_date && row.end_date !== row.start_date ? ` – ${thDate(row.end_date)}` : '') : '';
-        desc = [when && `📅 ${when}`, row.venue && `📍 ${row.venue}`, 'สมัคร ดูสายการแข่ง ตารางแข่ง และคะแนนสด'].filter(Boolean).join(' · ');
-        const list = Array.isArray(row.posters) && row.posters.length ? row.posters : row.poster ? [row.poster] : [];
-        const first = list.find((u) => typeof u === 'string' && /^https?:\/\//.test(u));
-        if (first) image = first;
-      }
+      const row = await loadTournament(`id=eq.${t}`);
+      if (row && row.status !== 'draft') ({ title, desc, image } = cardOf(row, origin));
     }
+    if (!image) image = `${origin}/img/app-logo-share.jpg`;
+  } else if (/^\/[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(path) && !RESERVED.has(path.slice(1))) {
+    // ลิงก์สั้นของรายการ เช่น /khlung-open-3
+    const row = await loadTournament(`short_link=eq.${path.slice(1)}`);
+    if (!row || row.status === 'draft') return res;
+    pageUrl = `${origin}${path}`;
+    ({ title, desc, image } = cardOf(row, origin));
     if (!image) image = `${origin}/img/app-logo-share.jpg`;
   } else {
     return res;
