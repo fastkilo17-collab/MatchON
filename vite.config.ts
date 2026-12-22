@@ -6,8 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    // GitHub Pages serves the site at /MatchON/
-    base: '/MatchON/',
+    // GitHub Pages serves the site at /MatchON/ ; on Cloudflare Pages / own domain set VITE_BASE=/ at build time
+    base: process.env.VITE_BASE || '/MatchON/',
     plugins: [
       react(),
       tailwindcss(),
