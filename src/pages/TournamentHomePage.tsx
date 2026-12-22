@@ -106,7 +106,7 @@ export function TournamentHomePage() {
             const free = c.max_teams ? Math.max(0, c.max_teams - pass) : null; // ว่าง นับจากทีมที่ผ่านเท่านั้น
             return (
               <div key={c.id} className="bg-white border border-slate-200/80 rounded-2xl px-3 py-2.5 space-y-1.5">
-                <div className="text-sm font-bold text-slate-900 min-w-0 truncate">{c.name}</div>
+                <div className="text-sm font-bold text-slate-900 min-w-0 truncate">{c.name}{c.max_teams ? <span className="font-semibold text-slate-500"> ({c.max_teams})</span> : null}</div>
                 <div className="grid grid-cols-4 gap-1 text-center tabular-nums">
                   <div><div className="text-2xl font-extrabold text-slate-900 leading-none">{n}</div><div className="text-[11px] leading-tight text-slate-500">สมัคร</div></div>
                   <div><div className="text-2xl font-extrabold text-emerald-700 leading-none">{pass}</div><div className="text-[11px] leading-tight text-emerald-700">ผ่าน</div></div>
