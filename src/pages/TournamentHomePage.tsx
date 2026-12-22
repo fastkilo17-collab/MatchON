@@ -103,7 +103,8 @@ export function TournamentHomePage() {
             const pass = mine.filter((r) => r.status === 'confirmed').length;
             const paid = mine.filter((r) => r.pay_status === 'paid').length;
             const secured = mine.filter((r) => r.status === 'confirmed' && r.pay_status === 'paid').length; // ที่นั่งที่ถือว่าเต็ม = ผ่าน และ ชำระแล้ว
-            const pct = c.max_teams ? Math.min(100, Math.round((secured / c.max_teams) * 100)) : 0;
+            const pctApply = c.max_teams ? Math.min(100, Math.round((n / c.max_teams) * 100)) : 0; // แถบสมัคร
+            const pct = c.max_teams ? Math.min(100, Math.round((secured / c.max_teams) * 100)) : 0; // แถบสิทธิ์ (ผ่าน+ชำระ)
             const free = c.max_teams ? Math.max(0, c.max_teams - secured) : null; // ว่าง = จำนวนสูงสุด − ทีมที่ผ่านและชำระแล้ว
             return (
               <div key={c.id} className="bg-white border border-slate-200/80 rounded-2xl px-3 py-2.5 space-y-1.5">
@@ -112,9 +113,12 @@ export function TournamentHomePage() {
                   <div><div className="text-2xl font-extrabold text-slate-900 leading-none">{n}</div><div className="text-[11px] leading-tight text-slate-500">สมัคร</div></div>
                   <div><div className="text-2xl font-extrabold text-emerald-700 leading-none">{pass}</div><div className="text-[11px] leading-tight text-emerald-700">ผ่าน</div></div>
                   <div><div className="text-2xl font-extrabold text-blue-700 leading-none">{paid}</div><div className="text-[11px] leading-tight text-blue-700">ชำระ</div></div>
-                  <div><div className={`text-2xl font-extrabold leading-none ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>{free ?? '-'}</div><div className={`text-[11px] leading-tight ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>ว่าง</div></div>
+                  <div><div className={`text-2xl font-extrabold leading-none ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>{free ?? '-'}</div><div className={`text-[11px] leading-tight ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>สิทธิ์เหลือ</div></div>
                 </div>
-                <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full ${pct >= 100 ? 'bg-red-500' : 'bg-blue-500'}`} style={{ width: pct + '%' }} /></div>
+                <div className="space-y-1">
+                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-slate-700" style={{ width: pctApply + '%' }} /></div>
+                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full ${pct >= 100 ? 'bg-red-500' : 'bg-amber-500'}`} style={{ width: pct + '%' }} /></div>
+                </div>
               </div>
             );
           })}
