@@ -252,7 +252,10 @@ export function SiteHomePage() {
           </a>
         </div>
       </section>
-      <div className="text-center text-[11px] text-slate-400">MatchON · Badminton Tournament Platform</div>
+      <div className="text-center text-[11px] leading-relaxed text-slate-400">
+        <div>© {new Date().getFullYear()} MatchON · Badminton Tournament Platform</div>
+        <div>สงวนลิขสิทธิ์ · All rights reserved</div>
+      </div>
     </div>
   );
 }
