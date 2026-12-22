@@ -54,4 +54,4 @@ export async function finishLineLogin(force = false): Promise<boolean> {
 }
 
 /** ลิงก์ติดต่อ admin (LINE OA / Facebook / เบอร์) แสดงเป็น QR ที่หน้าหลัก ตั้งค่าผ่าน VITE_ADMIN_CONTACT_URL */
-export const ADMIN_CONTACT_URL: string = (import.meta.env.VITE_ADMIN_CONTACT_URL as string) || '';
+export const ADMIN_CONTACT_URL: string = (import.meta.env.VITE_ADMIN_CONTACT_URL as string) || 'https://lin.ee/ym44LpK';

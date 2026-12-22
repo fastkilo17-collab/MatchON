@@ -244,15 +244,12 @@ export function SiteHomePage() {
             ))}
           </ul>
         </div>
-        <div className="flex sm:flex-col items-center gap-3 sm:text-center">
-          {ADMIN_CONTACT_URL ? (
-            <>
-              <div className="bg-white p-2 rounded-xl shrink-0"><QrCodeSvg value={ADMIN_CONTACT_URL} size={104} /></div>
-              <div className="text-xs text-white/80">สนใจติดต่อ admin<br />สแกน QR</div>
-            </>
-          ) : (
-            <div className="text-xs text-white/80 rounded-xl border border-white/20 px-4 py-3">สนใจเป็นผู้จัด<br />ติดต่อ admin ผู้ดูแลระบบ</div>
-          )}
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="hidden sm:block bg-white p-2 rounded-xl shrink-0"><QrCodeSvg value={ADMIN_CONTACT_URL} size={104} /></div>
+          <div className="text-xs text-white/80">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดปุ่มด้านล่าง</span></div>
+          <a href={ADMIN_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-block">
+            <img src="https://scdn.line-apps.com/n/line_add_friends/btn/th.png" alt="ติดต่อ แอดมิน ผู้ดูแลระบบ" height={36} style={{ height: 36 }} />
+          </a>
         </div>
       </section>
       <div className="text-center text-[11px] text-slate-400">MatchON · Badminton Tournament Platform</div>
