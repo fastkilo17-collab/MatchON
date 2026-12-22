@@ -102,8 +102,9 @@ export function TournamentHomePage() {
             const n = mine.filter((r) => r.status !== 'rejected').length;
             const pass = mine.filter((r) => r.status === 'confirmed').length;
             const paid = mine.filter((r) => r.pay_status === 'paid').length;
-            const pct = c.max_teams ? Math.min(100, Math.round((pass / c.max_teams) * 100)) : 0;
-            const free = c.max_teams ? Math.max(0, c.max_teams - pass) : null; // ว่าง นับจากทีมที่ผ่านเท่านั้น
+            const secured = mine.filter((r) => r.status === 'confirmed' && r.pay_status === 'paid').length; // ที่นั่งที่ถือว่าเต็ม = ผ่าน และ ชำระแล้ว
+            const pct = c.max_teams ? Math.min(100, Math.round((secured / c.max_teams) * 100)) : 0;
+            const free = c.max_teams ? Math.max(0, c.max_teams - secured) : null; // ว่าง = จำนวนสูงสุด − ทีมที่ผ่านและชำระแล้ว
             return (
               <div key={c.id} className="bg-white border border-slate-200/80 rounded-2xl px-3 py-2.5 space-y-1.5">
                 <div className="text-sm font-bold text-slate-900 min-w-0 truncate">{c.name}{c.max_teams ? <span className="font-semibold text-slate-500"> ({c.max_teams})</span> : null}</div>
