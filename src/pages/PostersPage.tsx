@@ -126,7 +126,7 @@ export function PostersPage() {
           type="button"
           aria-label="แชร์หน้านี้"
           onClick={async () => {
-            const url = `${window.location.origin}${import.meta.env.BASE_URL}posters/`;
+            const url = `${window.location.origin}${import.meta.env.BASE_URL}posters/?v=2`;
             try {
               if (navigator.share) { await navigator.share({ title: 'โปสเตอร์รายการแข่งแบดทั่วประเทศ — MatchON', text: 'รวมโปสเตอร์รายการแข่งแบดมินตันทั่วประเทศ ดูวันที่ สนาม และลิงก์สมัคร', url }); return; }
             } catch (err: any) { if (err?.name === 'AbortError') return; }
