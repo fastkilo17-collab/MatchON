@@ -48,6 +48,8 @@ export function useLiveBridge(a: Args) {
   const done = useRef<Set<string>>(new Set());
   const lastSig = useRef<Record<string, string>>({});
   const fbReady = useRef(false);
+  const completedList = useRef<any[]>([]);
+  const processCompleted = useRef<(() => void) | null>(null);
   const [fbLoaded, setFbLoaded] = useState(false);
   const lastPushed = useRef<Record<string, string>>({});
   const sbSeen = useRef<Record<string, string>>({});
@@ -134,6 +136,7 @@ export function useLiveBridge(a: Args) {
     if (!canWrite || !tid || !courts.length) return;
     let dead = false;
     let offDone: (() => void) | undefined;
+    let timer = 0;
     (async () => {
       try {
         const mod = await loadFb();
@@ -158,18 +161,26 @@ export function useLiveBridge(a: Args) {
         setCfgLive(c.live_id);
         setBridgeOn(true);
         setError('');
-        offDone = mod.watchCompleted(c.live_id, (list: any[]) => {
-          for (const it of list || []) {
+        // ผลที่กรรมการกดจบเกม: ประมวลผลซ้ำได้ (ทำเฉพาะรายการที่ยังไม่สำเร็จ) ทั้งตอนมีข้อมูลใหม่ ตอนแมตช์ในแอปเปลี่ยน และทุก 4 วินาที
+        const process = () => {
+          for (const it of completedList.current) {
             if (done.current.has(it.fbId)) continue;
-            done.current.add(it.fbId);
             const m = latest.current.matches.find((x) => it.code && x.id.startsWith(it.code));
-            if (!m || m.status === 'finished') continue;
+            if (!m) continue; // ยังไม่เจอแมตช์ในแอป -> ลองใหม่รอบหน้า (ไม่ตีว่าเสร็จ)
+            if (m.status === 'finished') { done.current.add(it.fbId); continue; }
             const sets = String(it.scoreText || '')
               .split(',')
               .map((s) => s.trim().split('-').map(Number))
               .filter((p) => p.length === 2 && p.every(Number.isFinite)) as [number, number][];
+            done.current.add(it.fbId);
             if (sets.length) latest.current.recordSets(m.id, sets, null, false, true);
           }
+        };
+        processCompleted.current = process;
+        timer = window.setInterval(process, 4000);
+        offDone = mod.watchCompleted(c.live_id, (list: any[]) => {
+          completedList.current = list || [];
+          process();
         });
       } catch (e: any) {
         if (!dead) setError(e?.message || String(e));
@@ -178,9 +189,14 @@ export function useLiveBridge(a: Args) {
     return () => {
       dead = true;
       offDone?.();
+      if (timer) window.clearInterval(timer);
+      processCompleted.current = null;
       setBridgeOn(false);
     };
   }, [canWrite, tid, courts.length]);
+
+  // แมตช์ในแอปเปลี่ยน -> ลองประมวลผลผลที่กรรมการส่งมาอีกครั้ง
+  useEffect(() => { processCompleted.current?.(); }, [matches]);
 
   // live partial scores from the referee page -> Supabase
   useEffect(() => {
