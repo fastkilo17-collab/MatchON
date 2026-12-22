@@ -221,10 +221,11 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const handleSaveT = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tForm.name.trim() || savingT) return;
-    const shortV = tForm.short_link.replace(/-+$/, '');
-    const shortErr = shortError(shortV);
+    // ชื่อลิงก์สั้น: ผู้ดูแลระบบเท่านั้นที่แก้ได้ (คนอื่นคงค่าเดิม)
+    const shortV = isAdmin ? tForm.short_link.replace(/-+$/, '') : editingT?.short_link || '';
+    const shortErr = isAdmin ? shortError(shortV) : '';
     if (shortErr) return toast(shortErr, 'err');
-    if (shortV && state.tournaments.some((x) => x.id !== editingT?.id && (x.short_link || '').toLowerCase() === shortV)) return toast('ชื่อลิงก์สั้นนี้ถูกใช้แล้ว เลือกชื่ออื่น', 'err');
+    if (isAdmin && shortV && state.tournaments.some((x) => x.id !== editingT?.id && (x.short_link || '').toLowerCase() === shortV)) return toast('ชื่อลิงก์สั้นนี้ถูกใช้แล้ว เลือกชื่ออื่น', 'err');
     if (!editingT && !canCreate) return toast('เฉพาะผู้ดูแลระบบที่สร้างรายการได้', 'err');
     // สร้างรายการใหม่: ผู้ดูแลระบบระบุชื่อ/อีเมลผู้จัด (ว่าง = ตัวเองเป็นผู้จัด)
     let organizer_id: string | undefined;
@@ -612,20 +613,22 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
             />
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">ชื่อลิงก์สั้น (ไม่บังคับ)</span>
-            <input
-              value={tForm.short_link}
-              onChange={(e) => setTForm({ ...tForm, short_link: cleanShort(e.target.value) })}
-              placeholder="เช่น khlung-open-3"
-              inputMode="url"
-              autoCapitalize="none"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-            />
-            <span className="block text-[11px] text-slate-500 break-all">
-              {shortError(tForm.short_link.replace(/-+$/, '')) || (tForm.short_link ? `ลิงก์: ${window.location.origin}/${tForm.short_link.replace(/-+$/, '')}` : 'ใช้ a-z 0-9 และขีด (-) เมื่อตั้งแล้ว ปุ่มแชร์จะใช้ลิงก์สั้นนี้ (เฉพาะเว็บบน Cloudflare)')}
-            </span>
-          </label>
+          {isAdmin && (
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">ชื่อลิงก์สั้น (ไม่บังคับ)</span>
+              <input
+                value={tForm.short_link}
+                onChange={(e) => setTForm({ ...tForm, short_link: cleanShort(e.target.value) })}
+                placeholder="เช่น khlung-open-3"
+                inputMode="url"
+                autoCapitalize="none"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+              />
+              <span className="block text-[11px] text-slate-500 break-all">
+                {shortError(tForm.short_link.replace(/-+$/, '')) || (tForm.short_link ? `ลิงก์: ${window.location.origin}/${tForm.short_link.replace(/-+$/, '')}` : 'ใช้ a-z 0-9 และขีด (-) เมื่อตั้งแล้ว ปุ่มแชร์จะใช้ลิงก์สั้นนี้ (เฉพาะเว็บบน Cloudflare)')}
+              </span>
+            </label>
+          )}
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">สนาม / สถานที่</span>
             <input

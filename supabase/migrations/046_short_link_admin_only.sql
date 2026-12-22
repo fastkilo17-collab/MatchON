@@ -1,0 +1,1 @@
+-- applied via Supabase MCP: tournaments_guard_owner also keeps OLD.short_link unless caller is super_admin
