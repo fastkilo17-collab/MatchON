@@ -101,17 +101,17 @@ export function TournamentHomePage() {
             const mine = tRegistrations.filter((r) => r.category_id === c.id && r.status !== 'cancelled');
             const n = mine.filter((r) => r.status !== 'rejected').length;
             const pass = mine.filter((r) => r.status === 'confirmed').length;
-            const fail = mine.filter((r) => r.status === 'rejected').length;
             const paid = mine.filter((r) => r.pay_status === 'paid').length;
-            const pct = c.max_teams ? Math.min(100, Math.round((n / c.max_teams) * 100)) : 0;
+            const pct = c.max_teams ? Math.min(100, Math.round((pass / c.max_teams) * 100)) : 0;
+            const free = c.max_teams ? Math.max(0, c.max_teams - pass) : null; // ว่าง นับจากทีมที่ผ่านเท่านั้น
             return (
               <div key={c.id} className="bg-white border border-slate-200/80 rounded-2xl px-3 py-2.5 space-y-1.5">
                 <div className="text-sm font-bold text-slate-900 min-w-0 truncate">{c.name}</div>
                 <div className="grid grid-cols-4 gap-1 text-center tabular-nums">
-                  <div><div className="text-2xl font-extrabold text-slate-900 leading-none">{n}<span className="text-xs font-normal text-slate-400">/{c.max_teams}</span></div><div className="text-[11px] leading-tight text-slate-500">สมัคร</div></div>
+                  <div><div className="text-2xl font-extrabold text-slate-900 leading-none">{n}</div><div className="text-[11px] leading-tight text-slate-500">สมัคร</div></div>
                   <div><div className="text-2xl font-extrabold text-emerald-700 leading-none">{pass}</div><div className="text-[11px] leading-tight text-emerald-700">ผ่าน</div></div>
-                  <div><div className="text-2xl font-extrabold text-red-600 leading-none">{fail}</div><div className="text-[11px] leading-tight text-red-600">ไม่ผ่าน</div></div>
-                  <div><div className="text-2xl font-extrabold text-blue-700 leading-none">{paid}</div><div className="text-[11px] leading-tight text-blue-700">ชำระแล้ว</div></div>
+                  <div><div className="text-2xl font-extrabold text-blue-700 leading-none">{paid}</div><div className="text-[11px] leading-tight text-blue-700">ชำระ</div></div>
+                  <div><div className={`text-2xl font-extrabold leading-none ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>{free ?? '-'}</div><div className={`text-[11px] leading-tight ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>ว่าง</div></div>
                 </div>
                 <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full ${pct >= 100 ? 'bg-red-500' : 'bg-blue-500'}`} style={{ width: pct + '%' }} /></div>
               </div>
