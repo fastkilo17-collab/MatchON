@@ -538,8 +538,8 @@ function RegActions({ r }: { r: Registration }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3">
-        {r.p1_photo && <PhotoThumb photo={r.p1_photo} name={r.p1_name} size={40} />}
-        {r.p2_photo && <PhotoThumb photo={r.p2_photo} name={r.p2_name} size={40} className="-ml-4" />}
+        {r.p1_photo && <PhotoThumb photo={r.p1_photo} name={r.p1_name} nick={r.p1_nick} size={40} />}
+        {r.p2_photo && <PhotoThumb photo={r.p2_photo} name={r.p2_name} nick={r.p2_nick} size={40} className="-ml-4" />}
         {canSlip && (
           <label className="text-xs font-semibold text-blue-700 cursor-pointer">
             {busy ? 'กำลังส่ง…' : '📎 แนบสลิปโอนเงิน'}

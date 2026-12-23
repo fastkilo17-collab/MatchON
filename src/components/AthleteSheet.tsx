@@ -211,7 +211,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
         {edit && d ? (
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <PhotoThumb photo={dn('photo')} name={dn('name')} size={52} />
+              <PhotoThumb photo={dn('photo')} name={dn('name')} nick={dn('nick')} size={52} />
               <label className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold cursor-pointer">
                 <Camera className="w-4 h-4" /> {busy ? 'กำลังอัปโหลด…' : 'เปลี่ยนรูป'}
                 <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => void pickPhoto(n, e.target.files?.[0])} />
@@ -230,7 +230,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
           </div>
         ) : (
           <div className={doubles ? 'flex flex-col items-center gap-2 text-center' : 'flex items-center gap-3.5'}>
-            <PhotoThumb photo={photo} name={nm} size={52} />
+            <PhotoThumb photo={photo} name={nm} nick={n === 1 ? live.p1_nick : live.p2_nick} size={52} />
             <div className="min-w-0 space-y-0.5">
               <div className="text-base font-bold text-slate-900 break-words">{nm}</div>
               <div className="text-xs text-slate-500">ชื่อเล่น {nk && nk !== nm ? nk : nk || '-'}</div>

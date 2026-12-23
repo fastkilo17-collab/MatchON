@@ -70,7 +70,7 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
               <div className="grid grid-cols-4 gap-2">
                 {list.map((m) => (
                   <div key={m.id} className="relative aspect-square self-start w-full rounded-2xl overflow-hidden bg-slate-200 min-w-0">
-                    <img src={m.photo ? photoUrl(m.photo) : avatarDataUri(m.name)} alt={m.name} loading="lazy" onClick={() => setZoom({ src: m.photo ? photoUrl(m.photo) : avatarDataUri(m.name), name: m.nick || m.name })} className="absolute inset-0 w-full h-full object-cover cursor-zoom-in" />
+                    <img src={m.photo ? photoUrl(m.photo) : avatarDataUri(m.name)} alt={m.name} loading="lazy" onClick={() => setZoom({ src: m.photo ? photoUrl(m.photo) : avatarDataUri(m.name), name: m.nick && m.nick !== m.name ? `${m.name} (${m.nick})` : m.name })} className="absolute inset-0 w-full h-full object-cover cursor-zoom-in" />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 pt-5 pb-1.5 leading-tight text-center pointer-events-none">
                       <div className="text-[11px] font-semibold text-white truncate">{m.nick || m.name}</div>
                       {m.note && <div className="text-[9px] text-amber-200 truncate">{m.note}</div>}
@@ -97,7 +97,7 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
           <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h4 className="font-display font-bold text-lg">{form.id ? 'แก้ไขโมเดลนักกีฬา' : 'เพิ่มโมเดลนักกีฬา'}</h4>
             <div className="flex items-center gap-3">
-              <PhotoThumb photo={form.photo} name={form.name} size={64} />
+              <PhotoThumb photo={form.photo} name={form.name} nick={form.nick} size={64} />
               <label className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-slate-100 text-sm font-semibold cursor-pointer">
                 <Camera className="w-4 h-4" /> {busy ? 'กำลังอัปโหลด…' : 'เลือกรูป'}
                 <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />

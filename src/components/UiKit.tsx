@@ -254,9 +254,10 @@ export function ClipModal({ url, title, onClose }: { url: string | null; title?:
 }
 
 /** Round avatar that opens the lightbox when tapped */
-export function PhotoThumb({ photo, name, size = 44, className = '' }: { photo?: string | null; name?: string; size?: number; className?: string }) {
+export function PhotoThumb({ photo, name, nick, size = 44, className = '' }: { photo?: string | null; name?: string; nick?: string; size?: number; className?: string }) {
   const [open, setOpen] = React.useState(false);
   const src = photo ? photoUrl(photo) : '';
+  const full = nick && nick.trim() && nick.trim() !== (name || '').trim() ? `${name || ''} (${nick.trim()})` : name || '';
   if (!src)
     return (
       <span style={{ width: size, height: size }} className={`rounded-full ring-2 ring-white bg-slate-200 text-slate-500 grid place-items-center text-xs font-bold shrink-0 ${className}`}>
@@ -265,10 +266,10 @@ export function PhotoThumb({ photo, name, size = 44, className = '' }: { photo?:
     );
   return (
     <>
-      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={`ดูรูป ${name || ''}`} className="shrink-0 rounded-full">
-        <img src={src} alt={name || ''} style={{ width: size, height: size }} className={`rounded-full object-cover ring-2 ring-white bg-slate-100 ${className}`} />
+      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={`ดูรูป ${full}`} className="shrink-0 rounded-full">
+        <img src={src} alt={full} style={{ width: size, height: size }} className={`rounded-full object-cover ring-2 ring-white bg-slate-100 ${className}`} />
       </button>
-      <PhotoLightbox src={open ? src : null} caption={name} onClose={() => setOpen(false)} />
+      <PhotoLightbox src={open ? src : null} caption={full} onClose={() => setOpen(false)} />
     </>
   );
 }
@@ -276,13 +277,13 @@ export function PhotoThumb({ photo, name, size = 44, className = '' }: { photo?:
 export function TeamAvatars({ reg, size = 36, flat = false }: { reg?: Registration | null; size?: number; flat?: boolean }) {
   if (!reg) return null;
   const people = [
-    { n: reg.p1_name, ph: reg.p1_photo },
-    ...(reg.p2_name ? [{ n: reg.p2_name, ph: reg.p2_photo }] : []),
+    { n: reg.p1_name, k: reg.p1_nick, ph: reg.p1_photo },
+    ...(reg.p2_name ? [{ n: reg.p2_name, k: reg.p2_nick, ph: reg.p2_photo }] : []),
   ];
   return (
     <span className={`inline-flex shrink-0 align-middle ${flat ? "gap-1" : "-space-x-2"}`}>
       {people.map((p, i) => (
-        <PhotoThumb key={i} photo={p.ph} name={p.n} size={size} />
+        <PhotoThumb key={i} photo={p.ph} name={p.n} nick={p.k} size={size} />
       ))}
     </span>
   );
