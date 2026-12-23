@@ -1,0 +1,1 @@
+-- 047: live_url (tournaments, courts) + check https — applied via Supabase MCP

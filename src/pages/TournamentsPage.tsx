@@ -29,6 +29,7 @@ import { tourStage, byNearestDate, fmtDate } from '../utils/bracket';
 import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from '../components/TourCard';
 import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
 import { cleanShort, shortError } from '../lib/shortLink';
+import { cleanLiveUrl } from '../lib/liveUrl';
 import { UserPicker } from '../components/UserPicker';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
@@ -89,6 +90,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     rules_text: '',
     notice: '',
     short_link: '',
+    live_url: '',
   });
 
   // Category modal state
@@ -167,6 +169,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       rules_text: '',
       notice: '',
       short_link: '',
+      live_url: '',
     });
     setTSheetOpen(true);
   };
@@ -193,6 +196,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       rules_text: t.rules_text || '',
       notice: t.notice || '',
       short_link: t.short_link || '',
+      live_url: t.live_url || '',
     });
     setTSheetOpen(true);
   };
@@ -225,6 +229,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     const shortV = isAdmin ? tForm.short_link.replace(/-+$/, '') : editingT?.short_link || '';
     const shortErr = isAdmin ? shortError(shortV) : '';
     if (shortErr) return toast(shortErr, 'err');
+    if (tForm.live_url.trim() && !cleanLiveUrl(tForm.live_url)) return toast('ลิงก์ไลฟ์ต้องขึ้นต้นด้วย https://', 'err');
     if (isAdmin && shortV && state.tournaments.some((x) => x.id !== editingT?.id && (x.short_link || '').toLowerCase() === shortV)) return toast('ชื่อลิงก์สั้นนี้ถูกใช้แล้ว เลือกชื่ออื่น', 'err');
     if (!editingT && !canCreate) return toast('เฉพาะผู้ดูแลระบบที่สร้างรายการได้', 'err');
     // สร้างรายการใหม่: ผู้ดูแลระบบระบุชื่อ/อีเมลผู้จัด (ว่าง = ตัวเองเป็นผู้จัด)
@@ -252,6 +257,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       ...(organizer_id ? { organizer_id } : {}),
       name: tForm.name.trim(),
       short_link: shortV,
+      live_url: cleanLiveUrl(tForm.live_url),
       venue: tForm.venue.trim(),
       description: tForm.description.trim(),
       poster: posterList[0] || null,
@@ -629,6 +635,18 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               </span>
             </label>
           )}
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-700">ลิงก์ไลฟ์ Facebook / YouTube (ไม่บังคับ)</span>
+            <input
+              value={tForm.live_url}
+              onChange={(e) => setTForm({ ...tForm, live_url: e.target.value })}
+              placeholder="https://www.facebook.com/…/videos/…"
+              inputMode="url"
+              autoCapitalize="none"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+            />
+            <span className="block text-[11px] text-slate-500">เว้นว่างไว้ = ไม่แสดงปุ่ม "ดูไลฟ์" · ไลฟ์ต้องตั้งเป็นสาธารณะ</span>
+          </label>
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">สนาม / สถานที่</span>
             <input

@@ -4,7 +4,7 @@ import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import { fmtTime, ruleForMatch, playersNick, ruleShort, teamName } from '../utils/bracket';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
-import { MatchNo, QrCodeSvg, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
+import { LiveButton, MatchNo, QrCodeSvg, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 import { useLiveBridge } from '../lib/liveBridge';
 
 export function LiveScorePage() {
@@ -213,6 +213,10 @@ export function LiveScorePage() {
         </p>
       )}
 
+      {activeTournament?.live_url && (
+        <LiveButton url={activeTournament.live_url} title={activeTournament.name} label="ดูไลฟ์รายการ" className="w-full sm:w-auto" />
+      )}
+
       {/* Live Courts Grid */}
       <div className={`grid grid-cols-1 gap-2.5 ${compact ? "sm:grid-cols-2 xl:grid-cols-3" : "md:grid-cols-2"}`}>
         {tCourts.filter((c) => c.status !== 'maintenance').map((court) => {
@@ -256,6 +260,7 @@ export function LiveScorePage() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
+                  <LiveButton url={court.live_url} title={`ไลฟ์ ${court.name}`} />
                   {liveM ? (
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600">
                       <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />

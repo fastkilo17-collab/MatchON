@@ -16,8 +16,9 @@ import {
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import { fmtTime, playersNick, scoreText, teamName } from '../utils/bracket';
+import { cleanLiveUrl } from '../lib/liveUrl';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
-import { MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
+import { LiveButton, MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 
 function CourtMenu({ name, maintenance, canCancelCall, onCancelCall, onToggle, onDelete }: { name: string; maintenance: boolean; canCancelCall: boolean; onCancelCall: () => void; onToggle: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
@@ -62,7 +63,10 @@ export function CourtsPage() {
     setCourtQueue,
     cancelCourtCall,
     can,
+    setCourtLive,
   } = useMatchON();
+
+  const [liveEdit, setLiveEdit] = useState<{ id: string; name: string; url: string } | null>(null);
 
   const [callCourtNo, setCallCourtNo] = useState<number | null>(null);
   const [scoreMatch, setScoreMatch] = useState<Match | null>(null);
@@ -176,6 +180,17 @@ export function CourtsPage() {
                   </div>
                   <span className={`text-xs font-bold shrink-0 ${statusMeta.textCls}`}>{statusMeta.label}{kind === 'off' ? ' · พับการ์ด' : ''}</span>
                 </div>
+
+                {kind !== 'off' && (court.live_url || (state.role === 'organizer' && can('court'))) && (
+                  <div className="flex items-center justify-between gap-2">
+                    <LiveButton url={court.live_url} title={`ไลฟ์ ${court.name}`} />
+                    {state.role === 'organizer' && can('court') && (
+                      <button type="button" onClick={() => setLiveEdit({ id: court.id, name: court.name, url: court.live_url || '' })} className="ml-auto min-h-[34px] px-3 rounded-lg bg-slate-100 text-xs font-semibold text-slate-600">
+                        {court.live_url ? 'แก้ลิงก์ไลฟ์' : '+ ลิงก์ไลฟ์'}
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {kind === 'off' ? null : m ? (
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
@@ -389,6 +404,31 @@ export function CourtsPage() {
       </ResponsiveSheet>
 
       <MatchScoreSheet match={scoreMatch} onClose={() => setScoreMatch(null)} />
+
+      <ResponsiveSheet open={!!liveEdit} onClose={() => setLiveEdit(null)} title={`ลิงก์ไลฟ์ ${liveEdit?.name || ''}`}>
+        {liveEdit && (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (liveEdit.url.trim() && !cleanLiveUrl(liveEdit.url)) return toast('ลิงก์ไลฟ์ต้องขึ้นต้นด้วย https://', 'err');
+              setCourtLive(liveEdit.id, cleanLiveUrl(liveEdit.url));
+              setLiveEdit(null);
+            }}
+          >
+            <input
+              value={liveEdit.url}
+              onChange={(e) => setLiveEdit({ ...liveEdit, url: e.target.value })}
+              placeholder="https://www.facebook.com/…/videos/…"
+              inputMode="url"
+              autoCapitalize="none"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+            />
+            <p className="text-[11px] text-slate-500">เว้นว่างแล้วบันทึก = ลบลิงก์ · ไลฟ์ต้องตั้งเป็นสาธารณะ</p>
+            <button type="submit" className="w-full min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-bold">บันทึก</button>
+          </form>
+        )}
+      </ResponsiveSheet>
     </div>
   );
 }

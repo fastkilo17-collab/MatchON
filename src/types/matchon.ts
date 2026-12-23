@@ -42,6 +42,8 @@ export interface Tournament {
   id: string;
   slug: string;
   short_link?: string;
+  /** ลิงก์ไลฟ์ของรายการ (ว่าง = ไม่แสดงปุ่มดูไลฟ์) */
+  live_url?: string;
   name: string;
   venue: string;
   description: string;
@@ -159,6 +161,8 @@ export interface Court {
   status: CourtStatus;
   /** คิวแมตช์ถัดไปที่จะถูกเรียกลงสนามอัตโนมัติเมื่อสนามว่าง (id แมตช์ เรียงตามลำดับ) */
   queue?: string[];
+  /** ลิงก์ไลฟ์ประจำสนาม */
+  live_url?: string | null;
 }
 
 /** แผนรอบน็อคเอาท์ล่วงหน้า: แสดงให้นักกีฬาเห็นว่าอันดับของกลุ่มไหนจะไปเจอกัน และผู้จัดกำหนดเองได้ */

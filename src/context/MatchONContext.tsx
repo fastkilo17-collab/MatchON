@@ -141,6 +141,7 @@ interface MatchONContextValue {
   addCourt: () => void;
   deleteCourt: (courtId: string) => void;
   setCourtQueue: (courtId: string, ids: string[]) => void;
+  setCourtLive: (courtId: string, url: string) => void;
   restoreBackup: (bk: any) => { ok: boolean; msg: string };
   addRulePreset: (rule: Omit<RulePreset, 'id'>) => void;
   deleteRulePreset: (id: string) => void;
@@ -1535,6 +1536,11 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     [state.tournaments, isManagerOf],
   );
 
+  const setCourtLive = useCallback((courtId: string, url: string) => {
+    setState((prev) => ({ ...prev, courts: prev.courts.map((c) => (c.id === courtId ? { ...c, live_url: url || null } : c)) }));
+    toast(url ? 'บันทึกลิงก์ไลฟ์แล้ว' : 'ลบลิงก์ไลฟ์แล้ว');
+  }, [toast]);
+
   const setCourtQueue = useCallback((courtId: string, ids: string[]) => {
     setState((prev) => ({ ...prev, courts: prev.courts.map((c) => (c.id === courtId ? { ...c, queue: ids } : c)) }));
   }, []);
@@ -1793,6 +1799,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     addCourt,
     deleteCourt,
     setCourtQueue,
+    setCourtLive,
     restoreBackup,
     addRulePreset,
     deleteRulePreset,

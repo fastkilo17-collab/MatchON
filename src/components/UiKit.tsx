@@ -1,11 +1,12 @@
 import { ScrollLock } from '../lib/scrollLock';
 import { createPortal } from 'react-dom';
 import React, { useEffect, useMemo } from 'react';
-import { ArrowLeft, Share2, X } from 'lucide-react';
+import { ArrowLeft, Radio, Share2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import QRCode from 'qrcode';
 import { photoUrl } from '../lib/supabase';
 import type { Registration } from '../types/matchon';
+import { cleanLiveUrl } from '../lib/liveUrl';
 
 /**
  * Mobile-first Bottom Sheet on small screens, clean centered Modal on desktop.
@@ -224,6 +225,21 @@ export function clipEmbed(url: string): { kind: 'iframe' | 'video' | 'none'; src
   return { kind: 'none', src: u, ratio: '16/9' };
 }
 
+/** ปุ่ม "ดูไลฟ์": ไม่มีลิงก์ = ไม่แสดง, โหลดวิดีโอเมื่อกดเท่านั้น */
+export function LiveButton({ url, title, label = 'ดูไลฟ์', className = '' }: { url?: string | null; title?: string; label?: string; className?: string }) {
+  const [open, setOpen] = React.useState(false);
+  const u = cleanLiveUrl(url || '');
+  if (!u) return null;
+  return (
+    <>
+      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-red-600 text-white text-xs font-bold shrink-0 ${className}`}>
+        <Radio className="w-4 h-4" /> {label}
+      </button>
+      <ClipModal url={open ? u : null} title={title || 'ไลฟ์สด'} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
 /** Popup เล่นคลิปในหน้าเว็บ */
 export function ClipModal({ url, title, onClose }: { url: string | null; title?: string; onClose: () => void }) {
   if (!url) return null;
@@ -245,7 +261,7 @@ export function ClipModal({ url, title, onClose }: { url: string | null; title?:
         {e.kind === 'video' && <video src={e.src} controls autoPlay playsInline className="w-full max-h-[70vh] rounded-xl bg-black" />}
         {e.kind === 'none' && <div className="rounded-xl bg-white/10 text-white text-sm p-4 text-center">ลิงก์นี้เล่นในหน้าเว็บไม่ได้ กดปุ่มด้านล่างเพื่อเปิดดู</div>}
         <a href={url} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-xl bg-white text-slate-800 text-sm font-semibold grid place-items-center">
-          เปิดในแท็บใหม่ (ถ้าคลิปไม่ขึ้น)
+          เปิดในแท็บใหม่ (ถ้าวิดีโอไม่ขึ้น)
         </a>
       </div>
     </div>,
