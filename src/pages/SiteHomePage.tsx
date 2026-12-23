@@ -5,6 +5,8 @@ import { isByeMatch, tourStage, byNearestDate } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
 import { QrCodeSvg } from '../components/UiKit';
 import { ADMIN_CONTACT_URL } from '../lib/line';
+
+const FACEBOOK_URL = 'https://www.facebook.com/share/1HAS4WNLEA/';
 import { PosterStrip } from './PostersPage';
 import { CatLine, DateChip, RegMeter, StageBadge, TourButtons, VenueLine } from '../components/TourCard';
 
@@ -246,10 +248,15 @@ export function SiteHomePage() {
         </div>
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="hidden sm:block bg-white p-2 rounded-xl shrink-0"><QrCodeSvg value={ADMIN_CONTACT_URL} size={104} /></div>
-          <div className="text-xs text-white/80">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดปุ่มด้านล่าง</span></div>
-          <a href={ADMIN_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-block">
-            <img src="https://scdn.line-apps.com/n/line_add_friends/btn/th.png" alt="ติดต่อ แอดมิน ผู้ดูแลระบบ" height={36} style={{ height: 36 }} />
-          </a>
+          <div className="text-xs text-white/80">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดไอคอนด้านล่าง</span></div>
+          <div className="flex items-center gap-3">
+            <a href={ADMIN_CONTACT_URL} target="_blank" rel="noopener noreferrer" aria-label="เพิ่มเพื่อนไลน์ admin" title="LINE" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#06C755] shadow active:scale-95 transition">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="#fff" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 3.96 3.55 7.28 8.35 7.92.33.07.77.22.88.5.1.25.07.65.03.9l-.14.85c-.04.25-.2.99.87.54 1.07-.45 5.78-3.4 7.89-5.82C21.3 14.3 22 12.75 22 11c0-4.42-4.48-8-10-8Zm-3.6 10.2H6.3a.5.5 0 0 1-.5-.5V9.1a.5.5 0 0 1 1 0v3.1h1.6a.5.5 0 0 1 0 1Zm2.2-.5a.5.5 0 0 1-1 0V9.1a.5.5 0 0 1 1 0v3.6Zm5.1 0a.5.5 0 0 1-.9.3l-1.9-2.6v2.3a.5.5 0 0 1-1 0V9.1a.5.5 0 0 1 .9-.3l1.9 2.6V9.1a.5.5 0 0 1 1 0v3.6Zm3.2-2.1a.5.5 0 0 1 0 1h-1.1v.6h1.1a.5.5 0 0 1 0 1h-1.6a.5.5 0 0 1-.5-.5V9.1a.5.5 0 0 1 .5-.5h1.6a.5.5 0 0 1 0 1h-1.1v1Z"/></svg>
+            </a>
+            <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Facebook MatchON" title="Facebook" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#1877F2] shadow active:scale-95 transition">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><path d="M14 8.5V6.9c0-.7.2-1.1 1.2-1.1H17V3h-2.6C11.8 3 10.7 4.5 10.7 6.7v1.8H8.5V11.5h2.2V21H14v-9.5h2.6l.4-3H14Z"/></svg>
+            </a>
+          </div>
         </div>
       </section>
       <div className="text-center text-[11px] leading-relaxed text-slate-400">
