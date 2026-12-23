@@ -136,7 +136,7 @@ export function PostersPage() {
         ><Share2 className="w-5 h-5" /></button>
         <button type="button" onClick={() => navigate('site')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/80 min-h-[36px]"><ArrowLeft className="w-4 h-4" /> หน้าหลัก</button>
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์รายการทั่วประเทศ</h2>
-        <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง · ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
+        <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง<br />ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
       </div>
 
       <div className="space-y-3">

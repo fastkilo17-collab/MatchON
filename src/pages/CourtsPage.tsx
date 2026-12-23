@@ -175,22 +175,17 @@ export function CourtsPage() {
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center flex-wrap gap-2 min-w-0">
                     <h3 className={`font-display text-lg font-bold truncate ${kind === 'off' ? 'text-slate-500' : 'text-slate-900'}`}>{court.name}</h3>
-                  </div>
-                  <span className={`text-xs font-bold shrink-0 ${statusMeta.textCls}`}>{statusMeta.label}{kind === 'off' ? ' · พับการ์ด' : ''}</span>
-                </div>
-
-                {kind !== 'off' && (court.live_url || (state.role === 'organizer' && can('court'))) && (
-                  <div className="flex items-center justify-between gap-2">
-                    <LiveButton url={court.live_url} title={`ไลฟ์ ${court.name}`} />
-                    {state.role === 'organizer' && can('court') && (
-                      <button type="button" onClick={() => setLiveEdit({ id: court.id, name: court.name, url: court.live_url || '' })} className="ml-auto min-h-[34px] px-3 rounded-lg bg-slate-100 text-xs font-semibold text-slate-600">
+                    {kind !== 'off' && <LiveButton url={court.live_url} title={`ไลฟ์ ${court.name}`} className="min-h-[30px]! px-2.5! rounded-lg!" />}
+                    {kind !== 'off' && state.role === 'organizer' && can('court') && (
+                      <button type="button" onClick={() => setLiveEdit({ id: court.id, name: court.name, url: court.live_url || '' })} className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 whitespace-nowrap">
                         {court.live_url ? 'แก้ลิงก์ไลฟ์' : '+ ลิงก์ไลฟ์'}
                       </button>
                     )}
                   </div>
-                )}
+                  <span className={`text-xs font-bold shrink-0 ${statusMeta.textCls}`}>{statusMeta.label}{kind === 'off' ? ' · พับการ์ด' : ''}</span>
+                </div>
 
                 {kind === 'off' ? null : m ? (
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
