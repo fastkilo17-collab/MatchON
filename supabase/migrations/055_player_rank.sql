@@ -1,0 +1,1 @@
+-- 055: player_rank (อันดับจากผลงานรายการ 12 เดือน) ใน player_profile — applied via Supabase MCP

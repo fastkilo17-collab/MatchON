@@ -8,7 +8,7 @@ export type ProfileRef = { reg: string; slot: 1 | 2 };
 
 type Match = { label: string | null; opp: string; sets: [number, number][]; result: 'win' | 'lose' | 'draw'; delta: number | null };
 type Entry = { tournament: string; date: string | null; category: string; test: boolean; partner: string | null; matches: Match[] };
-type Data = { name: string; nick: string | null; photo: string | null; level: string | null; points: Record<'singles' | 'doubles', { points: number; games: number }> | null; entries: Entry[] };
+type Data = { name: string; nick: string | null; photo: string | null; level: string | null; points: Record<'singles' | 'doubles', { points: number; games: number }> | null; entries: Entry[]; rank?: { level: string; kind: 'singles' | 'doubles'; points: number; pos: number; total: number }[] };
 const LEVELS = ['BG', 'N', 'S', 'P', 'C'];
 
 const RESULT = {
@@ -78,6 +78,24 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
                   {LEVELS.map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </label>
+            )}
+            <h3 className="text-sm font-bold">Rank บน MatchON</h3>
+            {!data.rank?.length && <div className="text-sm text-slate-400">ยังไม่มีอันดับ</div>}
+            {!!data.rank?.length && (
+              <div className="space-y-2">
+                {data.rank.map((r) => (
+                  <div key={r.level + r.kind} className="flex items-center justify-between gap-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold">{r.kind === 'singles' ? 'เดี่ยว' : 'คู่'} · มือ {r.level}</div>
+                      <div className="text-[11px] text-slate-500">{r.points} คะแนนผลงาน (12 เดือน)</div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-xl font-bold text-amber-700">#{r.pos}</div>
+                      <div className="text-[11px] text-slate-500">จาก {r.total} คน</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
             {data.points && data.level && (
               <div className="grid grid-cols-2 gap-2">

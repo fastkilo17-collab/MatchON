@@ -210,7 +210,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
     const sk = (k: 'name' | 'nick' | 'phone' | 'year' | 'history' | 'video') => (v: string) => set({ [`p${n}_${k}`]: v } as Partial<Draft>);
     return (
       <Section icon={Users} title={doubles ? `นักกีฬาคนที่ ${n}` : 'นักกีฬา'} aside={edit ? undefined : (
-        <button type="button" onClick={() => setProfSlot(n === 1 ? 1 : 2)} className="shrink-0 -my-1 min-h-[36px] px-2.5 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">โปรไฟล์</button>
+        <button type="button" onClick={() => setProfSlot(n === 1 ? 1 : 2)} className="shrink-0 -my-1 min-h-[36px] px-2.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-semibold">โปรไฟล์</button>
       )}>
         {edit && d ? (
           <div className="space-y-3">
