@@ -2,7 +2,7 @@ import { catTotal as catTotalOf } from '../utils/bracket';
 import { RosterPage } from './RosterPage';
 import { AthleteCard, AthleteSheet } from '../components/AthleteSheet';
 import React, { useEffect, useState } from 'react';
-import {
+import { Camera,
   CheckCircle2,
   Download,
   Plus,
@@ -62,8 +62,10 @@ function ManageAthletes() {
     p1_name: '',
     p1_nick: '',
     p1_phone: '',
+    p1_age: '',
     p2_name: '',
     p2_nick: '',
+    p2_age: '',
   });
 
   useEffect(() => {
@@ -148,12 +150,14 @@ function ManageAthletes() {
           p1_name: newReg.p1_name.trim(),
           p1_nick: newReg.p1_nick.trim() || newReg.p1_name.trim().split(' ')[0],
           p1_phone: newReg.p1_phone.trim(),
+          p1_year: yearFromAge(newReg.p1_age),
           p1_photo: ph1,
           p2_name: newReg.p2_name.trim() || undefined,
           p2_nick: newReg.p2_nick.trim() || undefined,
+          p2_year: yearFromAge(newReg.p2_age),
           p2_photo: ph2,
         },
-        { autoConfirm: true, payStatus: 'paid' },
+        { autoConfirm: false, payStatus: 'unpaid' },
       );
     } catch (err: any) {
       toast(err?.message || 'อัปโหลดรูปไม่สำเร็จ', 'err');
@@ -162,7 +166,7 @@ function ManageAthletes() {
     setAddOpen(false);
     setF1(null);
     setF2(null);
-    setNewReg({ category_id: '', club: '', p1_name: '', p1_nick: '', p1_phone: '', p2_name: '', p2_nick: '' });
+    setNewReg({ category_id: '', club: '', p1_name: '', p1_nick: '', p1_phone: '', p1_age: '', p2_name: '', p2_nick: '', p2_age: '' });
   };
 
   const selectedCatObj = catMap[newReg.category_id || tCategories[0]?.id || ''];
@@ -302,7 +306,7 @@ function ManageAthletes() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="เพิ่มนักกีฬา / ทีมเข้าแข่งขัน"
-        subtitle="เพิ่มโดยผู้จัด สถานะจะถูกยืนยันและชำระเงินทันที"
+        subtitle="เพิ่มโดยผู้จัด สถานะเริ่มต้น: รอประเมิน · ยังไม่ชำระ"
       >
         <form onSubmit={handleAddSubmit} className="space-y-3.5">
           <label className="block space-y-1">
@@ -328,25 +332,8 @@ function ManageAthletes() {
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">ชื่อผู้เล่น 1 *</span>
-              <input
-                required
-                value={newReg.p1_name}
-                onChange={(e) => setNewReg({ ...newReg, p1_name: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">ชื่อเล่น 1</span>
-              <input
-                value={newReg.p1_nick}
-                onChange={(e) => setNewReg({ ...newReg, p1_nick: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
-              />
-            </label>
-          </div>
+          <PlayerRow n={1} required name={newReg.p1_name} nick={newReg.p1_nick} age={newReg.p1_age} file={f1} onFile={setF1}
+            onChange={(k, v) => setNewReg({ ...newReg, [`p1_${k}`]: v })} />
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">เบอร์โทร</span>
             <input
@@ -356,35 +343,10 @@ function ManageAthletes() {
               className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
             />
           </label>
-
           {selectedCatObj?.kind === 'doubles' && (
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-slate-700">ชื่อผู้เล่น 2</span>
-                <input
-                  value={newReg.p2_name}
-                  onChange={(e) => setNewReg({ ...newReg, p2_name: e.target.value })}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-slate-700">ชื่อเล่น 2</span>
-                <input
-                  value={newReg.p2_nick}
-                  onChange={(e) => setNewReg({ ...newReg, p2_nick: e.target.value })}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
-                />
-              </label>
-            </div>
+            <PlayerRow n={2} name={newReg.p2_name} nick={newReg.p2_nick} age={newReg.p2_age} file={f2} onFile={setF2}
+              onChange={(k, v) => setNewReg({ ...newReg, [`p2_${k}`]: v })} />
           )}
-          <label className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-slate-300 cursor-pointer">
-            <span className="text-xs font-semibold text-slate-700">รูปผู้เล่น 1 * {f1 ? '✓ ' + f1.name : '(แตะเพื่อเลือกรูป)'}</span>
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => setF1(e.target.files?.[0] || null)} />
-          </label>
-          <label className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-slate-300 cursor-pointer">
-            <span className="text-xs font-semibold text-slate-700">รูปผู้เล่น 2 (ถ้ามีผู้เล่น 2) * {f2 ? '✓ ' + f2.name : '(แตะเพื่อเลือกรูป)'}</span>
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => setF2(e.target.files?.[0] || null)} />
-          </label>
 
           <button
             type="submit"
@@ -394,6 +356,46 @@ function ManageAthletes() {
           </button>
         </form>
       </ResponsiveSheet>
+    </div>
+  );
+}
+
+/** อายุ -> ปีเกิด พ.ศ. (ระบบเก็บเป็นปีเกิด) */
+const yearFromAge = (v: string): number | null => {
+  const a = Number(v);
+  return a >= 3 && a <= 99 ? new Date().getFullYear() + 543 - a : null;
+};
+
+/** บรรทัดเดียว: ชื่อ · ชื่อเล่น · อายุ · ปุ่มเลือกรูป */
+function PlayerRow({ n, required, name, nick, age, file, onFile, onChange }: {
+  n: 1 | 2; required?: boolean; name: string; nick: string; age: string; file: File | null;
+  onFile: (f: File | null) => void; onChange: (k: 'name' | 'nick' | 'age', v: string) => void;
+}) {
+  const preview = React.useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const inp = 'w-full min-h-[44px] px-2.5 rounded-xl border border-slate-200 text-sm';
+  const lbl = 'text-xs font-semibold text-slate-700 whitespace-nowrap';
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.6fr)_48px_44px] gap-2 items-end">
+      <label className="block space-y-1 min-w-0">
+        <span className={lbl}>ชื่อผู้เล่น {n}{required ? ' *' : ''}</span>
+        <input required={required} value={name} onChange={(e) => onChange('name', e.target.value)} className={inp} />
+      </label>
+      <label className="block space-y-1 min-w-0">
+        <span className={lbl}>ชื่อเล่น</span>
+        <input value={nick} onChange={(e) => onChange('nick', e.target.value)} className={inp} />
+      </label>
+      <label className="block space-y-1">
+        <span className={lbl}>อายุ</span>
+        <input inputMode="numeric" maxLength={2} value={age} onChange={(e) => onChange('age', e.target.value.replace(/\D/g, ''))} className={`${inp} px-1! text-center`} />
+      </label>
+      <label className="block space-y-1 cursor-pointer">
+        <span className={`${lbl} block text-center`}>รูป *</span>
+        <span className="w-11 h-11 grid place-items-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-500">
+          {preview ? <img src={preview} alt={`รูปผู้เล่น ${n}`} className="w-full h-full object-cover" /> : <Camera className="w-5 h-5" />}
+        </span>
+        <input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0] || null)} />
+      </label>
     </div>
   );
 }
