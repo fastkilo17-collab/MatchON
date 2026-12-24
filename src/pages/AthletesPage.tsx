@@ -133,7 +133,9 @@ function ManageAthletes() {
     e.preventDefault();
     const cid = newReg.category_id || tCategories[0]?.id;
     if (!cid || !newReg.p1_name.trim()) return;
-    const hasP2 = !!newReg.p2_name.trim();
+    const isDoubles = catMap[cid]?.kind === 'doubles';
+    if (isDoubles && !newReg.p2_name.trim()) { toast('กรุณากรอกชื่อผู้เล่น 2', 'err'); return; }
+    const hasP2 = isDoubles;
     if (!f1 || (hasP2 && !f2)) {
       toast('กรุณาแนบรูปนักกีฬาให้ครบ (บังคับ)', 'err');
       return;
@@ -152,8 +154,8 @@ function ManageAthletes() {
           p1_phone: newReg.p1_phone.trim(),
           p1_year: yearFromAge(newReg.p1_age),
           p1_photo: ph1,
-          p2_name: newReg.p2_name.trim() || undefined,
-          p2_nick: newReg.p2_nick.trim() || undefined,
+          p2_name: hasP2 ? newReg.p2_name.trim() : undefined,
+          p2_nick: hasP2 ? newReg.p2_nick.trim() || newReg.p2_name.trim().split(' ')[0] : undefined,
           p2_year: yearFromAge(newReg.p2_age),
           p2_photo: ph2,
         },
@@ -344,7 +346,7 @@ function ManageAthletes() {
             />
           </label>
           {selectedCatObj?.kind === 'doubles' && (
-            <PlayerRow n={2} name={newReg.p2_name} nick={newReg.p2_nick} age={newReg.p2_age} file={f2} onFile={setF2}
+            <PlayerRow n={2} required name={newReg.p2_name} nick={newReg.p2_nick} age={newReg.p2_age} file={f2} onFile={setF2}
               onChange={(k, v) => setNewReg({ ...newReg, [`p2_${k}`]: v })} />
           )}
 
