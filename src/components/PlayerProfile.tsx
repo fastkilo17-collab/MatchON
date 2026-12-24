@@ -6,9 +6,10 @@ import { useMatchON } from '../context/MatchONContext';
 
 export type ProfileRef = { reg: string; slot: 1 | 2 };
 
-type Match = { label: string | null; opp: string; sets: [number, number][]; result: 'win' | 'lose' | 'draw' };
-type Entry = { tournament: string; date: string | null; category: string; partner: string | null; matches: Match[] };
-type Data = { name: string; nick: string | null; photo: string | null; level: string | null; entries: Entry[] };
+type Match = { label: string | null; opp: string; sets: [number, number][]; result: 'win' | 'lose' | 'draw'; delta: number | null };
+type Entry = { tournament: string; date: string | null; category: string; test: boolean; partner: string | null; matches: Match[] };
+type Data = { name: string; nick: string | null; photo: string | null; level: string | null; points: Record<'singles' | 'doubles', { points: number; games: number }> | null; entries: Entry[] };
+const LEVELS = ['BG', 'N', 'S', 'P', 'C'];
 
 const RESULT = {
   win: ['ชนะ', 'bg-emerald-100 text-emerald-700'],
@@ -74,9 +75,27 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
                 <select value="" onChange={(e) => e.target.value && void saveLevel(e.target.value === 'auto' ? '' : e.target.value)} className="min-h-[40px] rounded-xl border border-slate-200 px-2 text-sm">
                   <option value="">เลือก…</option>
                   <option value="auto">อัตโนมัติ (จากรายการแรก)</option>
-                  {['BG', 'N', 'S', 'P', 'C'].map((v) => <option key={v} value={v}>{v}</option>)}
+                  {LEVELS.map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </label>
+            )}
+            {data.points && data.level && (
+              <div className="grid grid-cols-2 gap-2">
+                {([['singles', 'คะแนนเดี่ยว'], ['doubles', 'คะแนนคู่']] as const).map(([k, title]) => {
+                  const p = data.points![k];
+                  const i = LEVELS.indexOf(data.level!);
+                  const base = (i + 1) * 100;
+                  const up = i < 4 && p.points >= base + 100;
+                  const down = i > 0 && p.points < base - 20;
+                  return (
+                    <div key={k} className="rounded-xl bg-blue-50 p-2 text-center">
+                      <div className="text-xl font-bold text-blue-800">{p.points}</div>
+                      <div className="text-[11px] text-slate-500">{title} · {p.games} แมตช์</div>
+                      {(up || down) && <div className={`text-[11px] font-bold ${up ? 'text-emerald-700' : 'text-rose-700'}`}>ถึงเกณฑ์{up ? `เลื่อนเป็น ${LEVELS[i + 1]}` : `ลดเป็น ${LEVELS[i - 1]}`} (รอผู้ดูแลยืนยัน)</div>}
+                    </div>
+                  );
+                })}
+              </div>
             )}
             <div className="grid grid-cols-4 gap-2 text-center">
               {[['แข่ง', all.length], ['ชนะ', count('win')], ['แพ้', count('lose')], ['เสมอ', count('draw')]].map(([k, v]) => (
@@ -91,7 +110,7 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
             {data.entries.map((e, i) => (
               <div key={i} className="rounded-xl border border-slate-200 p-3 space-y-2">
                 <div>
-                  <div className="text-sm font-semibold">{e.tournament}</div>
+                  <div className="text-sm font-semibold">{e.tournament}{e.test && <span className="ml-1 text-[11px] font-normal text-amber-600">(ทดสอบ ไม่นับคะแนน)</span>}</div>
                   <div className="text-xs text-slate-500">{[thDate(e.date), e.category, e.partner && `คู่กับ ${e.partner}`].filter(Boolean).join(' · ')}</div>
                 </div>
                 {!e.matches.length && <div className="text-xs text-slate-400">ยังไม่มีผลการแข่ง</div>}
@@ -102,7 +121,10 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
                       <div className="break-words">พบ {m.opp}</div>
                       {m.label && <div className="text-slate-400">{m.label}</div>}
                     </div>
-                    <div className="shrink-0 font-semibold tabular-nums">{m.sets.map((s) => `${s[0]}-${s[1]}`).join(', ')}</div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <div className="font-semibold">{m.sets.map((s) => `${s[0]}-${s[1]}`).join(', ')}</div>
+                      {m.delta != null && <div className="text-slate-400">{m.delta > 0 ? `+${m.delta}` : m.delta} คะแนน</div>}
+                    </div>
                   </div>
                 ))}
               </div>

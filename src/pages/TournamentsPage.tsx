@@ -90,6 +90,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     rules_text: '',
     notice: '',
     short_link: '',
+    is_test: false,
     live_url: '',
   });
 
@@ -169,6 +170,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       rules_text: '',
       notice: '',
       short_link: '',
+      is_test: false,
       live_url: '',
     });
     setTSheetOpen(true);
@@ -196,6 +198,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       rules_text: t.rules_text || '',
       notice: t.notice || '',
       short_link: t.short_link || '',
+      is_test: !!t.is_test,
       live_url: t.live_url || '',
     });
     setTSheetOpen(true);
@@ -257,6 +260,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       ...(organizer_id ? { organizer_id } : {}),
       name: tForm.name.trim(),
       short_link: shortV,
+      is_test: isAdmin ? tForm.is_test : !!editingT?.is_test,
       live_url: cleanLiveUrl(tForm.live_url),
       venue: tForm.venue.trim(),
       description: tForm.description.trim(),
@@ -633,6 +637,12 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               <span className="block text-[11px] text-slate-500 break-all">
                 {shortError(tForm.short_link.replace(/-+$/, '')) || (tForm.short_link ? `ลิงก์: ${window.location.origin}/${tForm.short_link.replace(/-+$/, '')}` : 'ใช้ a-z 0-9 และขีด (-) เมื่อตั้งแล้ว ปุ่มแชร์จะใช้ลิงก์สั้นนี้ (เฉพาะเว็บบน Cloudflare)')}
               </span>
+            </label>
+          )}
+          {isAdmin && (
+            <label className="flex items-center gap-2 min-h-[44px]">
+              <input type="checkbox" checked={tForm.is_test} onChange={(e) => setTForm({ ...tForm, is_test: e.target.checked })} className="w-5 h-5" />
+              <span className="text-sm font-semibold text-slate-700">รายการทดสอบ (ไม่นับคะแนนมือ)</span>
             </label>
           )}
           <label className="block space-y-1">

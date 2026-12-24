@@ -1,0 +1,1 @@
+-- 052: tournaments.is_test (super_admin เท่านั้น), คะแนนมือใน player_profile — applied via Supabase MCP

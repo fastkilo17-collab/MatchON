@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Camera, ExternalLink, Film, Lock, MessageSquare, Pencil, Phone, ReceiptText, Trash2, Trophy, Users } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { ResponsiveSheet, PhotoThumb, PhotoLightbox, TeamAvatars, ClipModal } from './UiKit';
+import PlayerProfile from './PlayerProfile';
 import { rpcSubmitSlip, rpcUpdateRegistration, slipSignedUrl } from '../lib/db';
 import { uploadPhoto } from '../lib/supabase';
 import { PAY_TH, REG_STATUS_TH, baht, catTotal, fmtDate, shuttleText, teamName } from '../utils/bracket';
@@ -101,6 +102,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   const [d, setD] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [slipSrc, setSlipSrc] = useState<string | null>(null);
+  const [profSlot, setProfSlot] = useState<0 | 1 | 2>(0);
   const [clip, setClip] = useState<{ url: string; title: string } | null>(null);
   const [noteEdit, setNoteEdit] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
@@ -207,7 +209,9 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
     const dn = (k: 'name' | 'nick' | 'phone' | 'year' | 'photo' | 'history' | 'video') => (d as any)[`p${n}_${k}`] as string;
     const sk = (k: 'name' | 'nick' | 'phone' | 'year' | 'history' | 'video') => (v: string) => set({ [`p${n}_${k}`]: v } as Partial<Draft>);
     return (
-      <Section icon={Users} title={doubles ? `นักกีฬาคนที่ ${n}` : 'นักกีฬา'}>
+      <Section icon={Users} title={doubles ? `นักกีฬาคนที่ ${n}` : 'นักกีฬา'} aside={edit ? undefined : (
+        <button type="button" onClick={() => setProfSlot(n === 1 ? 1 : 2)} className="shrink-0 -my-1 min-h-[36px] px-2.5 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">โปรไฟล์</button>
+      )}>
         {edit && d ? (
           <div className="space-y-3">
             <div className="flex items-center gap-3">
@@ -230,7 +234,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
           </div>
         ) : (
           <div className={doubles ? 'flex flex-col items-center gap-2 text-center' : 'flex items-center gap-3.5'}>
-            <PhotoThumb photo={photo} name={nm} nick={n === 1 ? live.p1_nick : live.p2_nick} size={52} prof={{ reg: live.id, slot: n === 1 ? 1 : 2 }} />
+            <PhotoThumb photo={photo} name={nm} nick={n === 1 ? live.p1_nick : live.p2_nick} size={52} />
             <div className="min-w-0 space-y-0.5">
               <div className="text-base font-bold text-slate-900 break-words">{nm}</div>
               <div className="text-xs text-slate-500">ชื่อเล่น {nk && nk !== nm ? nk : nk || '-'}</div>
@@ -422,6 +426,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
         )}
       </ResponsiveSheet>
       <PhotoLightbox src={slipSrc} caption="สลิปโอนเงิน" onClose={() => setSlipSrc(null)} />
+      {profSlot !== 0 && <PlayerProfile target={{ reg: live.id, slot: profSlot }} onClose={() => setProfSlot(0)} />}
       <ClipModal url={clip?.url || null} title={clip?.title} onClose={() => setClip(null)} />
     </>
   );

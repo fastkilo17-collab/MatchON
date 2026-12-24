@@ -68,6 +68,7 @@ export interface Tournament {
   contact?: string;
   /** รายการแนะนำ (ติดดาวโดยผู้ดูแลเว็บ) */
   featured?: boolean;
+  is_test?: boolean;
 }
 
 export interface Category {
