@@ -1,0 +1,1 @@
+-- 054: count_from ของระดับมือ, ใช้ชื่อรุ่น (BG,N,S,P,C) เมื่อรุ่นไม่ได้ตั้ง level — applied via Supabase MCP
