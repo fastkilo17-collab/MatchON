@@ -1,0 +1,1 @@
+-- 049: players อ่าน/แก้ได้เฉพาะเจ้าของแถวและ super_admin; anon ไม่มีสิทธิ์ — applied via Supabase MCP
