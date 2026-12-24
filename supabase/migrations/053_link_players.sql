@@ -1,0 +1,1 @@
+-- 053: trigger ผูกใบสมัครกับ players เสมอ + เติมย้อนหลัง — applied via Supabase MCP
