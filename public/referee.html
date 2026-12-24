@@ -279,6 +279,10 @@ body.fill #gear2{display:grid}
 .livep:not(.idle){animation:slowblink 2.6s ease-in-out infinite}
 @keyframes slowblink{0%,100%{opacity:1}50%{opacity:.35}}
 .sheet{position:relative}
+.helpbtn{flex:none;background:#b91c1c;color:#fff;border-radius:14px;padding:10px 16px;font:700 20px 'Noto Sans Thai';white-space:nowrap}
+.helpbtn[hidden]{display:none}
+.hopt{background:#1e2f6b;border:2px solid #3b5bc4;border-radius:14px;padding:16px;font:700 19px 'Noto Sans Thai';color:#fff;text-align:left}
+.hopt.injury{background:#7f1d1d;border-color:#ef4444}
 .sheet h3{padding-right:44px}
 .xb{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;background:#1e293b;color:#e6ecff;font-size:20px;line-height:1;display:grid;place-items:center;z-index:2}
 .evh{display:block}
@@ -337,7 +341,7 @@ body.pt .logo .lgt{font-size:30px}body.pt .logo .lgi{width:36px;height:36px}
   <header class="hd">
     <div class="logo"><div class="lgr"><svg class="lgi" viewBox="0 0 64 64" fill="none"><g transform="rotate(-35 32 32)"><path d="M32 6c5 0 8 3 8 7l-2 16H26l-2-16c0-4 3-7 8-7Z" fill="#dbe6ff"/><path d="M26 13l-1 16M32 8v21M38 13l1 16M29 11l-1 18M35 11l1 18" stroke="#6f8be0" stroke-width="1.6" stroke-linecap="round"/><rect x="24" y="29" width="16" height="6" rx="3" fill="#2f74ff"/><path d="M26 35h12c0 8-3 17-6 19-3-2-6-11-6-19Z" fill="#fff"/></g></svg><span class="lgt"><b>Match</b><i>ON</i></span></div><small>Badminton Live Score</small></div>
     <div class="vdiv"></div>
-    <div class="ttl"><span class="cup">🏆</span><div><strong id="tname">การแข่งขัน</strong><span id="tsub">สนาม –</span></div></div>
+    <div class="ttl"><span class="cup">🏆</span><div><strong id="tname">การแข่งขัน</strong><span id="tsub">สนาม –</span></div><button type="button" id="helpBtn" class="helpbtn" hidden>🆘 ช่วยเหลือ</button></div>
     <div class="livep idle" id="livep"><i></i><span id="livetxt">OFFLINE</span></div>
     <div class="vdiv"></div>
     <div class="clk"><svg viewBox="0 0 24 24" fill="none" stroke="#9fb5f5" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg><span class="num" id="clock">--:--:--</span></div>
@@ -396,6 +400,11 @@ body.pt .logo .lgt{font-size:30px}body.pt .logo .lgi{width:36px;height:36px}
     <label class="rad"><input type="radio" name="fitmode" value="fit"> Fit screen <small>เห็นทั้งหน้า คงสัดส่วน อาจมีขอบดำ</small></label>
     <label class="rad"><input type="radio" name="fitmode" value="fill"> Fill screen <small>เต็มความกว้างจอ ไม่ตัด ไม่ยืดภาพ เลื่อนลงดูส่วนล่างได้</small></label></div>
   <button class="close" id="closeModal">ปิด</button>
+</div></div>
+<div class="modal" id="helpModal"><div class="sheet"><button class="xb" id="xHelp" aria-label="ปิด">✕</button><h3>ขอความช่วยเหลือ</h3>
+<button type="button" class="hopt" data-kind="organizer">📞 ติดต่อผู้จัด</button>
+<button type="button" class="hopt" data-kind="shuttle">🏸 แจ้งขอลูกเพิ่ม</button>
+<button type="button" class="hopt injury" data-kind="injury">🚑 แจ้งนักกีฬาบาดเจ็บ</button>
 </div></div>
 <div class="modal" id="evModal"><div class="sheet"><button class="xb" id="xEv" aria-label="ปิด">✕</button><h3>เหตุการณ์ทั้งหมด</h3><div class="evlist" id="evList"></div><button class="close" id="closeEv">ปิด</button></div></div>
 
@@ -822,6 +831,37 @@ setInterval(() => {
 }, 1000);
 $('clock').textContent = clockTxt(Date.now());
 if (prefs.wake) requestWake();
+
+/* ---------------- help: แจ้งผู้จัด ---------------- */
+const SB_URL = 'https://atjxzczutrenphivihyd.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF0anh6Y3p1dHJlbnBoaXZpaHlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NTM0OTgsImV4cCI6MjExMDEyOTQ5OH0.vQxAZo82FeCMfvnsyykwIbr7oeZTT1DZS_GeZ26PQCE';
+const HELP_NAME = { organizer: 'ติดต่อผู้จัด', shuttle: 'ขอลูกเพิ่ม', injury: 'นักกีฬาบาดเจ็บ' };
+if (liveId && secret) {
+  $('helpBtn').hidden = false;
+  $('helpBtn').onclick = () => $('helpModal').classList.add('on');
+  $('xHelp').onclick = () => $('helpModal').classList.remove('on');
+  $('helpModal').addEventListener('click', (e) => { if (e.target.id === 'helpModal') $('helpModal').classList.remove('on'); });
+  let sending = false;
+  document.querySelectorAll('.hopt').forEach((b) => { b.onclick = async () => {
+    if (sending) return;
+    sending = true;
+    const kind = b.dataset.kind;
+    const info = [$('tsub').textContent, umpire && !$('tsub').textContent.includes(umpire) ? umpire : ''].filter(Boolean).join(' | ');
+    try {
+      const r = await fetch(SB_URL + '/rest/v1/rpc/send_help', {
+        method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_live: liveId, p_court: courtNo, p_key: secret, p_kind: kind, p_info: info }),
+      });
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).message) || r.status);
+      $('helpModal').classList.remove('on');
+      toast('ส่งแล้ว: ' + HELP_NAME[kind]);
+    } catch (e) {
+      toast('ส่งไม่สำเร็จ: ' + (e.message || e));
+    }
+    sending = false;
+  }; });
+}
 
 /* ---------------- start ---------------- */
 draw();

@@ -1,0 +1,1 @@
+-- 048: help_requests + send_help() (referee asks organizer) — applied via Supabase MCP

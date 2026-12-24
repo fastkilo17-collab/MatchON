@@ -30,6 +30,7 @@ import { AccountBox } from './AuthDialog';
 import { ScrollLock } from '../lib/scrollLock';
 import type { NavRoute, UserRole } from '../types/matchon';
 import { ToastStack, ResponsiveSheet } from './UiKit';
+import { HelpAlerts } from './HelpAlerts';
 import { fmtDate, fmtTime } from '../utils/bracket';
 
 export interface NavItem {
@@ -453,6 +454,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       <ToastStack toasts={toasts} />
+      <HelpAlerts />
     </div>
   );
 }
