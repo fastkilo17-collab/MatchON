@@ -1,0 +1,116 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ScrollLock } from '../lib/scrollLock';
+import { photoUrl, sb } from '../lib/supabase';
+import { useMatchON } from '../context/MatchONContext';
+
+export type ProfileRef = { reg: string; slot: 1 | 2 };
+
+type Match = { label: string | null; opp: string; sets: [number, number][]; result: 'win' | 'lose' | 'draw' };
+type Entry = { tournament: string; date: string | null; category: string; partner: string | null; matches: Match[] };
+type Data = { name: string; nick: string | null; photo: string | null; level: string | null; entries: Entry[] };
+
+const RESULT = {
+  win: ['ชนะ', 'bg-emerald-100 text-emerald-700'],
+  lose: ['แพ้', 'bg-rose-100 text-rose-700'],
+  draw: ['เสมอ', 'bg-slate-200 text-slate-600'],
+} as const;
+
+const thDate = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '');
+
+export default function PlayerProfile({ target, onClose }: { target: ProfileRef; onClose: () => void }) {
+  const { isAdmin, toast } = useMatchON();
+  const [data, setData] = useState<Data | null>(null);
+  const [state, setState] = useState<'load' | 'ok' | 'err'>('load');
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void sb.rpc('player_profile', { p_reg: target.reg, p_slot: target.slot }).then(({ data: d, error }) => {
+      if (!alive) return;
+      setData((d as Data) || null);
+      setState(error || !d ? 'err' : 'ok');
+    });
+    return () => { alive = false; };
+  }, [target.reg, target.slot, tick]);
+
+  const saveLevel = async (v: string) => {
+    const { error } = await sb.rpc('set_player_level', { p_reg: target.reg, p_slot: target.slot, p_level: v });
+    if (error) { toast(error.message, 'err'); return; }
+    toast('บันทึกระดับมือแล้ว', 'ok');
+    setTick((n) => n + 1);
+  };
+
+  const all = data?.entries.flatMap((e) => e.matches) || [];
+  const count = (r: Match['result']) => all.filter((m) => m.result === r).length;
+
+  return createPortal(
+    <div role="dialog" aria-label="โปรไฟล์นักกีฬา" onClick={(e) => { e.stopPropagation(); onClose(); }} className="fixed inset-0 z-[210] bg-black/70 flex items-end sm:items-center justify-center sm:p-4">
+      <ScrollLock />
+      <div onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-4 space-y-3 text-left text-slate-800">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-500">โปรไฟล์นักกีฬา</h2>
+          <button type="button" aria-label="ปิด" onClick={onClose} className="w-11 h-11 rounded-full bg-slate-100 text-lg">✕</button>
+        </div>
+        {state === 'load' && <div className="py-8 text-center text-sm text-slate-400">กำลังโหลด…</div>}
+        {state === 'err' && <div className="py-8 text-center text-sm text-slate-500">โหลดข้อมูลไม่สำเร็จ</div>}
+        {state === 'ok' && data && (
+          <>
+            <div className="flex items-center gap-3">
+              {data.photo ? (
+                <img src={photoUrl(data.photo)} alt={data.name} className="w-20 h-20 rounded-full object-cover bg-slate-100 shrink-0" />
+              ) : (
+                <span className="w-20 h-20 rounded-full bg-slate-200 text-slate-500 grid place-items-center text-2xl font-bold shrink-0">{[...data.name][0]}</span>
+              )}
+              <div className="min-w-0">
+                <div className="text-lg font-bold break-words">{data.name}</div>
+                {data.nick && <div className="text-sm text-slate-500">ชื่อเล่น {data.nick}</div>}
+                <div className="mt-1 inline-block rounded-full bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1">ระดับมือ {data.level || '-'}</div>
+              </div>
+            </div>
+            {isAdmin && (
+              <label className="flex items-center gap-2 text-xs text-slate-500">
+                แก้ระดับมือ (ผู้ดูแล)
+                <select value="" onChange={(e) => e.target.value && void saveLevel(e.target.value === 'auto' ? '' : e.target.value)} className="min-h-[40px] rounded-xl border border-slate-200 px-2 text-sm">
+                  <option value="">เลือก…</option>
+                  <option value="auto">อัตโนมัติ (จากรายการแรก)</option>
+                  {['BG', 'N', 'S', 'P', 'C'].map((v) => <option key={v} value={v}>{v}</option>)}
+                </select>
+              </label>
+            )}
+            <div className="grid grid-cols-4 gap-2 text-center">
+              {[['แข่ง', all.length], ['ชนะ', count('win')], ['แพ้', count('lose')], ['เสมอ', count('draw')]].map(([k, v]) => (
+                <div key={k} className="rounded-xl bg-slate-50 py-2">
+                  <div className="text-lg font-bold">{v}</div>
+                  <div className="text-[11px] text-slate-500">{k}</div>
+                </div>
+              ))}
+            </div>
+            <h3 className="text-sm font-bold">ประวัติการแข่ง</h3>
+            {!data.entries.length && <div className="text-sm text-slate-400">ยังไม่มีรายการที่ได้สิทธิ์แข่ง</div>}
+            {data.entries.map((e, i) => (
+              <div key={i} className="rounded-xl border border-slate-200 p-3 space-y-2">
+                <div>
+                  <div className="text-sm font-semibold">{e.tournament}</div>
+                  <div className="text-xs text-slate-500">{[thDate(e.date), e.category, e.partner && `คู่กับ ${e.partner}`].filter(Boolean).join(' · ')}</div>
+                </div>
+                {!e.matches.length && <div className="text-xs text-slate-400">ยังไม่มีผลการแข่ง</div>}
+                {e.matches.map((m, j) => (
+                  <div key={j} className="flex items-start gap-2 text-xs">
+                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-bold ${RESULT[m.result][1]}`}>{RESULT[m.result][0]}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="break-words">พบ {m.opp}</div>
+                      {m.label && <div className="text-slate-400">{m.label}</div>}
+                    </div>
+                    <div className="shrink-0 font-semibold tabular-nums">{m.sets.map((s) => `${s[0]}-${s[1]}`).join(', ')}</div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}

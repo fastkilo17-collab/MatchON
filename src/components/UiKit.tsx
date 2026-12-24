@@ -5,6 +5,7 @@ import { ArrowLeft, Radio, Share2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import QRCode from 'qrcode';
 import { photoUrl } from '../lib/supabase';
+import PlayerProfile, { type ProfileRef } from './PlayerProfile';
 import type { Registration } from '../types/matchon';
 import { cleanLiveUrl } from '../lib/liveUrl';
 
@@ -189,7 +190,7 @@ export function ToastStack({
 }
 
 /** Tap-to-view photo lightbox (portal-free fixed overlay) */
-export function PhotoLightbox({ src, caption, onClose }: { src: string | null; caption?: string; onClose: () => void }) {
+export function PhotoLightbox({ src, caption, onClose, onProfile }: { src: string | null; caption?: string; onClose: () => void; onProfile?: () => void }) {
   if (!src) return null;
   return createPortal(
     <div
@@ -202,6 +203,9 @@ export function PhotoLightbox({ src, caption, onClose }: { src: string | null; c
       <button type="button" aria-label="ปิด" onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute top-3 right-3 w-11 h-11 rounded-full bg-white/15 text-white text-xl">✕</button>
       <img src={src} alt={caption || ''} className="max-w-[90vw] max-h-[80vh] w-auto h-auto min-w-[160px] object-contain rounded-xl bg-white/5" />
       {caption && <div className="text-white text-sm font-semibold">{caption}</div>}
+      {onProfile && (
+        <button type="button" onClick={(e) => { e.stopPropagation(); onProfile(); }} className="min-h-[44px] px-5 rounded-xl bg-white text-slate-800 text-sm font-semibold">ดูโปรไฟล์</button>
+      )}
     </div>,
     document.body,
   );
@@ -270,22 +274,30 @@ export function ClipModal({ url, title, onClose }: { url: string | null; title?:
 }
 
 /** Round avatar that opens the lightbox when tapped */
-export function PhotoThumb({ photo, name, nick, size = 44, className = '' }: { photo?: string | null; name?: string; nick?: string; size?: number; className?: string }) {
+export function PhotoThumb({ photo, name, nick, size = 44, className = '', prof }: { photo?: string | null; name?: string; nick?: string; size?: number; className?: string; prof?: ProfileRef }) {
+  const [showProf, setShowProf] = React.useState(false);
+  const profile = prof && showProf ? <PlayerProfile target={prof} onClose={() => setShowProf(false)} /> : null;
   const [open, setOpen] = React.useState(false);
   const src = photo ? photoUrl(photo) : '';
   const full = nick && nick.trim() && nick.trim() !== (name || '').trim() ? `${name || ''} (${nick.trim()})` : name || '';
-  if (!src)
+  if (!src) {
+    const cls = `rounded-full ring-2 ring-white bg-slate-200 text-slate-500 grid place-items-center text-xs font-bold shrink-0 ${className}`;
+    const initial = [...(name || '?')][0];
+    if (!prof) return <span style={{ width: size, height: size }} className={cls}>{initial}</span>;
     return (
-      <span style={{ width: size, height: size }} className={`rounded-full ring-2 ring-white bg-slate-200 text-slate-500 grid place-items-center text-xs font-bold shrink-0 ${className}`}>
-        {[...(name || '?')][0]}
-      </span>
+      <>
+        <button type="button" onClick={(e) => { e.stopPropagation(); setShowProf(true); }} aria-label={`ดูโปรไฟล์ ${full}`} style={{ width: size, height: size }} className={cls}>{initial}</button>
+        {profile}
+      </>
     );
+  }
   return (
     <>
       <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={`ดูรูป ${full}`} className="shrink-0 rounded-full">
         <img src={src} alt={full} style={{ width: size, height: size }} className={`rounded-full object-cover ring-2 ring-white bg-slate-100 ${className}`} />
       </button>
-      <PhotoLightbox src={open ? src : null} caption={full} onClose={() => setOpen(false)} />
+      <PhotoLightbox src={open ? src : null} caption={full} onClose={() => setOpen(false)} onProfile={prof ? () => { setOpen(false); setShowProf(true); } : undefined} />
+      {profile}
     </>
   );
 }
@@ -299,7 +311,7 @@ export function TeamAvatars({ reg, size = 36, flat = false }: { reg?: Registrati
   return (
     <span className={`inline-flex shrink-0 align-middle ${flat ? "gap-1" : "-space-x-2"}`}>
       {people.map((p, i) => (
-        <PhotoThumb key={i} photo={p.ph} name={p.n} nick={p.k} size={size} />
+        <PhotoThumb key={i} photo={p.ph} name={p.n} nick={p.k} size={size} prof={{ reg: reg.id, slot: i ? 2 : 1 }} />
       ))}
     </span>
   );

@@ -1,0 +1,1 @@
+-- 051: player_levels, RPC player_profile (public, ไม่มีเบอร์/ปีเกิด), set_player_level (super_admin) — applied via Supabase MCP

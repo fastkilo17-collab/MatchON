@@ -230,7 +230,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
           </div>
         ) : (
           <div className={doubles ? 'flex flex-col items-center gap-2 text-center' : 'flex items-center gap-3.5'}>
-            <PhotoThumb photo={photo} name={nm} nick={n === 1 ? live.p1_nick : live.p2_nick} size={52} />
+            <PhotoThumb photo={photo} name={nm} nick={n === 1 ? live.p1_nick : live.p2_nick} size={52} prof={{ reg: live.id, slot: n === 1 ? 1 : 2 }} />
             <div className="min-w-0 space-y-0.5">
               <div className="text-base font-bold text-slate-900 break-words">{nm}</div>
               <div className="text-xs text-slate-500">ชื่อเล่น {nk && nk !== nm ? nk : nk || '-'}</div>
