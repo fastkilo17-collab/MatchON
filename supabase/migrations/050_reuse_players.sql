@@ -1,0 +1,1 @@
+-- 050: admin_add_registration ใช้แถว players เดิมเมื่อชื่อ+เบอร์ตรงกัน; register_team ไม่จับคู่ด้วยชื่ออย่างเดียว — applied via Supabase MCP
