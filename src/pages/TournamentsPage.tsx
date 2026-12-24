@@ -944,7 +944,19 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             />
           </label>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-600">ระดับมือ</span>
+              <select
+                value={catForm.level}
+                onChange={(e) => setCatForm({ ...catForm, level: e.target.value })}
+                className="w-full min-h-[44px] px-2 rounded-xl border border-slate-200 text-sm bg-white"
+              >
+                <option value="">ไม่กำหนด</option>
+                {['BG', 'N', 'S', 'P', 'C'].map((v) => <option key={v} value={v}>{v}</option>)}
+                {catForm.level && !['BG', 'N', 'S', 'P', 'C'].includes(catForm.level) && <option value={catForm.level}>{catForm.level}</option>}
+              </select>
+            </label>
             <label className="block space-y-1">
               <span className="text-xs font-medium text-slate-600">ประเภท</span>
               <select
