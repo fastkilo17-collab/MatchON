@@ -6,6 +6,7 @@ import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider, PosterZoom, ShareButton, Linkify, LiveButton } from '../components/UiKit';
 import type { NavRoute } from '../types/matchon';
 import { isByeMatch, fmtRange } from '../utils/bracket';
+import { OrganizerLink } from '../components/Organizer';
 import { DateChip, StageBadge, ModelButton } from '../components/TourCard';
 
 function Kpi({ label, value, sub, tone = 'slate' }: { label: string; value: React.ReactNode; sub?: string; tone?: 'slate' | 'blue' | 'emerald' | 'amber' | 'red' }) {
@@ -58,6 +59,7 @@ export function TournamentHomePage() {
         <div className={`${posters.length ? 'md:col-span-3' : 'md:col-span-5'} p-5 sm:p-7 space-y-3`}>
           <div className="flex flex-wrap items-center gap-2"><DateChip t={t} /><StageBadge t={t} /><ShareButton tid={t.id} name={t.name} short={t.short_link} iconOnly onDone={(m) => toast(m)} /><LiveButton url={t.live_url} title={t.name} /></div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">{t.name}</h2>
+          <div><OrganizerLink t={t} /></div>
           <div className="space-y-1.5 text-sm text-slate-600">
             <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /><span>{t.venue || 'ไม่ระบุสนาม'} · {t.courts} สนาม</span></div>
             {t.shuttle && <div className="flex items-center gap-2"><Trophy className="w-4 h-4 text-slate-400" />ลูกที่ใช้แข่ง: {t.shuttle}</div>}

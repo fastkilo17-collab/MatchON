@@ -73,7 +73,7 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1">ระดับมือ {data.level || '-'}</span>
                   {data.level && data.points && (
-                    <button type="button" aria-expanded={showLevels} onClick={() => setShowLevels(true)} className="min-h-[36px] rounded-full bg-slate-200 text-slate-700 text-xs font-bold px-3">
+                    <button type="button" aria-expanded={showLevels} onClick={() => setShowLevels(true)} className="min-h-[36px] rounded-full bg-slate-100 text-slate-700 text-xs font-bold px-3">
                       สะสม {total} คะแนน ⓘ
                     </button>
                   )}

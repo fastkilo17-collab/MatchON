@@ -30,6 +30,7 @@ import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from 
 import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
 import { cleanShort, shortError } from '../lib/shortLink';
 import { cleanLiveUrl } from '../lib/liveUrl';
+import { OrganizerLink, organizerId, useOrganizers } from '../components/Organizer';
 import { UserPicker } from '../components/UserPicker';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
@@ -59,6 +60,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
   const isOrganizer = state.role === 'organizer';
   const [q, setQ] = useState('');
+  const organizers = useOrganizers();
   const [ruleCat, setRuleCat] = useState<Category | null>(null);
   const [ruleForm, setRuleForm] = useState({ best_of: 3, points: 21, cap: 30, deuce: true });
   const [stFilter, setStFilter] = useState<'all' | TournamentStatus>('all');
@@ -124,7 +126,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     if (stFilter !== 'all' && tourStage(t, state.matches) !== stFilter) return false;
     if (kindFilter !== 'all' && !state.categories.some((c) => c.tournament_id === t.id && c.kind === kindFilter)) return false;
     const kw = q.trim().toLowerCase();
-    if (kw && !`${t.name} ${t.venue || ''} ${t.description || ''}`.toLowerCase().includes(kw)) return false;
+    if (kw && !`${t.name} ${t.venue || ''} ${t.description || ''} ${organizers[organizerId(t)]?.name || ''}`.toLowerCase().includes(kw)) return false;
     return true;
   });
   const openCard = (t: Tournament) => {
@@ -419,7 +421,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="ค้นหาชื่อรายการ / สนาม"
+              placeholder="ค้นหาชื่อรายการ / สนาม / ผู้จัด"
               className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white pl-4 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
             />
           </div>
@@ -474,6 +476,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   <div className="space-y-1.5 text-xs text-slate-600">
                     <div><StageBadge t={t} /></div>
                     <VenueLine t={t} />
+                    <div><OrganizerLink t={t} /></div>
                     <CatLine t={t} />
                   </div>
 
@@ -546,6 +549,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   <div className="flex gap-2 overflow-x-auto pb-2">{(it.posters && it.posters.length ? it.posters : [it.poster as string]).map((u, i) => <img key={i} src={photoUrl(u)} alt="" className="h-40 w-auto rounded-xl object-cover shrink-0" />)}</div>
                 )}
                 {row('ชื่อรายการ', it.name)}
+                {row('ผู้จัด', organizers[organizerId(it)] ? <OrganizerLink t={it} label={false} /> : '')}
                 {row('สถานะ', STATUS_TH[tourStage(it, state.matches)])}
                 {row('วันที่แข่ง', fmtRange(it.start_date, it.end_date))}
                 {row('ปิดรับสมัคร', it.reg_deadline ? fmtDate(it.reg_deadline) : '')}

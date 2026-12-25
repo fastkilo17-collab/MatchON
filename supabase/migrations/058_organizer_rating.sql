@@ -1,0 +1,1 @@
+-- applied via Supabase MCP (organizer_rating): organizer_ratings, organizers(), set_organizer_rating()
