@@ -38,8 +38,7 @@ import {
   ruleForMatch,
   setWinner,
   shuffle,
-  uuid,
-} from '../utils/bracket';
+  uuid, catTotal } from '../utils/bracket';
 import { avatarDataUri, sb } from '../lib/supabase';
 import { migrateTournamentPosters } from '../lib/tposters';
 import { shortFromPath } from '../lib/shortLink';
@@ -801,17 +800,29 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         const target = prev.registrations.find((r) => r.id === id);
         const updatedRegs = prev.registrations.map((r) => (r.id === id ? { ...r, ...patch } : r));
         const newNotes = [...prev.notifications];
-        if (target && patch.status === 'confirmed' && target.status !== 'confirmed') {
-          newNotes.unshift({
-            id: uuid(),
-            tournament_id: target.tournament_id,
-            registration_id: target.id,
-            kind: 'approval',
-            title: 'ยืนยันสิทธิ์เข้าแข่งขันแล้ว',
-            body: 'ผู้จัดอนุมัติใบสมัครของคุณเรียบร้อยแล้ว',
-            created_at: new Date().toISOString(),
-            read: false,
-          });
+        if (target) {
+          // แจ้งเตือนตามผลประเมิน / การชำระเงิน
+          const status = patch.status ?? target.status;
+          const statusChanged = status !== target.status;
+          const paidNow = patch.pay_status === 'paid' && target.pay_status !== 'paid';
+          const cat = prev.categories.find((c) => c.id === (patch.category_id ?? target.category_id));
+          const settled = (patch.pay_status ?? target.pay_status) === 'paid' || catTotal(cat) === 0;
+          let msg: [string, string] | null = null;
+          if (status === 'confirmed' && settled && (statusChanged || paidNow)) msg = ['ยืนยันสิทธิ์เข้าแข่งขันแล้ว', 'ผู้จัดอนุมัติใบสมัครของคุณเรียบร้อยแล้ว'];
+          else if (status === 'confirmed' && statusChanged) msg = ['ประเมิน ผ่าน', 'สามารถชำระเงินเพื่อยืนยันสิทธิ์ได้เลยค่ะ'];
+          else if (status === 'waitlist' && statusChanged) msg = ['ประเมิน ผ่าน สำรอง', 'รอประกาศเรียกสำรองชำระเงินเพื่อยืนยันสิทธิ์'];
+          if (msg) {
+            newNotes.unshift({
+              id: uuid(),
+              tournament_id: target.tournament_id,
+              registration_id: target.id,
+              kind: 'approval',
+              title: msg[0],
+              body: msg[1],
+              created_at: new Date().toISOString(),
+              read: false,
+            });
+          }
         }
         return { ...prev, registrations: updatedRegs, notifications: newNotes };
       });
