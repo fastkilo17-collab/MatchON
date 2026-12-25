@@ -401,7 +401,8 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
     });
   });
   (own.data || []).forEach((r: any) => {
-    regs.set(r.id, registrationFromDb(r));
+    // ใบสมัครที่ผูกกับบัญชีนี้: ใช้รหัสจากฐานข้อมูล จึงแนบสลิป/แก้ไขได้ทุกเครื่องที่ล็อกอิน
+    regs.set(r.id, { ...registrationFromDb(r), edit_token: r.edit_token });
     mine.add(r.id);
   });
   tokRes.forEach(({ id, token, res }) => {

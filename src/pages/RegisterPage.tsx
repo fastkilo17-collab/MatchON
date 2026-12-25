@@ -470,7 +470,7 @@ function RegActions({ r }: { r: Registration }) {
   const payAmt = catTotal(payCat);
   const [f, setF] = useState({ club: r.club || '', n1: r.p1_name, k1: r.p1_nick || '', ph1: r.p1_phone || '', n2: r.p2_name || '', k2: r.p2_nick || '' });
   const token = r.edit_token;
-  const canSlip = !!token && r.pay_status !== 'paid';
+  const canSlip = !!token && r.pay_status !== 'paid' && r.status !== 'waitlist' && r.status !== 'cancelled' && payAmt > 0;
   const locked = r.status === 'confirmed'; // ประเมินผ่านแล้ว: แก้ไข/ยกเลิก/ลบได้เฉพาะผู้จัด
   const sendSlip = async (file: File | undefined) => {
     if (!file || !token) return;
@@ -538,22 +538,22 @@ function RegActions({ r }: { r: Registration }) {
   const inp = 'w-full min-h-[40px] px-3 rounded-xl border border-slate-200 text-sm';
   return (
     <div className="space-y-2">
+      {canSlip && (
+        <label className="w-full min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold flex items-center justify-center cursor-pointer">
+          {busy ? 'กำลังส่ง…' : r.pay_status === 'slip_sent' ? '📎 แนบสลิปใหม่' : '📎 แนบสลิปโอนเงิน'}
+          <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void sendSlip(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+      )}
       <div className="flex items-center gap-3">
         {r.p1_photo && <PhotoThumb photo={r.p1_photo} name={r.p1_name} nick={r.p1_nick} size={40} />}
         {r.p2_photo && <PhotoThumb photo={r.p2_photo} name={r.p2_name} nick={r.p2_nick} size={40} className="-ml-4" />}
-        {canSlip && (
-          <label className="text-xs font-semibold text-blue-700 cursor-pointer">
-            {busy ? 'กำลังส่ง…' : '📎 แนบสลิปโอนเงิน'}
-            <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => void sendSlip(e.target.files?.[0])} />
-          </label>
-        )}
         {token && r.reg_open !== false && !locked && (
           <button type="button" onClick={() => setEdit(true)} className="text-xs font-semibold text-slate-600">
             ✏️ แก้ไขข้อมูล
           </button>
         )}
       </div>
-      {canSlip && payAmt > 0 && (
+      {canSlip && (
         <div className="rounded-xl border border-slate-200 overflow-hidden">
           <button type="button" onClick={() => setPayOpen((v) => !v)} className="w-full min-h-[40px] px-3 flex items-center gap-2 text-xs font-semibold text-slate-800 bg-slate-50">
             <QrCode className="w-4 h-4 text-blue-700" />
