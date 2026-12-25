@@ -3,6 +3,7 @@ import { Camera, ExternalLink, Film, Lock, MessageSquare, Pencil, Phone, Receipt
 import { useMatchON } from '../context/MatchONContext';
 import { ResponsiveSheet, PhotoThumb, PhotoLightbox, TeamAvatars, ClipModal } from './UiKit';
 import PlayerProfile from './PlayerProfile';
+import { slipFingerprint } from '../lib/slipCheck';
 import { rpcSubmitSlip, rpcUpdateRegistration, slipSignedUrl } from '../lib/db';
 import { sb, uploadPhoto } from '../lib/supabase';
 import { PAY_TH, REG_STATUS_TH, baht, catTotal, fmtDate, shuttleText, teamName } from '../utils/bracket';
@@ -154,8 +155,9 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
     if (!file || !live.edit_token) return;
     setBusy(true);
     try {
+      const fp = await slipFingerprint(file);
       const path = await uploadPhoto('slips', `${live.tournament_id}/${live.id}`, file);
-      await rpcSubmitSlip(live.id, live.edit_token, path);
+      await rpcSubmitSlip(live.id, live.edit_token, path, fp);
       toast('ส่งสลิปแล้ว รอผู้จัดตรวจสอบ');
       await reload();
     } catch (e: any) {

@@ -1,0 +1,1 @@
+-- applied via Supabase MCP (slip_duplicate_check): slip_refs, submit_slip_checked(); submit_slip revoked from anon/authenticated after deploy

@@ -707,8 +707,8 @@ export async function setTournamentFeatured(id: string, featured: boolean): Prom
   if (error) throw new Error(error.message);
 }
 
-export async function rpcSubmitSlip(id: string, token: string, path: string): Promise<void> {
-  const { error } = await sb.rpc('submit_slip', { p_reg: id, p_token: token, p_path: path });
+export async function rpcSubmitSlip(id: string, token: string, path: string, fp: { hash: string; qr: string }): Promise<void> {
+  const { error } = await sb.rpc('submit_slip_checked', { p_reg: id, p_token: token, p_path: path, p_hash: fp.hash, p_qr: fp.qr });
   if (error) throw error;
 }
 
