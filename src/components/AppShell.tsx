@@ -31,7 +31,7 @@ import { ScrollLock } from '../lib/scrollLock';
 import type { NavRoute, UserRole } from '../types/matchon';
 import { ToastStack, ResponsiveSheet } from './UiKit';
 import { HelpAlerts } from './HelpAlerts';
-import { fmtDate, fmtTime } from '../utils/bracket';
+import { fmtDate, fmtTime, teamName } from '../utils/bracket';
 
 export interface NavItem {
   id: NavRoute;
@@ -86,7 +86,7 @@ const GROUP_TITLES: Record<NavItem['group'], string> = {
 
 /** กระดิ่งแจ้งเตือน: จำเวลาที่เปิดอ่านล่าสุดไว้ในเครื่อง */
 function NotificationBell() {
-  const { state } = useMatchON();
+  const { state, isAdmin, isManagerOf, activeTournament } = useMatchON();
   const [open, setOpen] = useState(false);
   const KEY = 'matchon.notifSeen';
   const [seen, setSeen] = useState<number>(() => {
@@ -102,7 +102,11 @@ function NotificationBell() {
     try { localStorage.setItem(CLR, JSON.stringify(v)); } catch { /* ignore */ }
   };
   const seenKey = new Set<string>();
-  const list = [...state.notifications].filter((n) => new Date(n.created_at).getTime() > cleared.at && !cleared.ids.includes(n.id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).filter((n) => {
+  // ผู้จัด/staff: เห็นเฉพาะรายการที่เปิดอยู่ (ที่ตัวเองดูแล) และใบสมัครของตัวเอง
+  const regById = new Map(state.registrations.map((r) => [r.id, r]));
+  const relevant = state.notifications.filter((n) => isAdmin || !!regById.get(n.registration_id)?.is_mine || (n.tournament_id === activeTournament?.id && isManagerOf(n.tournament_id)));
+  const tName = (id: string) => state.tournaments.find((t) => t.id === id)?.name || '';
+  const list = [...relevant].filter((n) => new Date(n.created_at).getTime() > cleared.at && !cleared.ids.includes(n.id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).filter((n) => {
     // แจ้งเตือนเดียวกันที่ส่งให้ทั้ง 2 ทีม (ผู้จัดเห็นทั้งคู่) แสดงเพียงข้อความเดียว
     const k = `${n.title}|${n.body}|${(n.created_at || '').slice(0, 19)}`;
     if (seenKey.has(k)) return false;
@@ -137,6 +141,7 @@ function NotificationBell() {
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900">{n.title}</div>
                   <div className="text-xs text-slate-600 mt-0.5 break-words">{n.body}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5 break-words">{[tName(n.tournament_id), regById.get(n.registration_id) && teamName(regById.get(n.registration_id)!)].filter(Boolean).join(' · ')}</div>
                 </div>
                 <span className="text-[11px] text-slate-400 tabular-nums shrink-0 text-right">{fmtDate(n.created_at)}<br />{fmtTime(n.created_at)}</span>
                 <button type="button" aria-label="ลบข้อความนี้" onClick={() => saveCleared({ ...cleared, ids: [...cleared.ids, n.id] })} className="shrink-0 w-8 h-8 grid place-items-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50">✕</button>
@@ -413,7 +418,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
 
-              <div className="px-5 py-3 bg-slate-50 border-b border-slate-100"><AccountBox onDone={() => setMenuOpen(false)} /></div>
+              {!profile && <div className="px-5 py-3 bg-slate-50 border-b border-slate-100"><AccountBox onDone={() => setMenuOpen(false)} /></div>}
 
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 pb-safe">
                 {(['main', 'manage', 'arena', 'info'] as const).map((groupKey) => {
