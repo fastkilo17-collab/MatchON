@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { sb, photoUrl, uploadPhoto } from '../lib/supabase';
 import { LineLoginCard } from '../components/AuthDialog';
 import { promptPayPayload } from '../utils/promptpay';
+import { slipFingerprint } from '../lib/slipCheck';
 import { rpcSubmitSlip, rpcUpdateRegistration, rpcCancelMyRegistration, rpcDeleteMyRegistration } from '../lib/db';
 import { Bell, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, QrCode, Ticket } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
@@ -475,8 +476,9 @@ function RegActions({ r }: { r: Registration }) {
     if (!file || !token) return;
     setBusy(true);
     try {
+      const fp = await slipFingerprint(file);
       const path = await uploadPhoto('slips', `${r.tournament_id}/${r.id}`, file);
-      await rpcSubmitSlip(r.id, token, path);
+      await rpcSubmitSlip(r.id, token, path, fp);
       toast('ส่งสลิปแล้ว รอผู้จัดตรวจสอบ');
       await reload();
     } catch (e: any) {
