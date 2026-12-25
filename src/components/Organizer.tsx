@@ -7,17 +7,18 @@ import { byNearestDate, fmtRange } from '../utils/bracket';
 import { StageBadge } from './TourCard';
 import type { Tournament } from '../types/matchon';
 
-export type OrganizerInfo = { id: string; name: string; stars: number | null };
+/** ชื่อเดียวกัน (ไม่สนตัวพิมพ์เล็กใหญ่/ช่องว่างซ้ำ) = ผู้จัดเดียวกัน */
+export const orgKey = (name?: string) => (name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-let cache: Record<string, OrganizerInfo> = {};
+let cache: Record<string, number> = {};
 let loading: Promise<void> | null = null;
 const subs = new Set<() => void>();
-function loadOrganizers() {
+function loadStars() {
   if (!loading) {
     loading = (async () => {
-      const { data, error } = await sb.rpc('organizers');
+      const { data, error } = await sb.rpc('organizer_stars');
       if (!error && data) {
-        cache = Object.fromEntries((data as OrganizerInfo[]).map((o) => [o.id, o]));
+        cache = Object.fromEntries((data as { name_key: string; stars: number }[]).map((o) => [o.name_key, o.stars]));
         subs.forEach((f) => f());
       }
       loading = null;
@@ -26,48 +27,47 @@ function loadOrganizers() {
   return loading;
 }
 
-export function useOrganizers() {
+function useStars() {
   const [, setTick] = React.useState(0);
   React.useEffect(() => {
     const f = () => setTick((n) => n + 1);
     subs.add(f);
-    void loadOrganizers();
+    void loadStars();
     return () => { subs.delete(f); };
   }, []);
   return cache;
 }
 
-export const organizerId = (t: Tournament) => (t as { organizer_id?: string }).organizer_id || '';
-
 const Stars = ({ n }: { n: number }) => <span className="text-amber-500" aria-label={`${n} จาก 5 ดาว`}>{'★'.repeat(n)}<span className="text-slate-300">{'★'.repeat(5 - n)}</span></span>;
 
 /** ปุ่มชื่อผู้จัด: กดดูดาวและประวัติรายการที่จัด */
 export function OrganizerLink({ t, label = true }: { t: Tournament; label?: boolean }) {
-  const all = useOrganizers();
+  const all = useStars();
   const [open, setOpen] = React.useState(false);
-  const o = all[organizerId(t)];
-  if (!o) return null;
+  const name = (t.organizer_name || '').trim();
+  if (!name) return null;
+  const stars = all[orgKey(name)] || 0;
   return (
     <span className="inline-flex" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      <button type="button" onClick={() => { setOpen(true); void loadOrganizers(); }} className="min-h-[32px] inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-800 text-left">
+      <button type="button" onClick={() => { setOpen(true); void loadStars(); }} className="min-h-[32px] inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-800 text-left">
         {label && <span className="text-slate-500">ผู้จัด</span>}
-        <span className="break-all">{o.name}</span>
-        {!!o.stars && <span className="text-amber-500 whitespace-nowrap">★ {o.stars}</span>}
+        <span className="break-all">{name}</span>
+        {!!stars && <span className="text-amber-500 whitespace-nowrap">★ {stars}</span>}
       </button>
-      {open && <OrganizerPopup o={o} onClose={() => setOpen(false)} />}
+      {open && <OrganizerPopup name={name} stars={stars} onClose={() => setOpen(false)} />}
     </span>
   );
 }
 
-function OrganizerPopup({ o, onClose }: { o: OrganizerInfo; onClose: () => void }) {
+function OrganizerPopup({ name, stars, onClose }: { name: string; stars: number; onClose: () => void }) {
   const { state, isAdmin, setActiveTid, navigate, toast } = useMatchON();
   const [busy, setBusy] = React.useState(false);
-  const list = state.tournaments.filter((t) => organizerId(t) === o.id && t.status !== 'draft').sort(byNearestDate);
+  const list = state.tournaments.filter((t) => orgKey(t.organizer_name) === orgKey(name) && t.status !== 'draft').sort(byNearestDate);
   const rate = async (n: number) => {
     setBusy(true);
-    const { error } = await sb.rpc('set_organizer_rating', { p_user: o.id, p_stars: n });
+    const { error } = await sb.rpc('set_organizer_name_rating', { p_name: name, p_stars: n });
     if (error) toast(error.message, 'err');
-    else { await loadOrganizers(); toast('บันทึกดาวแล้ว', 'ok'); }
+    else { await loadStars(); toast('บันทึกดาวแล้ว', 'ok'); }
     setBusy(false);
   };
   return createPortal(
@@ -77,8 +77,8 @@ function OrganizerPopup({ o, onClose }: { o: OrganizerInfo; onClose: () => void 
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs font-semibold text-slate-500">ผู้จัด</div>
-            <div className="text-lg font-bold break-words">{o.name}</div>
-            <div className="text-sm">{o.stars ? <Stars n={o.stars} /> : <span className="text-slate-400 text-xs">ยังไม่มีดาว</span>}</div>
+            <div className="text-lg font-bold break-words">{name}</div>
+            <div className="text-sm">{stars ? <Stars n={stars} /> : <span className="text-slate-400 text-xs">ยังไม่มีดาว</span>}</div>
           </div>
           <button type="button" aria-label="ปิด" onClick={onClose} className="shrink-0 w-11 h-11 rounded-full bg-slate-100 text-lg">✕</button>
         </div>
@@ -87,9 +87,9 @@ function OrganizerPopup({ o, onClose }: { o: OrganizerInfo; onClose: () => void 
             <div className="text-xs text-slate-600">ติดดาวความน่าเชื่อถือ (ผู้ดูแลระบบ)</div>
             <div className="flex items-center">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} type="button" disabled={busy} aria-label={`${n} ดาว`} onClick={() => void rate(n)} className={`w-11 h-11 text-2xl ${n <= (o.stars || 0) ? 'text-amber-500' : 'text-slate-300'}`}>★</button>
+                <button key={n} type="button" disabled={busy} aria-label={`${n} ดาว`} onClick={() => void rate(n)} className={`w-11 h-11 text-2xl ${n <= stars ? 'text-amber-500' : 'text-slate-300'}`}>★</button>
               ))}
-              {!!o.stars && <button type="button" disabled={busy} onClick={() => void rate(0)} className="ml-auto min-h-[40px] px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold">ล้าง</button>}
+              {!!stars && <button type="button" disabled={busy} onClick={() => void rate(0)} className="ml-auto min-h-[40px] px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold">ล้าง</button>}
             </div>
           </div>
         )}

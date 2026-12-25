@@ -70,6 +70,7 @@ export interface Tournament {
   /** รายการแนะนำ (ติดดาวโดยผู้ดูแลเว็บ) */
   featured?: boolean;
   is_test?: boolean;
+  organizer_name?: string;
 }
 
 export interface Category {

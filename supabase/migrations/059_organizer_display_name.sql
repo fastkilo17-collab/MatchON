@@ -1,0 +1,1 @@
+-- applied via Supabase MCP (organizer_display_name): tournaments.organizer_name, ratings by name, guard trigger

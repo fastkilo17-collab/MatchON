@@ -30,7 +30,7 @@ import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from 
 import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
 import { cleanShort, shortError } from '../lib/shortLink';
 import { cleanLiveUrl } from '../lib/liveUrl';
-import { OrganizerLink, organizerId, useOrganizers } from '../components/Organizer';
+import { OrganizerLink, orgKey } from '../components/Organizer';
 import { UserPicker } from '../components/UserPicker';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
@@ -60,7 +60,6 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
   const isOrganizer = state.role === 'organizer';
   const [q, setQ] = useState('');
-  const organizers = useOrganizers();
   const [ruleCat, setRuleCat] = useState<Category | null>(null);
   const [ruleForm, setRuleForm] = useState({ best_of: 3, points: 21, cap: 30, deuce: true });
   const [stFilter, setStFilter] = useState<'all' | TournamentStatus>('all');
@@ -94,6 +93,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     short_link: '',
     is_test: false,
     live_url: '',
+    organizer_name: '',
   });
 
   // Category modal state
@@ -126,7 +126,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     if (stFilter !== 'all' && tourStage(t, state.matches) !== stFilter) return false;
     if (kindFilter !== 'all' && !state.categories.some((c) => c.tournament_id === t.id && c.kind === kindFilter)) return false;
     const kw = q.trim().toLowerCase();
-    if (kw && !`${t.name} ${t.venue || ''} ${t.description || ''} ${organizers[organizerId(t)]?.name || ''}`.toLowerCase().includes(kw)) return false;
+    if (kw && !`${t.name} ${t.venue || ''} ${t.description || ''} ${t.organizer_name || ''}`.toLowerCase().includes(kw)) return false;
     return true;
   });
   const openCard = (t: Tournament) => {
@@ -174,6 +174,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       short_link: '',
       is_test: false,
       live_url: '',
+      organizer_name: '',
     });
     setTSheetOpen(true);
   };
@@ -202,6 +203,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       short_link: t.short_link || '',
       is_test: !!t.is_test,
       live_url: t.live_url || '',
+      organizer_name: t.organizer_name || '',
     });
     setTSheetOpen(true);
   };
@@ -246,6 +248,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       if (error || !data) return toast(error?.message || 'ไม่พบบัญชีผู้จัด', 'err');
       organizer_id = data as string;
     }
+    // ชื่อผู้จัดที่บัญชีอื่นใช้แล้ว ใช้ซ้ำไม่ได้ (ตรวจก่อนบันทึก)
+    if (editingT && tForm.organizer_name.trim() && orgKey(tForm.organizer_name) !== orgKey(editingT.organizer_name)) {
+      setSavingT(true);
+      const { data, error } = await sb.rpc('organizer_name_ok', { p_tournament: editingT.id, p_name: tForm.organizer_name });
+      setSavingT(false);
+      if (error || !data) return toast(error?.message || 'ชื่อผู้จัดนี้มีผู้ใช้แล้ว ใช้ชื่ออื่น หรือให้ผู้ดูแลระบบตั้งให้', 'err');
+    }
     // ย้ายรูปโปสเตอร์ไป Storage ก่อนบันทึก (เก็บเป็นลิงก์ ไม่ยัดรูปลงฐานข้อมูล)
     const tid = editingT?.id || crypto.randomUUID();
     let posterList = tForm.posters;
@@ -261,6 +270,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       ...tForm,
       ...(organizer_id ? { organizer_id } : {}),
       name: tForm.name.trim(),
+      organizer_name: tForm.organizer_name.trim().replace(/\s+/g, ' '),
       short_link: shortV,
       is_test: isAdmin ? tForm.is_test : !!editingT?.is_test,
       live_url: cleanLiveUrl(tForm.live_url),
@@ -549,7 +559,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   <div className="flex gap-2 overflow-x-auto pb-2">{(it.posters && it.posters.length ? it.posters : [it.poster as string]).map((u, i) => <img key={i} src={photoUrl(u)} alt="" className="h-40 w-auto rounded-xl object-cover shrink-0" />)}</div>
                 )}
                 {row('ชื่อรายการ', it.name)}
-                {row('ผู้จัด', organizers[organizerId(it)] ? <OrganizerLink t={it} label={false} /> : '')}
+                {row('ผู้จัด', it.organizer_name ? <OrganizerLink t={it} label={false} /> : '')}
                 {row('สถานะ', STATUS_TH[tourStage(it, state.matches)])}
                 {row('วันที่แข่ง', fmtRange(it.start_date, it.end_date))}
                 {row('ปิดรับสมัคร', it.reg_deadline ? fmtDate(it.reg_deadline) : '')}
@@ -612,7 +622,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         <form id="t-form" onSubmit={handleSaveT} className="space-y-4">
           {!editingT && canCreate && (
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">ชื่อผู้จัด (อีเมล หรือชื่อที่แสดงในระบบ)</span>
+              <span className="text-xs font-semibold text-slate-700">บัญชีผู้จัด (อีเมล หรือชื่อที่แสดงในระบบ)</span>
               <UserPicker value={organizerQ} onChange={setOrganizerQ} placeholder="ว่าง = ตัวคุณเองเป็นผู้จัด · พิมพ์ชื่อแล้วเลือก" />
               <span className="block text-[11px] text-slate-500">ผู้จัดต้องล็อกอินเข้าระบบอย่างน้อยหนึ่งครั้ง จะจัดการได้เฉพาะรายการนี้ และจะอยู่ในหน้า “จัดการ Staff” เป็น (ผู้จัด)</span>
             </label>
@@ -626,6 +636,20 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               placeholder="เช่น MatchON Badminton Open 2026"
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
             />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-700">ชื่อผู้จัดที่แสดง (ชมรม/ทีมงาน)</span>
+            <input
+              value={tForm.organizer_name}
+              onChange={(e) => setTForm({ ...tForm, organizer_name: e.target.value })}
+              list="org-names"
+              autoComplete="off"
+              maxLength={60}
+              placeholder="ว่าง = ใช้ชื่อบัญชีผู้จัด"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+            />
+            <datalist id="org-names">{[...new Set(myList.map((x) => x.organizer_name || '').filter(Boolean))].map((v) => <option key={v} value={v} />)}</datalist>
+            <span className="block text-[11px] text-slate-500">หลายรายการใช้ชื่อเดียวกันให้ตรงกัน ประวัติและดาวจะรวมกัน</span>
           </label>
           {isAdmin && (
             <label className="block space-y-1">
