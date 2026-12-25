@@ -122,6 +122,9 @@ export function SiteHomePage() {
             <button type="button" onClick={() => navigate('tournaments')} className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-xl bg-white text-blue-800 font-bold text-sm hover:bg-blue-50 transition-colors">
               <Search className="w-4 h-4" /> ดูรายการแข่งขัน
             </button>
+            <button type="button" onClick={() => navigate('ranking')} className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-xl bg-white/15 text-white font-bold text-sm hover:bg-white/25 transition-colors">
+              <Trophy className="w-4 h-4" /> อันดับนักกีฬา
+            </button>
             <div>
               <button type="button" onClick={() => setLivePop((v) => !v)} aria-expanded={livePop} className="relative inline-flex items-center gap-2 min-h-[48px] px-5 rounded-xl bg-white/15 text-white font-bold text-sm hover:bg-white/25 transition-colors">
                 <Radio className="w-4 h-4" /> ดูคะแนนสด

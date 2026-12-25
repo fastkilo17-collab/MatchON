@@ -1,4 +1,4 @@
-import { catTotal as catTotalOf } from '../utils/bracket';
+import { catTotal as catTotalOf, eligibleForBracket } from '../utils/bracket';
 import { RosterPage } from './RosterPage';
 import { AthleteCard, AthleteSheet } from '../components/AthleteSheet';
 import React, { useEffect, useState } from 'react';
@@ -11,7 +11,7 @@ import { Camera,
   XCircle,
 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { photoUrl, uploadPhoto } from '../lib/supabase';
+import { photoUrl, uploadPhoto, sb } from '../lib/supabase';
 import type { PayStatus, RegStatus, Registration } from '../types/matchon';
 import {
   baht,
@@ -99,7 +99,7 @@ function ManageAthletes() {
   const sumApplied = sumRegs.length;
   const sumConfirmed = sumRegs.filter((r) => r.status === 'confirmed').length;
   const sumPaid = sumRegs.filter((r) => r.pay_status === 'paid').length;
-  const sumLeft = Math.max(0, sumCats.reduce((a, c) => a + c.max_teams, 0) - sumConfirmed);
+  const sumLeft = Math.max(0, sumCats.reduce((a, c) => a + c.max_teams, 0) - sumRegs.filter((r) => eligibleForBracket(r, catMap[r.category_id])).length);
   const sumMax = sumCats.reduce((a, c) => a + c.max_teams, 0);
   const sumItems: Array<[string, number, string]> = [
     ['สมัคร', sumApplied, 'text-slate-900'],
@@ -140,6 +140,9 @@ function ManageAthletes() {
       toast('กรุณาแนบรูปนักกีฬาให้ครบ (บังคับ)', 'err');
       return;
     }
+    const warn = await sb.rpc('level_warnings', { p_category: cid, p_players: [{ name: newReg.p1_name.trim() }, ...(hasP2 ? [{ name: newReg.p2_name.trim() }] : [])] });
+    const low = (warn.data as { name: string; level: string }[] | null) || [];
+    if (low.length && !window.confirm(`รุ่นนี้ต่ำกว่าระดับมือของ\n${low.map((w) => `${w.name} (มือ ${w.level})`).join('\n')}\n(เทียบจากชื่อที่ตรงกัน) ยืนยันเพิ่ม?`)) return;
     try {
       const tid = activeTournament.id;
       const ph1 = await uploadPhoto('photos', tid, f1);

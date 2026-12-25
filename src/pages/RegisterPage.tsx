@@ -20,8 +20,7 @@ import {
   teamName,
   catTotal,
   shuttleText,
-  prizeText,
-} from '../utils/bracket';
+  prizeText, eligibleForBracket } from '../utils/bracket';
 import { PhotoThumb, PosterSlider, QrCodeSvg, ShareButton } from '../components/UiKit';
 import { AthleteSheet } from '../components/AthleteSheet';
 
@@ -97,7 +96,7 @@ function RegisterForm() {
 
   const cats = state.categories.filter((c) => c.tournament_id === targetTournament.id);
   const regs = state.registrations.filter(
-    (r) => r.tournament_id === targetTournament.id && r.status === 'confirmed', // นับเฉพาะทีมที่ "ผ่าน"
+    (r) => r.tournament_id === targetTournament.id && eligibleForBracket(r, cats.find((c) => c.id === r.category_id)), // นับเฉพาะ "ผ่าน" และ "ชำระแล้ว"
   );
   const usedByCat = regs.reduce<Record<string, number>>((acc, r) => {
     acc[r.category_id] = (acc[r.category_id] || 0) + 1;

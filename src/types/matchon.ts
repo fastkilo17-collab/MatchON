@@ -36,6 +36,7 @@ export type NavRoute =
   | 'models'
   | 'sponsors'
   | 'posters'
+  | 'ranking'
   | 'admin';
 
 export interface Tournament {

@@ -64,6 +64,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'staff', label: 'จัดการ Staff', shortLabel: 'Staff', icon: ShieldCheck, group: 'arena', roles: ['organizer'] },
   { id: 'rules', label: 'กติกา & กรรมการ', shortLabel: 'กติกา', icon: Scale, group: 'arena', roles: ['organizer', 'referee'] },
 
+  { id: 'ranking', label: 'อันดับ MatchON', shortLabel: 'อันดับ', icon: Award, group: 'info', roles: ['organizer', 'player', 'referee'] },
   { id: 'results', label: 'ผลการแข่งขัน', shortLabel: 'ผลแข่ง', icon: Trophy, group: 'info', roles: ['organizer', 'player', 'referee'] },
   { id: 'reports', label: 'รายงานและสถิติ', shortLabel: 'รายงาน', icon: BarChart3, group: 'info', roles: ['organizer'] },
   { id: 'perms', label: 'จัดการสิทธิ์', shortLabel: 'สิทธิ์', icon: ShieldCheck, group: 'info', roles: ['organizer', 'player', 'referee'], adminOnly: true },
@@ -158,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const toggleSide = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem('matchon.side', n ? '1' : '0'); } catch { /* ignore */ } return n; });
 
   const role = state.role;
-  const visibleItems = NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (isAdmin || (item.roles.includes(role) && menuAllowed(item.id, item.roles.includes('organizer'), item.roles.includes('player')))));
+  const visibleItems = NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (item.id === 'ranking' || isAdmin || (item.roles.includes(role) && menuAllowed(item.id, item.roles.includes('organizer'), item.roles.includes('player')))));
   const currentMeta = NAV_ITEMS.find((item) => item.id === route);
   // หน้าที่สิทธิ์ปัจจุบันไม่เห็น (เช่น สลับไปรายการที่ไม่มีชื่อเป็นทีมงาน) -> กลับหน้าหลักรายการ
   useEffect(() => {

@@ -4,7 +4,7 @@ import { useMatchON } from '../context/MatchONContext';
 import { ResponsiveSheet, PhotoThumb, PhotoLightbox, TeamAvatars, ClipModal } from './UiKit';
 import PlayerProfile from './PlayerProfile';
 import { rpcSubmitSlip, rpcUpdateRegistration, slipSignedUrl } from '../lib/db';
-import { uploadPhoto } from '../lib/supabase';
+import { sb, uploadPhoto } from '../lib/supabase';
 import { PAY_TH, REG_STATUS_TH, baht, catTotal, fmtDate, shuttleText, teamName } from '../utils/bracket';
 import type { Category, PayStatus, Registration, RegStatus } from '../types/matchon';
 
@@ -103,6 +103,15 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   const [busy, setBusy] = useState(false);
   const [slipSrc, setSlipSrc] = useState<string | null>(null);
   const [profSlot, setProfSlot] = useState<0 | 1 | 2>(0);
+  const [lowWarn, setLowWarn] = useState<{ name: string; level: string }[]>([]);
+  const warnKey = reg ? `${reg.id}|${reg.category_id}` : '';
+  useEffect(() => {
+    setLowWarn([]);
+    if (!warnKey) return;
+    let alive = true;
+    void sb.rpc('reg_level_warnings', { p_reg: warnKey.split('|')[0] }).then(({ data }) => { if (alive) setLowWarn((data as { name: string; level: string }[]) || []); });
+    return () => { alive = false; };
+  }, [warnKey]);
   const [clip, setClip] = useState<{ url: string; title: string } | null>(null);
   const [noteEdit, setNoteEdit] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
@@ -297,6 +306,12 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
       >
         {d && (
           <div className="space-y-3.5">
+            {isMgr && lowWarn.length > 0 && (
+              <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
+                <div className="font-bold">⚠️ สมัครรุ่นต่ำกว่าระดับมือ</div>
+                {lowWarn.map((w) => <div key={w.name}>{w.name} · มือ {w.level}</div>)}
+              </div>
+            )}
             {/* สถานะ */}
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={`text-sm font-bold px-3 py-1.5 rounded-lg ${REG_TONE[live.status]}`}>{REG_STATUS_TH[live.status]}</span>

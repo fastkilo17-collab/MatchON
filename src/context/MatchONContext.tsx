@@ -171,7 +171,7 @@ const dataOf = (s: MatchONState): Data => ({
 const ACTIVE_KEY = 'matchon.activeTid';
 const ROUTE_KEY = 'matchon.route';
 // หน้าที่จำตอนรีเฟรชได้ (ไม่รวมหน้าที่ต้องมีข้อมูลประกอบ)
-const ROUTES_OK: NavRoute[] = ['site', 'me', 'tournaments', 'home', 'my', 'athletes', 'roster', 'brackets', 'schedule', 'courts', 'live', 'rules', 'staff', 'results', 'reports', 'settings', 'mine', 'cats', 'info', 'dashboard', 'register', 'admin', 'perms', 'models', 'sponsors', 'posters'];
+const ROUTES_OK: NavRoute[] = ['site', 'me', 'tournaments', 'home', 'my', 'athletes', 'roster', 'brackets', 'schedule', 'courts', 'live', 'rules', 'staff', 'results', 'reports', 'settings', 'mine', 'cats', 'info', 'dashboard', 'register', 'admin', 'perms', 'models', 'sponsors', 'posters', 'ranking'];
 const DEFAULT_REF_PHONE = '0801234567';
 // one referee per court, created automatically; the organizer edits names / phones later
 
@@ -465,7 +465,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading) return;
     try {
-      const noTid = route === 'site' || route === 'tournaments' || route === 'me' || route === 'posters' || route === 'perms' || route === 'models' || route === 'sponsors';
+      const noTid = route === 'site' || route === 'tournaments' || route === 'me' || route === 'posters' || route === 'perms' || route === 'models' || route === 'sponsors' || route === 'ranking';
       const qs = new URLSearchParams();
       if (tid && !noTid) qs.set('t', tid);
       if (route !== 'site') qs.set('p', route);

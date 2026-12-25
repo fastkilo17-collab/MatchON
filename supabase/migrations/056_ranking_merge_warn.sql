@@ -1,0 +1,1 @@
+-- 056: leaderboard, รวมนักกีฬา (player_merges), level_warnings, ที่ว่างนับผ่าน+ชำระ — applied via Supabase MCP
