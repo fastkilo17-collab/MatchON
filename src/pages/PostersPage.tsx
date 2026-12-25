@@ -2,7 +2,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Share2, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { PhotoLightbox, PosterSlider } from '../components/UiKit';
+import { PosterSlider, PosterZoom } from '../components/UiKit';
+import { ScrollLock } from '../lib/scrollLock';
 import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, venueLine, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
 
 function CatChip({ name, small = false }: { name: string; small?: boolean }) {
@@ -15,11 +16,12 @@ function CatChip({ name, small = false }: { name: string; small?: boolean }) {
 export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClose: () => void }) {
   const { isAdmin, setActiveTid, navigate, toast } = useMatchON();
   const [editing, setEditing] = React.useState(false);
-  const [zoom, setZoom] = React.useState<string | null>(null);
+  const [zoom, setZoom] = React.useState<number | null>(null);
   if (!item) return null;
   if (editing && item.row) {
     return createPortal(
-      <div role="dialog" aria-label="แก้ไขโปสเตอร์" className="fixed inset-0 z-[210] bg-black/70 overflow-y-auto p-3">
+      <div role="dialog" aria-label="แก้ไขโปสเตอร์" className="fixed inset-0 z-[210] bg-black/70 overflow-y-auto overscroll-contain p-3">
+        <ScrollLock />
         <div className="mx-auto max-w-md my-4 space-y-2">
           <div className="flex items-center justify-between text-white"><span className="font-display font-bold">แก้ไขโปสเตอร์</span><button type="button" aria-label="ปิด" onClick={() => setEditing(false)} className="w-10 h-10 grid place-items-center rounded-full bg-white/15"><X className="w-5 h-5" /></button></div>
           <PosterForm initial={item.row} onDone={() => { setEditing(false); onClose(); toast('บันทึกแล้ว'); }} />
@@ -33,10 +35,11 @@ export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClos
     try { await deleteBoard(item.id); onClose(); toast('ลบแล้ว'); } catch (e) { toast(e instanceof Error ? e.message : 'ลบไม่สำเร็จ'); }
   };
   return createPortal(
-    <div role="dialog" aria-label={item.title || 'โปสเตอร์'} onClick={onClose} className="fixed inset-0 z-[200] bg-black/85 flex items-center justify-center p-3">
-      <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-md max-h-[94vh] overflow-y-auto rounded-3xl bg-white shadow-2xl">
+    <div role="dialog" aria-label={item.title || 'โปสเตอร์'} onClick={onClose} className="fixed inset-0 z-[200] bg-black/85 flex items-center justify-center p-3 overscroll-contain">
+      <ScrollLock />
+      <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-md max-h-[94vh] overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl">
         <button type="button" aria-label="ปิด" onClick={onClose} className="absolute right-3 top-3 z-10 w-10 h-10 grid place-items-center rounded-full bg-black/55 text-white"><X className="w-5 h-5" /></button>
-        <PosterSlider images={item.images} maxH={Math.round(window.innerHeight * 0.6)} onZoom={(i) => setZoom(item.images[i] || null)} />
+        <PosterSlider images={item.images} maxH={Math.round(window.innerHeight * 0.6)} onZoom={setZoom} />
         <div className="p-4 space-y-2.5">
           {item.category && <div><CatChip name={item.category} /></div>}
           <div className={`font-display text-lg font-extrabold leading-snug ${item.title ? 'text-slate-900' : 'text-slate-400'}`}>{item.title || 'ยังไม่ระบุชื่อรายการ'}</div>
@@ -60,7 +63,7 @@ export function PosterDetail({ item, onClose }: { item: BoardItem | null; onClos
           </div>
         </div>
       </div>
-      <PhotoLightbox src={zoom} caption={item.title || undefined} onClose={() => setZoom(null)} />
+      <PosterZoom images={item.images} start={zoom} caption={item.title || undefined} onClose={() => setZoom(null)} />
     </div>,
     document.body,
   );

@@ -421,3 +421,46 @@ export function Linkify({ text }: { text: string }) {
     </>
   );
 }
+
+/** ดูโปสเตอร์เต็มจอ: ปัดซ้าย-ขวาเพื่อเปลี่ยนรูป (start = ลำดับรูปที่กด, null = ปิด) */
+export function PosterZoom({ images, start, caption, onClose }: { images: string[]; start: number | null; caption?: string; onClose: () => void }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [idx, setIdx] = React.useState(0);
+  React.useLayoutEffect(() => {
+    if (start == null) return;
+    setIdx(start);
+    const el = ref.current;
+    if (el) el.scrollLeft = start * el.clientWidth;
+  }, [start]);
+  if (start == null || !images.length) return null;
+  const go = (e: React.MouseEvent, n: number) => {
+    e.stopPropagation();
+    const el = ref.current;
+    if (el) el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' });
+  };
+  const arrow = 'absolute top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/55 text-white text-2xl';
+  return createPortal(
+    <div role="dialog" aria-label="ดูรูป" onClick={(e) => { e.stopPropagation(); onClose(); }} className="fixed inset-0 z-[220] bg-black/90 flex flex-col overscroll-contain">
+      <ScrollLock />
+      <div
+        ref={ref}
+        onScroll={(e) => setIdx(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
+        className="flex-1 min-h-0 flex overflow-x-auto overflow-y-hidden overscroll-contain snap-x snap-mandatory no-scrollbar"
+      >
+        {images.map((src, i) => (
+          <div key={i} className="snap-center snap-always shrink-0 w-full h-full flex items-center justify-center p-3">
+            <img src={src} alt={`โปสเตอร์ ${i + 1}`} className="max-w-full max-h-full object-contain rounded-xl" />
+          </div>
+        ))}
+      </div>
+      <div className="shrink-0 px-4 pb-5 pt-2 text-center text-white text-sm font-semibold">
+        {images.length > 1 && <div className="text-xs text-white/70 tabular-nums">{idx + 1} / {images.length}</div>}
+        {caption}
+      </div>
+      <button type="button" aria-label="ปิด" onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute top-3 right-3 w-11 h-11 rounded-full bg-black/55 text-white text-xl">✕</button>
+      {idx > 0 && <button type="button" aria-label="รูปก่อนหน้า" onClick={(e) => go(e, idx - 1)} className={`${arrow} left-2`}>‹</button>}
+      {idx < images.length - 1 && <button type="button" aria-label="รูปถัดไป" onClick={(e) => go(e, idx + 1)} className={`${arrow} right-2`}>›</button>}
+    </div>,
+    document.body,
+  );
+}

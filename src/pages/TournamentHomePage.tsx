@@ -3,7 +3,7 @@ import {
   Activity, CalendarDays, ClipboardCheck, Edit3, GitBranch, ListChecks, MapPin, Trophy, Users,
 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { PosterSlider, PhotoLightbox, ShareButton, Linkify, LiveButton } from '../components/UiKit';
+import { PosterSlider, PosterZoom, ShareButton, Linkify, LiveButton } from '../components/UiKit';
 import type { NavRoute } from '../types/matchon';
 import { isByeMatch, fmtRange } from '../utils/bracket';
 import { DateChip, StageBadge, ModelButton } from '../components/TourCard';
@@ -134,7 +134,7 @@ export function TournamentHomePage() {
           </section>
         ) : null,
       )}
-      <PhotoLightbox src={zoom ? posters[zoom - 1] || null : null} caption={t.name} onClose={() => setZoom(0)} />
+      <PosterZoom images={posters} start={zoom ? zoom - 1 : null} caption={t.name} onClose={() => setZoom(0)} />
     </div>
   );
 }
