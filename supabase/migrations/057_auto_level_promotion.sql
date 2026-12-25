@@ -1,0 +1,1 @@
+-- applied via Supabase MCP (auto_level_promotion, set_level_after_promotion): player_start_level, promotion inside player_level_at

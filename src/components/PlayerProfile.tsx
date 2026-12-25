@@ -24,6 +24,7 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<'load' | 'ok' | 'err'>('load');
   const [tick, setTick] = useState(0);
+  const [showLevels, setShowLevels] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -44,6 +45,9 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
 
   const all = data?.entries.flatMap((e) => e.matches) || [];
   const count = (r: Match['result']) => all.filter((m) => m.result === r).length;
+
+  const total = data?.points ? Math.max(data.points.singles.points, data.points.doubles.points) : 0;
+  const li = LEVELS.indexOf(data?.level || '');
 
   return createPortal(
     <div role="dialog" aria-label="โปรไฟล์นักกีฬา" onClick={(e) => { e.stopPropagation(); onClose(); }} className="fixed inset-0 z-[210] bg-black/70 flex items-end sm:items-center justify-center sm:p-4">
@@ -66,7 +70,14 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
               <div className="min-w-0">
                 <div className="text-lg font-bold break-words">{data.name}</div>
                 {data.nick && <div className="text-sm text-slate-500">ชื่อเล่น {data.nick}</div>}
-                <div className="mt-1 inline-block rounded-full bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1">ระดับมือ {data.level || '-'}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1">ระดับมือ {data.level || '-'}</span>
+                  {data.level && data.points && (
+                    <button type="button" aria-expanded={showLevels} onClick={() => setShowLevels(true)} className="min-h-[36px] rounded-full bg-slate-200 text-slate-700 text-xs font-bold px-3">
+                      สะสม {total} คะแนน ⓘ
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
             {isAdmin && (
@@ -95,24 +106,6 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
                     </div>
                   </div>
                 ))}
-              </div>
-            )}
-            {data.points && data.level && (
-              <div className="grid grid-cols-2 gap-2">
-                {([['singles', 'คะแนนเดี่ยว'], ['doubles', 'คะแนนคู่']] as const).map(([k, title]) => {
-                  const p = data.points![k];
-                  const i = LEVELS.indexOf(data.level!);
-                  const base = (i + 1) * 100;
-                  const up = i < 4 && p.points >= base + 100;
-                  const down = i > 0 && p.points < base - 20;
-                  return (
-                    <div key={k} className="rounded-xl bg-blue-50 p-2 text-center">
-                      <div className="text-xl font-bold text-blue-800">{p.points}</div>
-                      <div className="text-[11px] text-slate-500">{title} · {p.games} แมตช์</div>
-                      {(up || down) && <div className={`text-[11px] font-bold ${up ? 'text-emerald-700' : 'text-rose-700'}`}>ถึงเกณฑ์{up ? `เลื่อนเป็น ${LEVELS[i + 1]}` : `ลดเป็น ${LEVELS[i - 1]}`} (รอผู้ดูแลยืนยัน)</div>}
-                    </div>
-                  );
-                })}
               </div>
             )}
             <div className="grid grid-cols-4 gap-2 text-center">
@@ -150,6 +143,29 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
           </>
         )}
       </div>
+      {showLevels && li >= 0 && (
+        <div role="dialog" aria-label="ตารางคะแนนเลื่อนระดับ" onClick={(e) => { e.stopPropagation(); setShowLevels(false); }} className="fixed inset-0 z-[220] bg-black/60 grid place-items-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs rounded-2xl bg-white p-4 space-y-3 text-slate-800">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">ตารางคะแนนเลื่อนระดับ</h3>
+              <button type="button" aria-label="ปิด" onClick={() => setShowLevels(false)} className="w-11 h-11 rounded-full bg-slate-100">✕</button>
+            </div>
+            <table className="w-full text-sm">
+              <thead><tr className="text-xs text-slate-500"><th className="text-left py-1">ระดับมือ</th><th className="text-right py-1">สะสมครบ (คะแนน)</th></tr></thead>
+              <tbody>
+                {LEVELS.map((v, i) => (
+                  <tr key={v} className={i === li ? 'bg-blue-100 font-bold' : 'border-t border-slate-100'}>
+                    <td className="py-2 pl-2">{v}{i === li && ' (ปัจจุบัน)'}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums">{i === 0 ? 'เริ่มต้น 100' : (i + 1) * 100}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="text-sm font-semibold">{li < 4 ? `สะสม ${total} คะแนน · อีก ${Math.max(0, (li + 2) * 100 - total)} คะแนน เลื่อนเป็น ${LEVELS[li + 1]}` : `สะสม ${total} คะแนน · ระดับสูงสุดแล้ว`}</div>
+            <p className="text-xs text-slate-500">ใช้คะแนนที่สูงกว่าระหว่างเดี่ยวและคู่ ชนะ +10 แพ้ −10 (±5 ตามมือคู่แข่ง) เลื่อนแล้วไม่ลดอัตโนมัติ ไม่นับรายการทดสอบ</p>
+          </div>
+        </div>
+      )}
     </div>,
     document.body,
   );
