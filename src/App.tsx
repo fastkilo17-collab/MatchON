@@ -46,12 +46,12 @@ if (typeof window !== 'undefined') {
 const Fallback = () => <div className="p-10 text-center text-sm text-slate-500">กำลังโหลด…</div>;
 
 function RouteSwitch() {
-  const { route, loading } = useMatchON();
+  const { route, loading, isAdmin } = useMatchON();
   if (loading) return <div className="p-10 text-center text-sm text-slate-500">กำลังโหลดข้อมูล…</div>;
 
   switch (route) {
     case 'dashboard':
-      return <DashboardPage />;
+      return isAdmin ? <DashboardPage /> : <TournamentHomePage />;
     case 'tournaments':
       return <TournamentsPage />;
     case 'register':
@@ -103,7 +103,7 @@ function RouteSwitch() {
     case 'roster':
       return <AthletesPage />;
     default:
-      return <DashboardPage />;
+      return isAdmin ? <DashboardPage /> : <TournamentHomePage />;
   }
 }
 

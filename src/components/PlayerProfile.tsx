@@ -116,7 +116,7 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
               </div>
             )}
             <div className="grid grid-cols-4 gap-2 text-center">
-              {[['แข่ง', all.length], ['ชนะ', count('win')], ['แพ้', count('lose')], ['เสมอ', count('draw')]].map(([k, v]) => (
+              {[['แข่ง', all.length], ['ชนะ', count('win')], ['แพ้', count('lose')], ['อัตราชนะ(%)', all.length ? Math.round((count('win') * 100) / all.length) : '-']].map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-slate-50 py-2">
                   <div className="text-lg font-bold">{v}</div>
                   <div className="text-[11px] text-slate-500">{k}</div>

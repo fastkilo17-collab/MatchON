@@ -44,7 +44,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'ภาพรวมระบบ', shortLabel: 'ภาพรวม', icon: LayoutDashboard, group: 'main', roles: ['organizer'] },
+  { id: 'dashboard', label: 'ภาพรวมระบบ', shortLabel: 'ภาพรวม', icon: LayoutDashboard, group: 'main', roles: ['organizer'], adminOnly: true },
   { id: 'home', label: 'หน้าหลักรายการ', shortLabel: 'หน้าหลัก', icon: LayoutDashboard, group: 'main', roles: ['organizer', 'player', 'referee'] },
   { id: 'tournaments', label: 'รายการแข่งขัน', shortLabel: 'รายการ', icon: Trophy, group: 'main', roles: ['organizer', 'player', 'referee'] },
   { id: 'me', label: 'ข้อมูลของฉัน', shortLabel: 'ข้อมูลฉัน', icon: UserRound, group: 'main', roles: ['player', 'organizer', 'referee'] },
@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const primaryBottomIds: NavRoute[] =
     role === 'organizer'
-      ? ['dashboard', 'courts', 'live', 'schedule']
+      ? [isAdmin ? 'dashboard' : 'home', 'courts', 'live', 'schedule']
       : role === 'referee'
         ? ['live', 'courts', 'schedule', 'results']
         : ['home', 'brackets', 'schedule', 'live'];

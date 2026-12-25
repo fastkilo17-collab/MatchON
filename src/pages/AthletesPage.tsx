@@ -105,7 +105,7 @@ function ManageAthletes() {
     ['สมัคร', sumApplied, 'text-slate-900'],
     ['ผ่าน', sumConfirmed, 'text-sky-700'],
     ['ชำระ', sumPaid, 'text-emerald-700'],
-    ['เหลือ', sumLeft, 'text-amber-700'],
+    ['สิทธิ์เหลือ', sumLeft, 'text-amber-700'],
   ];
 
   const paidTotal = filtered

@@ -60,6 +60,21 @@ function Medal({ tier }: { tier: 1 | 2 | 3 }) {
   );
 }
 
+/** ถ้วยรางวัล ทอง/เงิน/ทองแดง (ใช้กับสายบน) */
+function TrophyCup({ tier }: { tier: 1 | 2 | 3 }) {
+  const [main, dark] = tier === 1 ? ['#f5b301', '#b77900'] : tier === 2 ? ['#b8c0cc', '#77808e'] : ['#cd7f32', '#8a4f17'];
+  return (
+    <svg role="img" aria-label={tier === 1 ? 'ถ้วยทอง' : tier === 2 ? 'ถ้วยเงิน' : 'ถ้วยทองแดง'} viewBox="0 0 48 48" className="w-10 h-10 shrink-0">
+      <path d="M13 9H6v3c0 6 4 10 10 10M35 9h7v3c0 6-4 10-10 10" fill="none" stroke={dark} strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M12 5h24v12c0 8-5 13-12 13s-12-5-12-13Z" fill={main} stroke={dark} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M21 29h6v8h-6z" fill={main} stroke={dark} strokeWidth="2" />
+      <path d="M14 37h20v6H14z" fill={dark} />
+      <path d="M17 9v8c0 4 1.5 6.5 3.5 8" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="2.5" strokeLinecap="round" />
+      <text x="25" y="20" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff">{tier}</text>
+    </svg>
+  );
+}
+
 export function ResultsPage() {
   const { activeTournament, tCategories, tMatches, tBrackets, regMap, catMap } = useMatchON();
   const [catFilter, setCatFilter] = useState('');
@@ -141,12 +156,12 @@ export function ResultsPage() {
             {first ? (
               <div className="space-y-2 text-sm">
                 <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-xs font-bold text-amber-800"><Medal tier={1} />ชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
+                  <span className="flex items-center gap-2 text-xs font-bold text-amber-800"><TrophyCup tier={1} />ชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
                   <span className="font-bold text-slate-900 truncate">{teamName(regMap[first])}</span>
                 </div>
                 {second && (
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Medal tier={2} />รองชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
+                    <span className="flex items-center gap-2 text-xs font-semibold text-slate-600"><TrophyCup tier={2} />รองชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
                     <span className="font-semibold text-slate-800 truncate">{teamName(regMap[second])}</span>
                   </div>
                 )}
@@ -154,7 +169,7 @@ export function ResultsPage() {
                   <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/70 space-y-1">
                     {third.map((id, i) => (
                       <div key={id} className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-xs font-bold text-orange-800"><Medal tier={3} />{i === 0 ? `อันดับ 3${third.length > 1 ? ' ร่วม' : ''}${hasLower ? ' สายบน' : ''}` : ''}</span>
+                        <span className="flex items-center gap-2 text-xs font-bold text-orange-800"><TrophyCup tier={3} />{i === 0 ? `อันดับ 3${third.length > 1 ? ' ร่วม' : ''}${hasLower ? ' สายบน' : ''}` : ''}</span>
                         <span className="font-semibold text-slate-800 truncate">{teamName(regMap[id])}</span>
                       </div>
                     ))}

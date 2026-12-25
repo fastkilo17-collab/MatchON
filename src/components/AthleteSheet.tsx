@@ -325,7 +325,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
                 <div className="text-[11px] text-slate-500">ประเมิน</div>
                 <div className="grid grid-cols-5 gap-1">
                   {(Object.entries(REG_STATUS_TH) as [RegStatus, string][]).map(([k, l]) => (
-                    <button key={k} type="button" disabled={live.status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะใบสมัครเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { status: k }); }} className={`min-h-[34px] px-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap ${live.status === k ? REG_TONE[k] : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
+                    <button key={k} type="button" disabled={live.status === k} onClick={() => { if (window.confirm(`เปลี่ยนสถานะประเมินเป็น "${l}" ?\n${teamName(live)}`)) updateRegistration(live.id, { status: k }); }} className={`min-h-[34px] px-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap ${live.status === k ? REG_TONE[k] : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}`}>{l}</button>
                   ))}
                 </div>
                 <div className="text-[11px] text-slate-500">ชำระเงิน</div>
@@ -361,7 +361,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
                   </Field>
                   {d.category_id !== live.category_id && <div className="text-[11px] text-amber-700">ย้ายรุ่น: ถ้าจัดสายไปแล้วควรล้าง/จัดสายใหม่ และค่าสมัครเปลี่ยนตามรุ่นใหม่</div>}
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="สถานะใบสมัคร">
+                    <Field label="สถานะประเมิน">
                       <select className={inp} value={d.status} onChange={(e) => set({ status: e.target.value as RegStatus })}>
                         {Object.entries(REG_STATUS_TH).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                       </select>
