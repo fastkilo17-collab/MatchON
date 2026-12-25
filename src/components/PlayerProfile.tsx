@@ -79,7 +79,7 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
                 </select>
               </label>
             )}
-            <h3 className="text-sm font-bold">Rank บน MatchON</h3>
+            <h3 className="text-sm font-bold">MatchON Ranking</h3>
             {!data.rank?.length && <div className="text-sm text-slate-400">ยังไม่มีอันดับ</div>}
             {!!data.rank?.length && (
               <div className="space-y-2">
