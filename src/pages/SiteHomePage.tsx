@@ -40,11 +40,11 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
           // "#3" ท้ายชื่อ แสดงเป็นตัวเอียงสีฟ้า
           const parts = t.name.split(/(#\d+)/);
           return (
-            <div key={t.id} className="relative shrink-0 w-full min-h-[320px] sm:min-h-[380px] flex" aria-hidden={k !== cur}>
+            <div key={t.id} className="relative shrink-0 w-full min-h-[264px] sm:min-h-[340px] flex" aria-hidden={k !== cur}>
               {img && <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#061a42]/95 via-[#061a42]/70 via-55% to-[#061a42]/10" />
               <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
-              <div className="relative pointer-events-none w-full flex flex-col justify-end gap-2 p-5 pb-8 sm:p-8 text-white">
+              <div className="relative pointer-events-none flex flex-col justify-center gap-2.5 p-5 pb-7 sm:p-8 w-[82%] text-white">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
                 <h3 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight line-clamp-3 drop-shadow">
                   {parts.map((p, x) => (/^#\d+$/.test(p) ? <em key={x} className="text-sky-300">{p}</em> : p))}
@@ -150,7 +150,7 @@ export function SiteHomePage() {
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
                   <div className="relative h-64 bg-gradient-to-br from-blue-600 to-blue-800">
                     {img && <img src={img} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#061a42]/95 via-[#061a42]/70 via-45% to-[#061a42]/10" />
                     <DateChip t={t} className="absolute left-3 top-3" />
                     <div className="absolute inset-x-0 bottom-0 p-4 space-y-1.5 text-white">
                       <div className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</div>
