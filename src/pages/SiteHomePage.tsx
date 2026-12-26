@@ -41,8 +41,8 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
           const parts = t.name.split(/(#\d+)/);
           return (
             <div key={t.id} className="relative shrink-0 w-full min-h-[264px] sm:min-h-[340px] flex" aria-hidden={k !== cur}>
-              {img && <img src={img} alt="" className="absolute inset-y-0 right-0 h-full w-[52%] sm:w-[45%] object-cover object-top" />}
-              <div className="absolute inset-0 bg-gradient-to-r from-[#061a42] from-40% via-[#061a42]/35 via-62% to-transparent to-85%" />
+              {img && <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+              <div className="absolute inset-0 bg-gradient-to-r from-[#061a42]/85 via-[#061a42]/45 via-55% to-transparent" />
               <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
               <div className="relative pointer-events-none flex flex-col justify-center gap-2.5 p-5 pb-7 sm:p-8 w-[82%] text-white">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
