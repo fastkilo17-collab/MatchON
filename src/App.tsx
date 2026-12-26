@@ -21,7 +21,7 @@ const SiteHomePage = lazy(() => import('./pages/SiteHomePage').then((m) => ({ de
 const MePage = lazy(() => import('./pages/MePage').then((m) => ({ default: m.MePage })));
 const TournamentHomePage = lazy(() => import('./pages/TournamentHomePage').then((m) => ({ default: m.TournamentHomePage })));
 const TournamentsPage = lazy(() => import('./pages/TournamentsPage').then((m) => ({ default: m.TournamentsPage })));
-const MyRegistrationsPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.MyRegistrationsPage })));
+const MyRegistrationsPage = lazy(() => import('./pages/MyRegistrationsPage').then((m) => ({ default: m.MyRegistrationsPage })));
 const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const ReportsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.ReportsPage })));
 const ResultsPage = lazy(() => import('./pages/SecondaryPages').then((m) => ({ default: m.ResultsPage })));
