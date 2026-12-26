@@ -148,11 +148,11 @@ export function SiteHomePage() {
               const img = t.posters?.[0] || t.poster;
               return (
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
-                  <div className="relative h-64 bg-gradient-to-br from-blue-600 to-blue-800">
+                  <div className="relative flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
                     {img && <img src={img} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#061a42]/95 via-[#061a42]/70 via-45% to-[#061a42]/10" />
                     <DateChip t={t} className="absolute left-3 top-3" />
-                    <div className="absolute inset-x-0 bottom-0 p-4 space-y-1.5 text-white">
+                    <div className="relative px-4 pt-14 pb-3 space-y-1 text-white">
                       <div className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</div>
                       <div><StageBadge t={t} /></div>
                       <div className="flex items-center gap-2 text-xs text-white/90 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span>{t.shuttle ? ` | ลูก ${t.shuttle}` : ''}</span></div>
