@@ -402,7 +402,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
                     <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void sendSlip(e.target.files?.[0]); e.target.value = ''; }} />
                   </label>
                 )}
-                {live.slip_path && isMgr && (
+                {live.slip_path && (isMgr || live.is_mine) && (
                   <button type="button" onClick={() => void openSlip()} className="w-full min-h-[40px] rounded-xl bg-violet-50 text-violet-700 text-xs font-semibold">ดูสลิปโอนเงิน</button>
                 )}
               </Section>

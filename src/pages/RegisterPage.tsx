@@ -3,7 +3,7 @@ import { sb, photoUrl, uploadPhoto } from '../lib/supabase';
 import { LineLoginCard } from '../components/AuthDialog';
 import { promptPayPayload } from '../utils/promptpay';
 import { slipFingerprint } from '../lib/slipCheck';
-import { rpcSubmitSlip, rpcUpdateRegistration, rpcCancelMyRegistration, rpcDeleteMyRegistration } from '../lib/db';
+import { rpcSubmitSlip, rpcUpdateRegistration, rpcCancelMyRegistration, rpcDeleteMyRegistration, slipSignedUrl } from '../lib/db';
 import { Bell, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, QrCode, Ticket } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Registration } from '../types/matchon';
@@ -22,7 +22,7 @@ import {
   catTotal,
   shuttleText,
   prizeText, eligibleForBracket } from '../utils/bracket';
-import { PhotoThumb, PosterSlider, QrCodeSvg, ShareButton } from '../components/UiKit';
+import { PhotoLightbox, PhotoThumb, PosterSlider, QrCodeSvg, ShareButton } from '../components/UiKit';
 import { AthleteSheet } from '../components/AthleteSheet';
 
 function PhotoPick({ label, file, onPick }: { label: string; file: File | null; onPick: (f: File | null) => void }) {
@@ -460,9 +460,31 @@ function RegisterForm() {
   );
 }
 
+/** รูปสลิปที่แนบแล้ว กดดูขนาดใหญ่ */
+function SlipThumb({ path }: { path: string }) {
+  const [src, setSrc] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  React.useEffect(() => {
+    let alive = true;
+    setSrc(''); setFailed(false);
+    slipSignedUrl(path).then((u) => alive && setSrc(u)).catch(() => alive && setFailed(true));
+    return () => { alive = false; };
+  }, [path]);
+  return (
+    <>
+      <button type="button" disabled={!src} onClick={() => setZoom(true)} aria-label="ดูรูปสลิป" className="w-20 h-28 shrink-0 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden grid place-items-center text-[11px] text-slate-400">
+        {src ? <img src={src} alt="สลิปโอนเงิน" className="w-full h-full object-cover" /> : failed ? 'เปิดรูปไม่ได้' : 'กำลังโหลด…'}
+      </button>
+      <PhotoLightbox src={zoom ? src : null} caption="สลิปโอนเงิน" onClose={() => setZoom(false)} />
+    </>
+  );
+}
+
 function RegActions({ r }: { r: Registration }) {
   const { toast, reload, state } = useMatchON();
   const [busy, setBusy] = useState(false);
+  const [slipErr, setSlipErr] = useState('');
   const [edit, setEdit] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const payCat = state.categories.find((c) => c.id === r.category_id);
@@ -475,6 +497,7 @@ function RegActions({ r }: { r: Registration }) {
   const sendSlip = async (file: File | undefined) => {
     if (!file || !token) return;
     setBusy(true);
+    setSlipErr('');
     try {
       const fp = await slipFingerprint(file);
       const path = await uploadPhoto('slips', `${r.tournament_id}/${r.id}`, file);
@@ -482,6 +505,7 @@ function RegActions({ r }: { r: Registration }) {
       toast('ส่งสลิปแล้ว รอผู้จัดตรวจสอบ');
       await reload();
     } catch (e: any) {
+      setSlipErr(e?.message || 'ส่งสลิปไม่สำเร็จ');
       toast(e?.message || 'ส่งสลิปไม่สำเร็จ', 'err');
     } finally {
       setBusy(false);
@@ -535,54 +559,66 @@ function RegActions({ r }: { r: Registration }) {
       setBusy(false);
     }
   };
-  const inp = 'w-full min-h-[40px] px-3 rounded-xl border border-slate-200 text-sm';
+  const hasSlip = !!r.slip_path;
+  const paid = r.pay_status === 'paid';
+  const showPay = payAmt > 0 && (canSlip || hasSlip);
+  const editable = !!token && r.reg_open !== false && !locked;
   return (
-    <div className="space-y-2">
-      {canSlip && (
-        <label className="w-full min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold flex items-center justify-center cursor-pointer">
-          {busy ? 'กำลังส่ง…' : r.pay_status === 'slip_sent' ? '📎 แนบสลิปใหม่' : '📎 แนบสลิปโอนเงิน'}
-          <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void sendSlip(e.target.files?.[0]); e.target.value = ''; }} />
-        </label>
-      )}
-      <div className="flex items-center gap-3">
-        {r.p1_photo && <PhotoThumb photo={r.p1_photo} name={r.p1_name} nick={r.p1_nick} size={40} />}
-        {r.p2_photo && <PhotoThumb photo={r.p2_photo} name={r.p2_name} nick={r.p2_nick} size={40} className="-ml-4" />}
-        {token && r.reg_open !== false && !locked && (
-          <button type="button" onClick={() => setEdit(true)} className="text-xs font-semibold text-slate-600">
-            ✏️ แก้ไขข้อมูล
-          </button>
-        )}
-      </div>
-      {canSlip && (
-        <div className="rounded-xl border border-slate-200 overflow-hidden">
-          <button type="button" onClick={() => setPayOpen((v) => !v)} className="w-full min-h-[40px] px-3 flex items-center gap-2 text-xs font-semibold text-slate-800 bg-slate-50">
-            <QrCode className="w-4 h-4 text-blue-700" />
-            ชำระเงิน {baht(payAmt)}
-            <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${payOpen ? 'rotate-180' : ''}`} />
-          </button>
-          {payOpen && (
-            <div className="p-3 flex flex-col sm:flex-row items-center gap-4">
-              <QrCodeSvg value={ppValue(payTour?.promptpay_id || '', payAmt)} size={136} />
-              <div className="text-center sm:text-left space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700"><QrCode className="w-4 h-4" />สแกนจ่าย PromptPay</div>
-                <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">{payTour?.promptpay_id || 'ผู้จัดยังไม่ได้ตั้งค่าพร้อมเพย์'}</div>
-                <p className="text-xs text-slate-500">โอนแล้วกด “📎 แนบสลิปโอนเงิน” ด้านบนเพื่อส่งสลิป</p>
+    <div className="space-y-3">
+      {showPay && (
+        <section className="rounded-xl border border-slate-200 p-3 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h4 className="text-xs font-bold text-slate-900">การชำระเงิน</h4>
+            <span className="text-base font-extrabold text-slate-900 tabular-nums">{baht(payAmt)}</span>
+          </div>
+          {hasSlip && (
+            <div className="flex items-center gap-3">
+              <SlipThumb path={r.slip_path!} />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="text-xs font-semibold text-slate-700">{paid ? 'ชำระเรียบร้อยแล้ว' : r.pay_status === 'rejected' ? 'สลิปไม่ผ่าน กรุณาแนบใหม่' : 'ส่งสลิปแล้ว รอผู้จัดตรวจ'}</div>
+                <div className="text-[11px] text-slate-400">กดที่รูปเพื่อดูขนาดใหญ่</div>
+                {canSlip && (
+                  <label className="inline-flex min-h-[36px] items-center px-3 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
+                    {busy ? 'กำลังส่ง…' : 'เปลี่ยนสลิป'}
+                    <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void sendSlip(e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                )}
               </div>
             </div>
           )}
-        </div>
-      )}
-      {token && locked && <div className="text-[11px] text-slate-500">ประเมินผ่านแล้ว — แก้ไข ลบ หรือยกเลิกได้เฉพาะผู้จัด</div>}
-      {token && !locked && (
-        <div className="flex flex-wrap gap-2 pt-1">
-          {r.status !== 'cancelled' && (
-            <button type="button" disabled={busy} onClick={() => void cancelReg()} className="min-h-[36px] px-3 rounded-lg border border-amber-300 text-amber-700 text-xs font-semibold hover:bg-amber-50">
-              ยกเลิกใบสมัคร
-            </button>
+          {canSlip && (
+            <>
+              <button type="button" aria-expanded={payOpen} onClick={() => setPayOpen((v) => !v)} className="w-full min-h-[40px] px-3 rounded-lg bg-slate-50 flex items-center gap-2 text-xs font-semibold text-slate-800">
+                <QrCode className="w-4 h-4 text-blue-700" /> {hasSlip ? 'ดู QR พร้อมเพย์' : '1. สแกนจ่าย QR พร้อมเพย์'}
+                <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${payOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {payOpen && (
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <QrCodeSvg value={ppValue(payTour?.promptpay_id || '', payAmt)} size={160} />
+                  <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">{payTour?.promptpay_id || 'ผู้จัดยังไม่ได้ตั้งค่าพร้อมเพย์'}</div>
+                </div>
+              )}
+              {!hasSlip && (
+                <label className="w-full min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold flex items-center justify-center cursor-pointer">
+                  {busy ? 'กำลังส่ง…' : '2. แนบสลิปโอนเงิน'}
+                  <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void sendSlip(e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+              )}
+            </>
           )}
-          <button type="button" disabled={busy} onClick={() => void deleteReg()} className="min-h-[36px] px-3 rounded-lg border border-red-300 text-red-600 text-xs font-semibold hover:bg-red-50">
-            ลบใบสมัคร
-          </button>
+          {slipErr && <div role="alert" className="rounded-lg bg-red-50 text-red-700 text-xs font-semibold p-2.5">{slipErr}</div>}
+        </section>
+      )}
+      {token && locked && <div className="text-[11px] text-slate-400">ประเมินผ่านแล้ว — แก้ไข ลบ หรือยกเลิกได้เฉพาะผู้จัด</div>}
+      {token && !locked && (
+        <div className="flex flex-wrap gap-2">
+          {editable && (
+            <button type="button" onClick={() => setEdit(true)} className="min-h-[36px] px-3 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">แก้ไขข้อมูล</button>
+          )}
+          {r.status !== 'cancelled' && (
+            <button type="button" disabled={busy} onClick={() => void cancelReg()} className="min-h-[36px] px-3 rounded-lg border border-amber-300 text-amber-700 text-xs font-semibold">ยกเลิกใบสมัคร</button>
+          )}
+          <button type="button" disabled={busy} onClick={() => void deleteReg()} className="min-h-[36px] px-3 rounded-lg text-red-600 text-xs font-semibold ml-auto">ลบ</button>
         </div>
       )}
       {edit && <AthleteSheet reg={r} startEdit onClose={() => setEdit(false)} />}
@@ -622,26 +658,36 @@ export function MyRegistrationsPage() {
             const cat = state.categories.find((c) => c.id === r.category_id);
             const myMatches = state.matches.filter((m) => m.reg_a === r.id || m.reg_b === r.id);
             return (
-              <div key={r.id} role="button" tabIndex={0} onClick={() => setViewReg(r)} onKeyDown={(e) => { if (e.key === 'Enter') setViewReg(r); }} className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 cursor-pointer hover:border-blue-300 transition-colors">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs text-slate-500">{t?.name || ''}</div>
-                    <h3 className="font-display text-base font-bold text-slate-900 mt-0.5">
-                      {cat?.name || ''} · {teamName(r)}
-                    </h3>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      สถานะ: <span className="font-semibold text-emerald-700">{REG_STATUS_TH[r.status]}</span> ·{' '}
-                      การเงิน: <span className="font-semibold text-slate-700">{PAY_TH[r.pay_status]}</span>
+              <div key={r.id} role="button" tabIndex={0} onClick={() => setViewReg(r)} onKeyDown={(e) => { if (e.key === 'Enter') setViewReg(r); }} className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3 cursor-pointer hover:border-blue-300 transition-colors">
+                <div className="flex items-start gap-3">
+                  {(r.p1_photo || r.p2_photo) && (
+                    <div className="flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      {r.p1_photo && <PhotoThumb photo={r.p1_photo} name={r.p1_name} nick={r.p1_nick} size={44} />}
+                      {r.p2_photo && <PhotoThumb photo={r.p2_photo} name={r.p2_name} nick={r.p2_nick} size={44} className={r.p1_photo ? '-ml-4' : ''} />}
                     </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-display text-base font-bold text-slate-900 leading-snug break-words">{teamName(r)}</h3>
+                    <div className="text-xs text-slate-600 mt-0.5">รุ่น <span className="font-bold">{cat?.name || '-'}</span></div>
+                    <div className="text-xs text-slate-500 truncate">{t?.name || ''}</div>
                   </div>
-                  <span className="font-mono text-xs font-bold tabular-nums text-slate-700">
-                    {catTotal(cat) ? baht(catTotal(cat)) : 'ฟรี'}
-                  </span>
+                  <ChevronRight className="w-5 h-5 text-slate-300 shrink-0" aria-hidden="true" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  <div className={`rounded-xl py-2 ${r.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800' : r.status === 'rejected' || r.status === 'cancelled' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>
+                    <div className="text-[11px] opacity-70">ผลประเมิน</div>
+                    <div className="text-sm font-bold">{REG_STATUS_TH[r.status]}</div>
+                  </div>
+                  <div className={`rounded-xl py-2 ${!catTotal(cat) || r.pay_status === 'paid' ? 'bg-emerald-50 text-emerald-800' : r.pay_status === 'slip_sent' ? 'bg-violet-50 text-violet-800' : r.pay_status === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}`}>
+                    <div className="text-[11px] opacity-70">การเงิน</div>
+                    <div className="text-sm font-bold">{catTotal(cat) ? PAY_TH[r.pay_status] : 'ฟรี'}</div>
+                  </div>
                 </div>
 
                 {r.note && (
-                  <div className="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3">
-                    <span className="font-semibold">หมายเหตุจากผู้จัด:</span> {r.note}
+                  <div className="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
+                    <span className="font-semibold">ผู้จัด:</span> {r.note}
                   </div>
                 )}
 

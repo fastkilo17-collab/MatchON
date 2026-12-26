@@ -1,0 +1,1 @@
+-- applied via Supabase MCP (slip_read_own): storage policy slips_read_own
