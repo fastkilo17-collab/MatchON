@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowRight, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
+import { ArrowRight, Bookmark, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { isByeMatch, tourStage, byNearestDate } from '../utils/bracket';
+import { isByeMatch, tourStage, byNearestDate, fmtRange } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
 import { QrCodeSvg } from '../components/UiKit';
 import { ADMIN_CONTACT_URL } from '../lib/line';
@@ -10,10 +10,16 @@ const FACEBOOK_URL = 'https://www.facebook.com/share/1HAS4WNLEA/';
 import { PosterStrip } from './PostersPage';
 import { CatLine, DateChip, RegMeter, StageBadge, TourButtons, VenueLine } from '../components/TourCard';
 
-/** สไลด์โชว์รายการแนะนำ: เลื่อนอัตโนมัติทุก 5 วินาที, ปัด/กดจุดเพื่อเปลี่ยน */
+const PLAYER_ART = `${import.meta.env.BASE_URL}img/featured-player.jpg`;
+const SAVED_KEY = 'matchon.savedTours';
+const readSaved = (): string[] => { try { const v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+
+/** การ์ดรายการแนะนำ: เลื่อนอัตโนมัติทุก 5 วินาที, ปัด/กดจุดเพื่อเปลี่ยน */
 function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournament) => void }) {
+  const { state, navigate } = useMatchON();
   const [i, setI] = React.useState(0);
   const [hold, setHold] = React.useState(false);
+  const [saved, setSaved] = React.useState<string[]>(readSaved);
   const n = items.length;
   React.useEffect(() => {
     if (n < 2 || hold) return;
@@ -22,28 +28,49 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
   }, [n, hold]);
   const cur = Math.min(i, n - 1);
   const touch = React.useRef(0);
+  const toggleSave = (id: string) => {
+    const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id];
+    setSaved(next);
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); } catch { /* เก็บไม่ได้ก็ไม่เป็นไร */ }
+  };
   return (
-    <div
-      className="relative overflow-hidden rounded-3xl bg-slate-900"
+    <section
+      className="relative overflow-hidden rounded-3xl bg-[#061a42] shadow-lg"
+      aria-label="รายการแนะนำ"
       onMouseEnter={() => setHold(true)}
       onMouseLeave={() => setHold(false)}
       onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40 && n > 1) setI((x) => (x + (dx < 0 ? 1 : n - 1)) % n); }}
     >
       <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${cur * 100}%)` }}>
-        {items.map((t) => {
-          const img = t.posters?.[0] || t.poster;
+        {items.map((t, k) => {
+          const open = tourStage(t, state.matches) === 'open';
+          const isSaved = saved.includes(t.id);
+          const date = fmtRange(t.start_date, t.end_date).replace(/(\d{2})$/, '25$1');
+          // "#3" ท้ายชื่อ แสดงเป็นตัวเอียงสีฟ้า
+          const parts = t.name.split(/(#\d+)/);
           return (
-            <button key={t.id} type="button" onClick={() => onOpen(t)} className="relative shrink-0 w-full h-56 sm:h-72 text-left" aria-label={t.name}>
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-blue-900" />
-              {img && <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover opacity-90" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <div className="absolute left-4 top-4"><DateChip t={t} /></div>
-              <div className="absolute left-0 right-0 bottom-0 p-4 sm:p-6 space-y-1.5">
-                <div className="font-display text-xl sm:text-3xl font-extrabold text-white leading-tight line-clamp-2">{t.name}</div>
-                <div className="flex flex-wrap items-center gap-2"><StageBadge t={t} /><span className="text-xs text-white/85 truncate">{t.venue}</span></div>
+            <div key={t.id} className="relative shrink-0 w-full min-h-[264px] sm:min-h-[340px] flex" aria-hidden={k !== cur}>
+              <img src={PLAYER_ART} alt="" className="absolute inset-y-0 right-0 h-full w-[52%] sm:w-[45%] object-cover object-[55%_25%]" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#061a42] from-50% via-[#061a42]/45 via-68% to-transparent" />
+              <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
+              <div className="relative pointer-events-none flex flex-col justify-center gap-2.5 p-5 pb-7 sm:p-8 w-[82%] text-white">
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
+                <h3 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight line-clamp-3 drop-shadow">
+                  {parts.map((p, x) => (/^#\d+$/.test(p) ? <em key={x} className="text-sky-300">{p}</em> : p))}
+                </h3>
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-white/90"><CalendarDays className="w-4 h-4 shrink-0" /> {date || 'ยังไม่กำหนดวัน'}</div>
+                <div className="flex items-start gap-2 text-xs sm:text-sm text-white/90"><MapPin className="w-4 h-4 shrink-0" /><span className="line-clamp-2">{t.venue || 'ไม่ระบุสนาม'}</span></div>
+                <div className="flex items-center gap-2.5 pt-1.5 pointer-events-auto">
+                  <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => (open ? navigate('register', { regTid: t.id }) : onOpen(t))} className="min-h-[44px] px-5 rounded-xl bg-white text-blue-800 text-sm font-bold shadow-md inline-flex items-center gap-2 whitespace-nowrap">
+                    {open ? 'สมัครแข่งขัน' : 'ดูรายการ'} <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => toggleSave(t.id)} aria-pressed={isSaved} aria-label={isSaved ? 'เอาออกจากที่บันทึก' : 'บันทึกรายการ'} className="w-11 h-11 shrink-0 rounded-xl border border-white/40 bg-white/10 grid place-items-center">
+                    <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-white' : ''}`} />
+                  </button>
+                </div>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -54,7 +81,7 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -102,6 +129,58 @@ export function SiteHomePage() {
 
   return (
     <div className="space-y-10 pb-6">
+      {/* Recommended */}
+      {recommended.length > 0 && <Slideshow items={recommended} onOpen={openT} />}
+
+      {/* Stats */}
+      <section className="flex items-center justify-between gap-2 rounded-2xl bg-slate-900 text-white px-4 py-3 sm:px-8 overflow-hidden">
+        {stats.map(([l, v, c]) => (
+          <div key={l} className="flex items-baseline gap-1.5 whitespace-nowrap">
+            <span className={`font-display text-lg sm:text-2xl font-extrabold tabular-nums ${c}`}>{v}</span>
+            <span className="text-[11px] sm:text-sm text-slate-300">{l}</span>
+          </div>
+        ))}
+      </section>
+
+      <PosterStrip />
+
+      {/* Tournaments */}
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h3 className="font-display text-xl font-bold text-slate-900">รายการที่จัดแข่งขัน</h3>
+            <p className="text-xs text-slate-500 mt-0.5">รายการที่กำลังแข่งและเปิดรับสมัคร</p>
+          </div>
+          <button type="button" onClick={() => navigate('tournaments')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px]">
+            ดูทั้งหมด <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+        {featured.length ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {featured.map((t) => {
+              const img = t.posters?.[0] || t.poster;
+              return (
+                <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
+                  <div className="relative h-36 bg-gradient-to-br from-blue-600 to-blue-800">
+                    {img && <img src={img} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                    <DateChip t={t} className="absolute left-3 top-3" />
+                  </div>
+                  <div className="p-4 space-y-2.5 flex-1">
+                    <div className="font-display font-bold text-slate-900 leading-snug">{t.name}</div>
+                    <div className="space-y-1.5"><div><StageBadge t={t} /></div><VenueLine t={t} /></div>
+                    <CatLine t={t} />
+                    <RegMeter t={t} />
+                  </div>
+                  <div className="px-4 pb-4"><TourButtons t={t} /></div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>
+        )}
+      </section>
+
       {/* Hero */}
       <section className="relative rounded-3xl bg-gradient-to-br from-blue-700 via-blue-800 to-slate-900 text-white px-6 py-10 sm:px-12 sm:py-16">
         <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none" aria-hidden="true">
@@ -149,63 +228,6 @@ export function SiteHomePage() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Stats */}
-      <section className="flex items-center justify-between gap-2 rounded-2xl bg-slate-900 text-white px-4 py-3 sm:px-8 overflow-hidden">
-        {stats.map(([l, v, c]) => (
-          <div key={l} className="flex items-baseline gap-1.5 whitespace-nowrap">
-            <span className={`font-display text-lg sm:text-2xl font-extrabold tabular-nums ${c}`}>{v}</span>
-            <span className="text-[11px] sm:text-sm text-slate-300">{l}</span>
-          </div>
-        ))}
-      </section>
-
-      {/* Recommended slideshow */}
-      {recommended.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="font-display text-xl font-bold text-slate-900">รายการแนะนำ</h3>
-          <Slideshow items={recommended} onOpen={openT} />
-        </section>
-      )}
-
-      <PosterStrip />
-
-      {/* Tournaments */}
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h3 className="font-display text-xl font-bold text-slate-900">รายการที่จัดแข่งขัน</h3>
-            <p className="text-xs text-slate-500 mt-0.5">รายการที่กำลังแข่งและเปิดรับสมัคร</p>
-          </div>
-          <button type="button" onClick={() => navigate('tournaments')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px]">
-            ดูทั้งหมด <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-        {featured.length ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {featured.map((t) => {
-              const img = t.posters?.[0] || t.poster;
-              return (
-                <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
-                  <div className="relative h-36 bg-gradient-to-br from-blue-600 to-blue-800">
-                    {img && <img src={img} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                    <DateChip t={t} className="absolute left-3 top-3" />
-                  </div>
-                  <div className="p-4 space-y-2.5 flex-1">
-                    <div className="font-display font-bold text-slate-900 leading-snug">{t.name}</div>
-                    <div className="space-y-1.5"><div><StageBadge t={t} /></div><VenueLine t={t} /></div>
-                    <CatLine t={t} />
-                    <RegMeter t={t} />
-                  </div>
-                  <div className="px-4 pb-4"><TourButtons t={t} /></div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-white border border-slate-200/80 p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>
-        )}
       </section>
 
       {/* Features */}
