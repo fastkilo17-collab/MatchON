@@ -116,8 +116,42 @@ export function SiteHomePage() {
 
   return (
     <div className="space-y-10 pb-6">
-      {/* Recommended */}
-      {recommended.length > 0 && <Slideshow items={recommended} onOpen={openT} />}
+      <div className="space-y-3">
+        {/* Recommended */}
+        {recommended.length > 0 && <Slideshow items={recommended} onOpen={openT} />}
+
+        {/* ปุ่มลัด */}
+        <div className="grid grid-cols-3 gap-2.5">
+          <button type="button" onClick={() => navigate('tournaments')} className="w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700">
+            <Search className="w-5 h-5" /> ดูรายการแข่งขัน
+          </button>
+          <button type="button" onClick={() => navigate('ranking')} className="w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
+            <Trophy className="w-5 h-5 text-amber-500" /> อันดับนักกีฬา
+          </button>
+          <div className="relative">
+            <button type="button" onClick={() => setLivePop((v) => !v)} aria-expanded={livePop} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
+              <Radio className="w-5 h-5 text-red-500" /> ดูคะแนนสด
+              {liveTours.length > 0 && (
+                <span aria-label={`${liveTours.length} รายการกำลังแข่ง`} className="absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white tabular-nums shadow">{liveTours.length}</span>
+              )}
+            </button>
+            {livePop && (
+              <>
+                <button type="button" aria-label="ปิด" className="fixed inset-0 z-30 cursor-default" onClick={() => setLivePop(false)} />
+                <div className="absolute right-0 top-full mt-2 z-40 w-72 max-w-[85vw] rounded-2xl bg-white text-slate-900 shadow-xl border border-slate-200 p-2">
+                  <div className="px-3 py-1.5 text-[11px] font-bold text-slate-500">รายการที่แข่งสดอยู่</div>
+                  {liveTours.length ? liveTours.map((t) => (
+                    <button key={t.id} type="button" onClick={() => { setLivePop(false); setActiveTid(t.id); navigate('live'); }} className="w-full min-h-[44px] flex items-center gap-2 text-left px-3 rounded-xl hover:bg-slate-50">
+                      <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
+                      <span className="text-sm font-semibold truncate">{t.name}</span>
+                    </button>
+                  )) : <div className="px-3 py-3 text-sm text-slate-400">ยังไม่มีรายการที่แข่งสดอยู่</div>}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* Stats */}
       <section className="flex items-center justify-between gap-2 rounded-2xl bg-slate-900 text-white px-4 py-3 sm:px-8 overflow-hidden">
@@ -178,36 +212,6 @@ export function SiteHomePage() {
           <p className="text-xs sm:text-base text-white/80 truncate">
             เปิดรับสมัคร จัดสาย จัดตาราง นับคะแนนผ่านมือถือ
           </p>
-          <div className="relative flex flex-wrap gap-2.5 pt-1">
-            <button type="button" onClick={() => navigate('tournaments')} className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-xl bg-white text-blue-800 font-bold text-sm hover:bg-blue-50 transition-colors">
-              <Search className="w-4 h-4" /> ดูรายการแข่งขัน
-            </button>
-            <button type="button" onClick={() => navigate('ranking')} className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-xl bg-white/15 text-white font-bold text-sm hover:bg-white/25 transition-colors">
-              <Trophy className="w-4 h-4" /> อันดับนักกีฬา
-            </button>
-            <div>
-              <button type="button" onClick={() => setLivePop((v) => !v)} aria-expanded={livePop} className="relative inline-flex items-center gap-2 min-h-[48px] px-5 rounded-xl bg-white/15 text-white font-bold text-sm hover:bg-white/25 transition-colors">
-                <Radio className="w-4 h-4" /> ดูคะแนนสด
-                {liveTours.length > 0 && (
-                  <span aria-label={`${liveTours.length} รายการกำลังแข่ง`} className="absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white tabular-nums shadow">{liveTours.length}</span>
-                )}
-              </button>
-              {livePop && (
-                <>
-                  <button type="button" aria-label="ปิด" className="fixed inset-0 z-30 cursor-default" onClick={() => setLivePop(false)} />
-                  <div className="absolute left-0 top-full mt-2 z-40 w-72 max-w-[85vw] rounded-2xl bg-white text-slate-900 shadow-xl border border-slate-200 p-2">
-                    <div className="px-3 py-1.5 text-[11px] font-bold text-slate-500">รายการที่แข่งสดอยู่</div>
-                    {liveTours.length ? liveTours.map((t) => (
-                      <button key={t.id} type="button" onClick={() => { setLivePop(false); setActiveTid(t.id); navigate('live'); }} className="w-full min-h-[44px] flex items-center gap-2 text-left px-3 rounded-xl hover:bg-slate-50">
-                        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
-                        <span className="text-sm font-semibold truncate">{t.name}</span>
-                      </button>
-                    )) : <div className="px-3 py-3 text-sm text-slate-400">ยังไม่มีรายการที่แข่งสดอยู่</div>}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
         </div>
       </section>
 
