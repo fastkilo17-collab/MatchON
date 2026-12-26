@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ? [isAdmin ? 'dashboard' : 'home', 'courts', 'live', 'schedule']
       : role === 'referee'
         ? ['live', 'courts', 'schedule', 'results']
-        : ['home', 'brackets', 'schedule', 'live'];
+        : ['home', 'brackets', 'live', 'schedule'];
 
   const bottomTabs = primaryBottomIds
     .map((id) => NAV_ITEMS.find((item) => item.id === id))
