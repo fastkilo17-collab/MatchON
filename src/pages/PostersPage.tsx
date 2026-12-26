@@ -148,11 +148,21 @@ export function PostersPage() {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม จังหวัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
           </label>
-          {provs.length > 0 && (
-            <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
-              <option value="">ทุกจังหวัด</option>
-              {provs.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
+          {(provs.length > 0 || months.length > 1) && (
+            <div className="flex gap-2">
+              {provs.length > 0 && (
+                <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
+                  <option value="">ทุกจังหวัด</option>
+                  {provs.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              )}
+              {months.length > 1 && (
+                <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-40">
+                  <option value="">ทุกเดือน</option>
+                  {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+                </select>
+              )}
+            </div>
           )}
         </div>
         {cats.length > 0 && (
@@ -161,13 +171,6 @@ export function PostersPage() {
               <button key={c || 'all'} type="button" onClick={() => setCat(c)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${cat === c ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
                 {c ? <><span aria-hidden>{catStyle(c).icon}</span>{c} <span className="opacity-60 tabular-nums">{all.filter((x) => x.category === c).length}</span></> : <>ทุกประเภท <span className="opacity-60 tabular-nums">{all.length}</span></>}
               </button>
-            ))}
-          </div>
-        )}
-        {months.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {['', ...months].map((m) => (
-              <button key={m || 'all'} type="button" onClick={() => setMon(m)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border ${mon === m ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>{m ? monthLabel(m) : 'ทุกเดือน'}</button>
             ))}
           </div>
         )}
