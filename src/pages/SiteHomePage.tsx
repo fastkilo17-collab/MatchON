@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Bookmark, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
+import { ArrowRight, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { isByeMatch, tourStage, byNearestDate, fmtRange } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
@@ -10,16 +10,11 @@ const FACEBOOK_URL = 'https://www.facebook.com/share/1HAS4WNLEA/';
 import { PosterStrip } from './PostersPage';
 import { CatLine, DateChip, RegMeter, StageBadge, TourButtons, VenueLine } from '../components/TourCard';
 
-const PLAYER_ART = `${import.meta.env.BASE_URL}img/featured-player.jpg`;
-const SAVED_KEY = 'matchon.savedTours';
-const readSaved = (): string[] => { try { const v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
-
 /** การ์ดรายการแนะนำ: เลื่อนอัตโนมัติทุก 5 วินาที, ปัด/กดจุดเพื่อเปลี่ยน */
 function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournament) => void }) {
   const { state, navigate } = useMatchON();
   const [i, setI] = React.useState(0);
   const [hold, setHold] = React.useState(false);
-  const [saved, setSaved] = React.useState<string[]>(readSaved);
   const n = items.length;
   React.useEffect(() => {
     if (n < 2 || hold) return;
@@ -28,11 +23,6 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
   }, [n, hold]);
   const cur = Math.min(i, n - 1);
   const touch = React.useRef(0);
-  const toggleSave = (id: string) => {
-    const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id];
-    setSaved(next);
-    try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); } catch { /* เก็บไม่ได้ก็ไม่เป็นไร */ }
-  };
   return (
     <section
       className="relative overflow-hidden rounded-3xl bg-[#061a42] shadow-lg"
@@ -45,14 +35,14 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
       <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${cur * 100}%)` }}>
         {items.map((t, k) => {
           const open = tourStage(t, state.matches) === 'open';
-          const isSaved = saved.includes(t.id);
+          const img = t.posters?.[0] || t.poster;
           const date = fmtRange(t.start_date, t.end_date).replace(/(\d{2})$/, '25$1');
           // "#3" ท้ายชื่อ แสดงเป็นตัวเอียงสีฟ้า
           const parts = t.name.split(/(#\d+)/);
           return (
             <div key={t.id} className="relative shrink-0 w-full min-h-[264px] sm:min-h-[340px] flex" aria-hidden={k !== cur}>
-              <img src={PLAYER_ART} alt="" className="absolute inset-y-0 right-0 h-full w-[52%] sm:w-[45%] object-cover object-[55%_25%]" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#061a42] from-50% via-[#061a42]/45 via-68% to-transparent" />
+              {img && <img src={img} alt="" className="absolute inset-y-0 right-0 h-full w-[52%] sm:w-[45%] object-cover object-top" />}
+              <div className="absolute inset-0 bg-gradient-to-r from-[#061a42] from-50% via-[#061a42]/70 via-68% to-transparent" />
               <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
               <div className="relative pointer-events-none flex flex-col justify-center gap-2.5 p-5 pb-7 sm:p-8 w-[82%] text-white">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
@@ -64,9 +54,6 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
                 <div className="flex items-center gap-2.5 pt-1.5 pointer-events-auto">
                   <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => (open ? navigate('register', { regTid: t.id }) : onOpen(t))} className="min-h-[44px] px-5 rounded-xl bg-white text-blue-800 text-sm font-bold shadow-md inline-flex items-center gap-2 whitespace-nowrap">
                     {open ? 'สมัครแข่งขัน' : 'ดูรายการ'} <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => toggleSave(t.id)} aria-pressed={isSaved} aria-label={isSaved ? 'เอาออกจากที่บันทึก' : 'บันทึกรายการ'} className="w-11 h-11 shrink-0 rounded-xl border border-white/40 bg-white/10 grid place-items-center">
-                    <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-white' : ''}`} />
                   </button>
                 </div>
               </div>
