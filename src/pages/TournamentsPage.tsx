@@ -26,7 +26,7 @@ import {
   prizeLines,
 } from '../utils/bracket';
 import { tourStage, byNearestDate, fmtDate } from '../utils/bracket';
-import { StageBadge, DateChip, RegMeter, TourButtons, VenueLine, CatLine } from '../components/TourCard';
+import { PosterHeader, RegMeter, TourButtons, CatLine } from '../components/TourCard';
 import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
 import { cleanShort, shortError } from '../lib/shortLink';
 import { cleanLiveUrl } from '../lib/liveUrl';
@@ -464,28 +464,9 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   isSelected ? 'border-blue-300 shadow-sm' : 'border-slate-200/80'
                 }`}
               >
-                <div className="h-40 w-full bg-gradient-to-br from-blue-600 to-blue-800 relative">
-                  {(t.posters?.[0] || t.poster) ? (
-                    <img src={(t.posters?.[0] || t.poster) as string} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
-                  ) : (
-                    <div className="absolute inset-0 grid place-items-center text-white/80 font-display font-extrabold text-2xl tracking-tight px-4 text-center">{t.name}</div>
-                  )}
-                  <DateChip t={t} className="absolute left-3 top-3" />
-                </div>
-                <div className="p-5 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <h4 className="font-display text-lg font-bold text-slate-900 min-w-0">{t.name}</h4>
-                    {isSelected && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 shrink-0">
-                        <Check className="w-3.5 h-3.5" />
-                        กำลังดูอยู่
-                      </span>
-                    )}
-                  </div>
-
+                <PosterHeader t={t} mark={isSelected ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-white shrink-0"><Check className="w-3.5 h-3.5" />กำลังดูอยู่</span> : undefined} />
+                <div className="p-4 space-y-3">
                   <div className="space-y-1.5 text-xs text-slate-600">
-                    <div><StageBadge t={t} /></div>
-                    <VenueLine t={t} />
                     <div><OrganizerLink t={t} /></div>
                     <CatLine t={t} />
                   </div>

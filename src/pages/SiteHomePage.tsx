@@ -8,7 +8,7 @@ import { ADMIN_CONTACT_URL } from '../lib/line';
 
 const FACEBOOK_URL = 'https://www.facebook.com/share/1HAS4WNLEA/';
 import { PosterStrip } from './PostersPage';
-import { CatLine, DateChip, RegMeter, StageBadge, TourButtons } from '../components/TourCard';
+import { CatLine, PosterHeader, RegMeter, TourButtons } from '../components/TourCard';
 
 /** การ์ดรายการแนะนำ: เลื่อนอัตโนมัติทุก 5 วินาที, ปัด/กดจุดเพื่อเปลี่ยน */
 function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournament) => void }) {
@@ -145,19 +145,9 @@ export function SiteHomePage() {
         {featured.length ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {featured.map((t) => {
-              const img = t.posters?.[0] || t.poster;
               return (
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
-                  <div className="relative flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
-                    {img && <img src={img} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#061a42]/95 via-[#061a42]/70 via-45% to-[#061a42]/10" />
-                    <DateChip t={t} className="absolute left-3 top-3" />
-                    <div className="relative px-4 pt-14 pb-3 space-y-1 text-white">
-                      <div className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</div>
-                      <div><StageBadge t={t} /></div>
-                      <div className="flex items-center gap-2 text-xs text-white/90 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span>{t.shuttle ? ` | ลูก ${t.shuttle}` : ''}</span></div>
-                    </div>
-                  </div>
+                  <PosterHeader t={t} />
                   <div className="p-4 space-y-2.5 flex-1">
                     <CatLine t={t} />
                     <RegMeter t={t} />

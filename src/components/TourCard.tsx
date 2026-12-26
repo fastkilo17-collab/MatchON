@@ -23,10 +23,10 @@ export function StageBadge({ t, className = '' }: { t: Tournament; className?: s
 }
 
 /** แถบวันที่แข่ง: พื้นหลังขาว */
-export function DateChip({ t, className = '' }: { t: Tournament; className?: string }) {
+export function DateChip({ t, className = '', small = false }: { t: Tournament; className?: string; small?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-sm font-extrabold text-slate-900 shadow-md tabular-nums ${className}`}>
-      <CalendarDays className="w-4 h-4 text-blue-600" />{fmtRange(t.start_date, t.end_date) || 'ยังไม่กำหนดวัน'}
+    <span className={`inline-flex items-center rounded-lg bg-white border border-slate-200 ${small ? 'gap-1.5 px-2 py-1 text-[10px]' : 'gap-2 px-3 py-1.5 text-sm'} font-extrabold text-slate-900 shadow-md tabular-nums ${className}`}>
+      <CalendarDays className={`${small ? 'w-3 h-3' : 'w-4 h-4'} text-blue-600`} />{fmtRange(t.start_date, t.end_date) || 'ยังไม่กำหนดวัน'}
     </span>
   );
 }
@@ -107,4 +107,21 @@ export function TourButtons({ t, extra }: { t: Tournament; extra?: React.ReactNo
 
 export function VenueLine({ t }: { t: Tournament }) {
   return <div className="flex items-center gap-2 text-xs text-slate-600 min-w-0"><MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span>{t.shuttle ? ` | ลูก ${t.shuttle}` : ''}</span></div>;
+}
+
+/** ชื่อ สถานะ สนาม ทับบนโปสเตอร์ของการ์ดรายการ (การ์ดสูงพอดีกับข้อความ) */
+export function PosterHeader({ t, mark }: { t: Tournament; mark?: React.ReactNode }) {
+  const img = t.posters?.[0] || t.poster;
+  return (
+    <div className="relative flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
+      {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#061a42]/95 via-[#061a42]/70 via-45% to-[#061a42]/10" />
+      <DateChip t={t} small className="absolute left-3 top-3" />
+      <div className="relative px-4 pt-11 pb-3 space-y-1 text-white">
+        <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</h4>
+        <div className="flex items-center justify-between gap-2"><StageBadge t={t} />{mark}</div>
+        <div className="flex items-center gap-2 text-xs text-white/90 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span>{t.shuttle ? ` | ลูก ${t.shuttle}` : ''}</span></div>
+      </div>
+    </div>
+  );
 }
