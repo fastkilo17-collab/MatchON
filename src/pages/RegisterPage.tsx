@@ -23,7 +23,7 @@ import {
   shuttleText,
   prizeText, eligibleForBracket } from '../utils/bracket';
 import { PhotoLightbox, PhotoThumb, PosterSlider, QrCodeSvg, ShareButton } from '../components/UiKit';
-import { AthleteSheet } from '../components/AthleteSheet';
+import { AthleteCard, AthleteSheet } from '../components/AthleteSheet';
 
 function PhotoPick({ label, file, onPick }: { label: string; file: File | null; onPick: (f: File | null) => void }) {
   const url = React.useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
@@ -630,13 +630,14 @@ export function MyRegistrationsPage() {
   const { state, navigate } = useMatchON();
   const myRegs = state.registrations.filter((r) => r.is_mine);
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
+  const [openPanel, setOpenPanel] = useState<Record<string, string>>({});
   const [viewReg, setViewReg] = useState<Registration | null>(null);
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">การสมัครของฉัน</h2>
+          <h2 className="font-display text-xl font-bold text-slate-900">การสมัครของฉัน{myRegs.length ? ` (${myRegs.length})` : ''}</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             ติดตามสถานะใบสมัคร ตารางลงสนาม และผลการแข่งขันของคุณ
           </p>
@@ -652,53 +653,36 @@ export function MyRegistrationsPage() {
 
       {/* Registration Cards */}
       {myRegs.length ? (
-        <div className="space-y-4">
+        <div className="bg-white border border-slate-200/80 rounded-2xl divide-y divide-slate-200 overflow-hidden">
           {myRegs.map((r) => {
             const t = state.tournaments.find((x) => x.id === r.tournament_id);
             const cat = state.categories.find((c) => c.id === r.category_id);
             const myMatches = state.matches.filter((m) => m.reg_a === r.id || m.reg_b === r.id);
+            const panel = openPanel[r.id] || '';
+            const toggle = (k: string) => setOpenPanel((o) => ({ ...o, [r.id]: o[r.id] === k ? '' : k }));
+            const fee = catTotal(cat);
+            const needPay = fee > 0 && (r.pay_status === 'unpaid' || r.pay_status === 'rejected') && r.status !== 'waitlist' && r.status !== 'cancelled';
             return (
-              <div key={r.id} role="button" tabIndex={0} onClick={() => setViewReg(r)} onKeyDown={(e) => { if (e.key === 'Enter') setViewReg(r); }} className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3 cursor-pointer hover:border-blue-300 transition-colors">
-                <div className="flex items-start gap-3">
-                  {(r.p1_photo || r.p2_photo) && (
-                    <div className="flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                      {r.p1_photo && <PhotoThumb photo={r.p1_photo} name={r.p1_name} nick={r.p1_nick} size={44} />}
-                      {r.p2_photo && <PhotoThumb photo={r.p2_photo} name={r.p2_name} nick={r.p2_nick} size={44} className={r.p1_photo ? '-ml-4' : ''} />}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-display text-base font-bold text-slate-900 leading-snug break-words">{teamName(r)}</h3>
-                    <div className="text-xs text-slate-600 mt-0.5">รุ่น <span className="font-bold">{cat?.name || '-'}</span></div>
-                    <div className="text-xs text-slate-500 truncate">{t?.name || ''}</div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-slate-300 shrink-0" aria-hidden="true" />
+              <div key={r.id} className="pb-1">
+                <div className="px-3 pt-2 text-[11px] text-slate-400 truncate">{t?.name || ''}</div>
+                <AthleteCard r={r} cat={cat} onOpen={() => setViewReg(r)} />
+
+                <div className="px-3">
+                  <button type="button" aria-expanded={panel === 'pay'} onClick={() => toggle('pay')} className={`w-full min-h-[36px] flex items-center gap-2 text-xs font-semibold ${needPay ? 'text-blue-700' : 'text-slate-700'}`}>
+                    <QrCode className="w-4 h-4 text-blue-600" />
+                    {needPay ? `ชำระเงิน ${baht(fee)} / แนบสลิป` : r.slip_path ? 'สลิป / จัดการใบสมัคร' : 'จัดการใบสมัคร'}
+                    <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${panel === 'pay' ? 'rotate-180' : ''}`} />
+                  </button>
+                  {panel === 'pay' && <div className="pb-2"><RegActions r={r} /></div>}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-center">
-                  <div className={`rounded-xl py-2 ${r.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800' : r.status === 'rejected' || r.status === 'cancelled' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>
-                    <div className="text-[11px] opacity-70">ผลประเมิน</div>
-                    <div className="text-sm font-bold">{REG_STATUS_TH[r.status]}</div>
-                  </div>
-                  <div className={`rounded-xl py-2 ${!catTotal(cat) || r.pay_status === 'paid' ? 'bg-emerald-50 text-emerald-800' : r.pay_status === 'slip_sent' ? 'bg-violet-50 text-violet-800' : r.pay_status === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}`}>
-                    <div className="text-[11px] opacity-70">การเงิน</div>
-                    <div className="text-sm font-bold">{catTotal(cat) ? PAY_TH[r.pay_status] : 'ฟรี'}</div>
-                  </div>
-                </div>
-
-                {r.note && (
-                  <div className="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
-                    <span className="font-semibold">ผู้จัด:</span> {r.note}
-                  </div>
-                )}
-
-                <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><RegActions r={r} /></div>
-
+                <div className="px-3">
                 {(() => {
                   const notes = state.notifications.filter((n) => n.registration_id === r.id);
                   if (!notes.length) return null;
                   const open = !!openNotes[r.id];
                   return (
-                    <div className="pt-3 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                    <div>
                       <button type="button" onClick={() => setOpenNotes((o) => ({ ...o, [r.id]: !o[r.id] }))} className="w-full flex items-center gap-2 text-xs font-semibold text-slate-700 min-h-[36px]">
                         <Bell className="w-4 h-4 text-blue-600" />
                         แจ้งเตือน
@@ -723,9 +707,12 @@ export function MyRegistrationsPage() {
                 })()}
 
                 {myMatches.length > 0 && (
-                  <div className="pt-3 border-t border-slate-100 space-y-2">
-                    <div className="text-xs font-semibold text-slate-500">แมตช์ของคุณ</div>
-                    {myMatches.map((m) => {
+                  <div className="space-y-2 pb-2">
+                    <button type="button" aria-expanded={panel === 'match'} onClick={() => toggle('match')} className="w-full min-h-[36px] flex items-center gap-2 text-xs font-semibold text-slate-700">
+                      <Ticket className="w-4 h-4 text-blue-600" /> แมตช์ของคุณ ({myMatches.length})
+                      <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${panel === 'match' ? 'rotate-180' : ''}`} />
+                    </button>
+                    {panel === 'match' && myMatches.map((m) => {
                       const oppId = m.reg_a === r.id ? m.reg_b : m.reg_a;
                       const opp = state.registrations.find((x) => x.id === oppId);
                       return (
@@ -758,6 +745,7 @@ export function MyRegistrationsPage() {
                     })}
                   </div>
                 )}
+                </div>
               </div>
             );
           })}
