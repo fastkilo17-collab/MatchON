@@ -216,6 +216,7 @@ const categoryToDb = (c: Category, ruleIds: Set<string>) => ({
 
 export const registrationFromDb = (r: any): Registration => ({
   id: r.id,
+  reg_no: r.reg_no ?? null,
   tournament_id: r.tournament_id,
   category_id: r.category_id,
   club: r.club || '',
@@ -435,6 +436,7 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
         video_url: data.video_url || '',
         category_id: base?.category_id || '',
         created_at: base?.created_at || new Date().toISOString(),
+        reg_no: data.reg_no ?? base?.reg_no ?? null,
         edit_token: token,
         reg_open: !!data.open,
       } as Registration);
@@ -466,6 +468,8 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
   }
   mineN.forEach((res: any) => (res.data || []).forEach((n: any) => notifications.push(noteFromDb(n))));
 
+  const uniqueNotes = [...new Map(notifications.map((n) => [n.id, n])).values()];
+
   const rules = (rr.data || []) as RulePreset[];
   return {
     data: {
@@ -487,7 +491,7 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
       })),
       rules: rules.map((r: any) => ({ id: r.id, tournament_id: r.tournament_id, name: r.name, best_of: r.best_of, points: r.points, deuce: r.deuce, cap: r.cap, play_two: !!r.play_two, win_pts: r.win_pts ?? 2, draw_pts: r.draw_pts ?? 1, loss_pts: r.loss_pts ?? 0, set_pts: r.set_pts || null })),
       referees,
-      notifications,
+      notifications: uniqueNotes,
     },
     profile,
     manageable,

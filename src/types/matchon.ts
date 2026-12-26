@@ -125,6 +125,8 @@ export interface Registration {
   video_url?: string;
   seed: number | null;
   is_mine?: boolean;
+  /** เลขใบสมัคร (รันต่อกันทั้งระบบ) */
+  reg_no?: number | null;
   slip_path?: string | null;
   created_at: string;
 }

@@ -1,0 +1,3 @@
+-- applied via Supabase MCP: registrations.reg_no (running number, read-only on update),
+-- public_entries / my_registration return reg_no,
+-- trigger notifications_skip_repeat drops an identical note to the same registration within 60s

@@ -114,6 +114,9 @@ export function peopleCount(r: Registration): number {
   return r.p2_name ? 2 : 1;
 }
 
+/** เลขใบสมัครแบบ #0001 */
+export const regNo = (r?: { reg_no?: number | null } | null) => (r?.reg_no ? `#${String(r.reg_no).padStart(4, '0')}` : '');
+
 export function fmtDate(iso?: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);

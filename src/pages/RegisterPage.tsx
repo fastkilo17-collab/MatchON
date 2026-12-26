@@ -25,7 +25,7 @@ function PhotoPick({ label, file, onPick }: { label: string; file: File | null; 
   );
 }
 
-export function ppValue(id: string, amount: number): string {
+function ppValue(id: string, amount: number): string {
   try {
     return promptPayPayload(id, amount);
   } catch {

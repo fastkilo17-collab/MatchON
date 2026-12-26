@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Camera, ExternalLink, Film, Lock, MessageSquare, Pencil, Phone, ReceiptText, Trash2, Trophy, Users } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { ResponsiveSheet, PhotoThumb, PhotoLightbox, TeamAvatars, ClipModal } from './UiKit';
+import { ResponsiveSheet, PhotoThumb, PhotoLightbox, TeamAvatars, ClipModal, QrCodeSvg } from './UiKit';
 import PlayerProfile from './PlayerProfile';
 import { slipFingerprint } from '../lib/slipCheck';
-import { rpcSubmitSlip, rpcUpdateRegistration, slipSignedUrl } from '../lib/db';
+import { rpcSubmitSlip, rpcUpdateRegistration, rpcCancelMyRegistration, rpcDeleteMyRegistration, slipSignedUrl } from '../lib/db';
+import { promptPayPayload } from '../utils/promptpay';
 import { sb, uploadPhoto } from '../lib/supabase';
-import { PAY_TH, REG_STATUS_TH, baht, catTotal, fmtDate, shuttleText, teamName } from '../utils/bracket';
+import { MATCH_TH, PAY_TH, REG_STATUS_TH, baht, catTotal, fmtDate, fmtTime, regNo, scoreText, shuttleText, teamName } from '../utils/bracket';
 import type { Category, PayStatus, Registration, RegStatus } from '../types/matchon';
 
 /** สถานะชำระเงินที่ถูกต้อง: รุ่นฟรีไม่ต้องชำระ */
@@ -36,6 +37,27 @@ export function PlayerLines({ r, className = '' }: { r: Registration; className?
         <div key={i} className={i === 0 ? 'text-sm font-bold text-slate-900 truncate' : 'text-sm text-slate-700 truncate'}>{l}</div>
       ))}
     </div>
+  );
+}
+
+function ppValue(id: string, amount: number): string {
+  try { return promptPayPayload(id, amount); } catch { return id; }
+}
+
+/** รูปย่อสลิป กดดูขนาดใหญ่ */
+function SlipThumb({ path, onOpen }: { path: string; onOpen: (src: string) => void }) {
+  const [src, setSrc] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setSrc(''); setFailed(false);
+    slipSignedUrl(path).then((u) => alive && setSrc(u)).catch(() => alive && setFailed(true));
+    return () => { alive = false; };
+  }, [path]);
+  return (
+    <button type="button" disabled={!src} onClick={() => onOpen(src)} aria-label="ดูรูปสลิป" className="mx-auto w-24 h-32 rounded-xl border border-slate-200 bg-slate-100 shadow-sm overflow-hidden grid place-items-center text-[11px] text-slate-400">
+      {src ? <img src={src} alt="สลิปโอนเงิน" className="w-full h-full object-cover" /> : failed ? 'เปิดรูปไม่ได้' : 'กำลังโหลด…'}
+    </button>
   );
 }
 
@@ -102,6 +124,8 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   const [edit, setEdit] = useState(false);
   const [d, setD] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
+  const [slipErr, setSlipErr] = useState('');
+  const [payOpen, setPayOpen] = useState(false);
   const [slipSrc, setSlipSrc] = useState<string | null>(null);
   const [profSlot, setProfSlot] = useState<0 | 1 | 2>(0);
   const [lowWarn, setLowWarn] = useState<{ name: string; level: string }[]>([]);
@@ -120,6 +144,8 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   useEffect(() => {
     setEdit(!!startEdit);
     setNoteEdit(false);
+    setSlipErr('');
+    setPayOpen(false);
     setD(reg ? toDraft(reg) : null);
   }, [reg?.id]);
 
@@ -154,6 +180,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
   const sendSlip = async (file?: File) => {
     if (!file || !live.edit_token) return;
     setBusy(true);
+    setSlipErr('');
     try {
       const fp = await slipFingerprint(file);
       const path = await uploadPhoto('slips', `${live.tournament_id}/${live.id}`, file);
@@ -161,15 +188,32 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
       toast('ส่งสลิปแล้ว รอผู้จัดตรวจสอบ');
       await reload();
     } catch (e: any) {
+      setSlipErr(e?.message || 'ส่งสลิปไม่สำเร็จ');
       toast(e?.message || 'ส่งสลิปไม่สำเร็จ', 'err');
     } finally {
       setBusy(false);
     }
   };
-  const openSlip = async () => {
-    if (!live.slip_path) return;
-    try { setSlipSrc(await slipSignedUrl(live.slip_path)); } catch (e: any) { toast(e?.message || 'เปิดสลิปไม่ได้', 'err'); }
+  // เจ้าของใบสมัครยกเลิก/ลบเองได้ จนกว่าจะประเมินผ่าน
+  const canSelfRemove = !isMgr && !!live.is_mine && !!live.edit_token && live.status !== 'confirmed';
+  const removeMine = async (kind: 'cancel' | 'delete') => {
+    if (!live.edit_token) return;
+    const gone = kind === 'delete';
+    if (!window.confirm(gone ? 'ยืนยันลบใบสมัครนี้ถาวร? ไม่สามารถกู้คืนได้' : 'ยืนยันยกเลิกใบสมัครนี้? ผู้จัดจะเห็นสถานะ "ยกเลิก"')) return;
+    setBusy(true);
+    try {
+      if (gone) await rpcDeleteMyRegistration(live.id, live.edit_token);
+      else await rpcCancelMyRegistration(live.id, live.edit_token);
+      toast(gone ? 'ลบใบสมัครแล้ว' : 'ยกเลิกใบสมัครแล้ว');
+      if (gone) onClose();
+      await reload();
+    } catch (e: any) {
+      toast(e?.message || (gone ? 'ลบไม่สำเร็จ (ถ้าชำระเงินแล้วหรืออยู่ในตารางแข่ง ให้ติดต่อผู้จัด)' : 'ยกเลิกไม่สำเร็จ'), 'err');
+    } finally {
+      setBusy(false);
+    }
   };
+  const myMatches = live.is_mine ? state.matches.filter((m) => m.reg_a === live.id || m.reg_b === live.id) : [];
 
   const save = async () => {
     if (!d) return;
@@ -285,7 +329,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
         open
         onClose={onClose}
         title={teamName(live)}
-        subtitle={`${seq ? `#${seq} · ` : ''}${cat?.name || ''}`}
+        subtitle={[regNo(live) ? `ใบสมัคร ${regNo(live)}` : seq ? `#${seq}` : '', cat?.name].filter(Boolean).join(' · ')}
         footer={
           edit ? (
             <div className="grid grid-cols-2 gap-2.5">
@@ -396,15 +440,25 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
                     <Row label="ค่าสมัคร">{catTotal(cat) ? `${baht(catTotal(cat))}${cat?.shuttle_fee ? ` (รวม ${shuttleText(cat)})` : ''}` : 'ฟรี'}</Row>
                   </div>
                 )}
-                {canSlip && (
-                  <label className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer">
-                    <Camera className="w-4 h-4" /> {busy ? 'กำลังส่ง…' : live.slip_path ? 'แนบสลิปใหม่' : 'แนบสลิปโอนเงิน'}
-                    <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void sendSlip(e.target.files?.[0]); e.target.value = ''; }} />
-                  </label>
+                {live.slip_path && (isMgr || live.is_mine) && <SlipThumb path={live.slip_path} onOpen={setSlipSrc} />}
+                {canSlip && catTotal(cat) > 0 && (
+                  <>
+                    <button type="button" aria-expanded={payOpen} onClick={() => setPayOpen((v) => !v)} className="w-full min-h-[40px] rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold shadow-sm">
+                      {payOpen ? 'ซ่อน QR พร้อมเพย์' : 'สแกนจ่าย QR พร้อมเพย์'}
+                    </button>
+                    {payOpen && (tournament?.promptpay_id ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <QrCodeSvg value={ppValue(tournament.promptpay_id, catTotal(cat))} size={170} />
+                        <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">{tournament.promptpay_id}</div>
+                      </div>
+                    ) : <div className="text-center text-xs text-slate-500">ผู้จัดยังไม่ได้ตั้งค่าพร้อมเพย์</div>)}
+                    <label className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-600/20 cursor-pointer">
+                      <Camera className="w-4 h-4" /> {busy ? 'กำลังส่ง…' : live.slip_path ? 'แนบสลิปใหม่' : 'แนบสลิปโอนเงิน'}
+                      <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void sendSlip(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                  </>
                 )}
-                {live.slip_path && (isMgr || live.is_mine) && (
-                  <button type="button" onClick={() => void openSlip()} className="w-full min-h-[40px] rounded-xl bg-violet-50 text-violet-700 text-xs font-semibold">ดูสลิปโอนเงิน</button>
-                )}
+                {slipErr && <div role="alert" className="rounded-lg bg-red-50 text-red-700 text-xs font-semibold p-2.5">{slipErr}</div>}
               </Section>
             )}
 
@@ -416,6 +470,28 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
                 </button>
               </Section>
             )}
+
+            {!edit && myMatches.length > 0 && (
+              <Section icon={Trophy} title={`แมตช์ของคุณ (${myMatches.length})`}>
+                {myMatches.map((m) => (
+                  <div key={m.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-2.5 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">{m.round_label} · พบ {teamName(state.registrations.find((x) => x.id === (m.reg_a === live.id ? m.reg_b : m.reg_a)))}</div>
+                      <div className="text-slate-500 mt-0.5">{m.court ? `สนาม ${m.court}` : 'รอจัดสนาม'}{m.scheduled_at ? ` · ${fmtDate(m.scheduled_at)} ${fmtTime(m.scheduled_at)}` : ''}</div>
+                    </div>
+                    <div className="shrink-0 font-bold text-blue-700">{m.status === 'finished' ? `${m.winner === live.id ? 'ชนะ' : 'แพ้'} ${scoreText(m)}` : MATCH_TH[m.status]}</div>
+                  </div>
+                ))}
+              </Section>
+            )}
+
+            {!edit && canSelfRemove && (
+              <div className="flex gap-2">
+                {live.status !== 'cancelled' && <button type="button" disabled={busy} onClick={() => void removeMine('cancel')} className="flex-1 min-h-[42px] rounded-xl border border-amber-300 bg-white text-amber-700 text-xs font-semibold shadow-sm">ยกเลิกใบสมัคร</button>}
+                <button type="button" disabled={busy} onClick={() => void removeMine('delete')} className="flex-1 min-h-[42px] rounded-xl border border-red-200 bg-white text-red-600 text-xs font-semibold shadow-sm">ลบใบสมัคร</button>
+              </div>
+            )}
+            {!edit && !isMgr && live.is_mine && live.status === 'confirmed' && <div className="text-[11px] text-slate-500 text-center">ประเมินผ่านแล้ว — แก้ไข ลบ หรือยกเลิกได้เฉพาะผู้จัด</div>}
 
             <Section icon={MessageSquare} title="หมายเหตุ">
               {!edit && isMgr && noteEdit ? (
