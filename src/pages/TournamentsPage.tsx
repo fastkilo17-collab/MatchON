@@ -467,21 +467,22 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                 <PosterHeader t={t} mark={isSelected ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-white shrink-0"><Check className="w-3.5 h-3.5" />กำลังดูอยู่</span> : undefined} />
                 <div className="p-4 space-y-3">
                   <div className="space-y-1.5 text-xs text-slate-600">
-                    <div><OrganizerLink t={t} /></div>
+                    <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1"><OrganizerLink t={t} /></div>
+                      <div className="shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                        <ShareButton tid={t.id} name={t.name} short={t.short_link} compact onDone={(m) => toast(m)} />
+                      </div>
+                    </div>
                     <CatLine t={t} />
                   </div>
 
-                  {t.description && (
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{t.description}</p>
-                  )}
                   <RegMeter t={t} />
                 </div>
 
                 {/* Action Row */}
-                <div className="mx-5 mb-5 pt-3 border-t border-slate-100 space-y-2">
+                <div className="mx-4 mb-4 pt-3 border-t border-slate-100 space-y-2">
                   <TourButtons t={t} />
-                  <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                    <ShareButton tid={t.id} name={t.name} short={t.short_link} compact onDone={(m) => toast(m)} />
+                  <div className="flex flex-wrap items-center gap-2 empty:hidden" onClick={(e) => e.stopPropagation()}>
                     {isAdmin && (
                       <button type="button" onClick={() => toggleFeatured(t.id)} aria-label={t.featured ? 'เอาออกจากรายการแนะนำ' : 'ตั้งเป็นรายการแนะนำ'} aria-pressed={!!t.featured} className={`min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border transition-colors ${t.featured ? 'bg-amber-50 border-amber-300 text-amber-500' : 'border-slate-200 text-slate-400 hover:bg-slate-50'}`}>
                         <Star className={`w-4 h-4 ${t.featured ? 'fill-amber-400' : ''}`} />
