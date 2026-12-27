@@ -73,12 +73,19 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
 }
 
 /** การ์ดรายการกำลังแข่ง (หลายรายการ = ปัดเลื่อนสไลด์) */
-function LiveCards({ items, onWatch }: { items: Tournament[]; onWatch: (t: Tournament) => void }) {
-  const ref = React.useRef<HTMLElement>(null);
-  React.useEffect(() => { ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, []);
+function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; onGo: (t: Tournament, route: 'schedule' | 'live') => void }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    // เลื่อนจอตามหลังการ์ดกางเสร็จ
+    const id = window.setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 520);
+    return () => window.clearTimeout(id);
+  }, [open]);
   const many = items.length > 1;
   return (
-    <section ref={ref} className="space-y-2.5 scroll-mb-24" aria-label="กำลังแข่งขัน">
+    <div ref={ref} inert={!open} className={`-mx-4 sm:mx-0 scroll-mb-24 grid transition-[grid-template-rows,opacity,margin] duration-500 ease-in-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 !mt-0'}`}>
+    <div className="min-h-0 overflow-hidden">
+    <section className="space-y-2.5 px-4 py-4 bg-red-50 border-y border-red-200 sm:border sm:rounded-3xl" aria-label="กำลังแข่งขัน">
       <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
         <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" /> กำลังแข่งขัน
       </h3>
@@ -88,7 +95,7 @@ function LiveCards({ items, onWatch }: { items: Tournament[]; onWatch: (t: Tourn
             const img = t.posters?.[0] || t.poster;
             return (
               <article key={t.id} className={`shrink-0 snap-start ${many ? 'w-[88%] sm:w-[360px]' : 'w-full sm:w-[420px]'} rounded-2xl bg-white border border-slate-200 p-2 shadow-sm flex flex-col`}>
-                <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 to-blue-800">
+                <div className="relative aspect-[13/5] overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 to-blue-800">
                   {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                 </div>
                 <div className="px-1.5 pt-2.5 pb-3 space-y-1.5 flex-1">
@@ -103,9 +110,14 @@ function LiveCards({ items, onWatch }: { items: Tournament[]; onWatch: (t: Tourn
                   <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 text-slate-900">{t.name}</h4>
                   <div className="flex items-center gap-1.5 text-xs text-slate-600 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span></span></div>
                 </div>
-                <button type="button" onClick={() => onWatch(t)} className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2">
-                  <Activity className="w-4 h-4" /> ดูคะแนนสด
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => onGo(t, 'schedule')} className="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                    <CalendarDays className="w-4 h-4" /> ตารางแข่ง
+                  </button>
+                  <button type="button" onClick={() => onGo(t, 'live')} className="min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                    <Activity className="w-4 h-4" /> ดูคะแนนสด
+                  </button>
+                </div>
               </article>
             );
           })}
@@ -114,6 +126,8 @@ function LiveCards({ items, onWatch }: { items: Tournament[]; onWatch: (t: Tourn
         <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-sm text-slate-500">ยังไม่มีรายการที่แข่งสดอยู่</div>
       )}
     </section>
+    </div>
+    </div>
   );
 }
 
@@ -184,7 +198,7 @@ export function SiteHomePage() {
         </div>
 
         {/* รายการกำลังแข่ง: พับซ่อนไว้ กางเมื่อกด "ดูคะแนนสด" */}
-        {liveOpen && <LiveCards items={liveTours} onWatch={(t) => { setActiveTid(t.id); navigate('live'); }} />}
+        <LiveCards open={liveOpen} items={liveTours} onGo={(t, route) => { setActiveTid(t.id); navigate(route); }} />
       </div>
 
       {/* Stats */}
