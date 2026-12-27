@@ -40,18 +40,18 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
           // "#3" ท้ายชื่อ แสดงเป็นตัวเอียงสีฟ้า
           const parts = t.name.split(/(#\d+)/);
           return (
-            <div key={t.id} className="relative shrink-0 w-full min-h-[264px] sm:min-h-[340px] flex" aria-hidden={k !== cur}>
+            <div key={t.id} className="relative shrink-0 w-full sm:min-h-[340px] flex" aria-hidden={k !== cur}>
               {img && <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />}
               <div className="absolute inset-0 bg-gradient-to-r from-[#061a42]/95 via-[#061a42]/70 via-55% to-[#061a42]/10" />
               <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
-              <div className="relative pointer-events-none flex flex-col justify-center gap-2.5 p-5 pb-7 sm:p-8 w-[82%] text-white">
+              <div className="relative pointer-events-none flex flex-col justify-center gap-2 px-5 pt-3.5 pb-4 sm:p-8 w-[82%] text-white">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
                 <h3 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight line-clamp-3 drop-shadow">
                   {parts.map((p, x) => (/^#\d+$/.test(p) ? <em key={x} className="text-sky-300">{p}</em> : p))}
                 </h3>
                 <div className="flex items-center gap-2 text-xs sm:text-sm text-white/90"><CalendarDays className="w-4 h-4 shrink-0" /> {date || 'ยังไม่กำหนดวัน'}</div>
                 <div className="flex items-start gap-2 text-xs sm:text-sm text-white/90"><MapPin className="w-4 h-4 shrink-0" /><span className="line-clamp-2">{t.venue || 'ไม่ระบุสนาม'}</span></div>
-                <div className="flex items-center gap-2.5 pt-1.5 pointer-events-auto">
+                <div className="flex items-center gap-2.5 pt-1 pointer-events-auto">
                   <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => (open ? navigate('register', { regTid: t.id }) : onOpen(t))} className="min-h-[44px] px-5 rounded-xl bg-white text-blue-800 text-sm font-bold shadow-md inline-flex items-center gap-2 whitespace-nowrap">
                     {open ? 'สมัครแข่งขัน' : 'ดูรายการ'} <ArrowRight className="w-4 h-4" />
                   </button>

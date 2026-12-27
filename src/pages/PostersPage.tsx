@@ -92,7 +92,7 @@ export function PosterStrip() {
   if (!items.length) return null;
   const top = items.slice(0, 10);
   return (
-    <section className="space-y-3">
+    <section className="-mx-4 px-4 py-4 space-y-3 bg-blue-100/70 border-y border-blue-200 sm:mx-0 sm:rounded-3xl sm:border">
       <div className="flex items-end justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์รายการทั่วประเทศ</h3>
