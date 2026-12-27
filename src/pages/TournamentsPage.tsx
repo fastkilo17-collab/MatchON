@@ -33,6 +33,7 @@ import { cleanShort, shortError } from '../lib/shortLink';
 import { cleanLiveUrl } from '../lib/liveUrl';
 import { OrganizerLink, orgKey } from '../components/Organizer';
 import { UserPicker } from '../components/UserPicker';
+import { PageTabs } from '../components/PageTabs';
 import { TH_PROVINCES, monthKey, monthLabel } from '../lib/posterBoard';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
@@ -418,21 +419,22 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
       {/* Tournaments Grid */}
       {!inlineOpen && <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="font-display text-lg font-bold text-slate-900">
-            {mode === 'list' ? 'รายการแข่งขัน' : 'รายการของฉัน'} ({shownTournaments.length})
-          </h3>
-          {canCreate && (
-            <button
-              type="button"
-              onClick={openCreateT}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors"
-            >
-              <Plus className="w-4 h-4 text-blue-600" />
-              เพิ่มรายการ
-            </button>
-          )}
-        </div>
+        {mode === 'list' && <PageTabs active="tournaments" />}
+        {(mode !== 'list' || canCreate) && (
+          <div className={`flex items-center gap-3 ${mode === 'list' ? 'justify-end' : 'justify-between'}`}>
+            {mode !== 'list' && <h3 className="font-display text-lg font-bold text-slate-900">รายการของฉัน ({shownTournaments.length})</h3>}
+            {canCreate && (
+              <button
+                type="button"
+                onClick={openCreateT}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors"
+              >
+                <Plus className="w-4 h-4 text-blue-600" />
+                เพิ่มรายการ
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="space-y-3">
           <label className="relative block">

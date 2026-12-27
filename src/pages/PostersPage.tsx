@@ -5,6 +5,7 @@ import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider, PosterZoom } from '../components/UiKit';
 import { ScrollLock } from '../lib/scrollLock';
 import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, venueLine, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
+import { PageTabs } from '../components/PageTabs';
 
 function CatChip({ name, small = false }: { name: string; small?: boolean }) {
   if (!name) return null;
@@ -137,23 +138,8 @@ export function PostersPage() {
   const list = all.filter((x) => (!mon || (x.start && monthKey(x.start) === mon)) && (!prov || x.province === prov) && (!cat || x.category === cat) && (!q || `${x.title} ${x.venue} ${x.province}`.toLowerCase().includes(q.toLowerCase())));
 
   return (
-    <div className="space-y-5 pb-6">
-      <div className="relative rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-800 to-slate-900 text-white px-5 py-6 sm:px-8 sm:py-8 space-y-2">
-        <button
-          type="button"
-          aria-label="แชร์หน้านี้"
-          onClick={async () => {
-            const url = `${window.location.origin}${import.meta.env.BASE_URL}posters/?v=2`;
-            try {
-              if (navigator.share) { await navigator.share({ title: 'โปสเตอร์รายการแข่งแบดทั่วประเทศ — MatchON', text: 'รวมโปสเตอร์รายการแข่งแบดมินตันทั่วประเทศ ดูวันที่ สนาม และลิงก์สมัคร', url }); return; }
-            } catch (err: any) { if (err?.name === 'AbortError') return; }
-            try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); } catch { window.prompt('คัดลอกลิงก์นี้', url); }
-          }}
-          className="absolute bottom-4 right-4 sm:bottom-5 sm:right-5 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 flex items-center justify-center"
-        ><Share2 className="w-5 h-5" /></button>
-        <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์รายการทั่วประเทศ</h2>
-        <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง<br />ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
-      </div>
+    <div className="space-y-3 pb-6">
+      <PageTabs active="posters" />
 
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row gap-2">
@@ -187,6 +173,21 @@ export function PostersPage() {
             ))}
           </div>
         )}
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-slate-600">ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
+          <button
+            type="button"
+            aria-label="แชร์หน้านี้"
+            onClick={async () => {
+              const url = `${window.location.origin}${import.meta.env.BASE_URL}posters/?v=2`;
+              try {
+                if (navigator.share) { await navigator.share({ title: 'โปสเตอร์รายการแข่งแบดทั่วประเทศ — MatchON', text: 'รวมโปสเตอร์รายการแข่งแบดมินตันทั่วประเทศ ดูวันที่ สนาม และลิงก์สมัคร', url }); return; }
+              } catch (err: any) { if (err?.name === 'AbortError') return; }
+              try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); } catch { window.prompt('คัดลอกลิงก์นี้', url); }
+            }}
+            className="shrink-0 min-h-[40px] px-3.5 rounded-xl border border-slate-200 bg-white hover:border-blue-300 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
+          ><Share2 className="w-4 h-4" /> แชร์</button>
+        </div>
         {isAdmin && (
           <button type="button" onClick={() => setAdding((v) => !v)} className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold inline-flex items-center gap-1.5"><Plus className="w-4 h-4" /> เพิ่มโปสเตอร์ (ผู้ดูแลเว็บ)</button>
         )}
