@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Share2, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
-import { PosterSlider, PosterZoom } from '../components/UiKit';
+import { PosterSlider, PosterZoom, ResponsiveSheet } from '../components/UiKit';
 import { ScrollLock } from '../lib/scrollLock';
 import { CATEGORY_PRESETS, TH_PROVINCES, addBoard, catStyle, deleteBoard, updateBoard, type BoardRow, fmtRange, mergeBoard, monthKey, venueLine, monthLabel, uploadBoardImage, useBoard, type BoardItem } from '../lib/posterBoard';
 import { PageTabs } from '../components/PageTabs';
@@ -183,9 +183,13 @@ export function PostersPage() {
           ><Share2 className="w-4 h-4" /> แชร์</button>
         </div>
         {isAdmin && (
-          <button type="button" onClick={() => setAdding((v) => !v)} className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold inline-flex items-center gap-1.5"><Plus className="w-4 h-4" /> เพิ่มโปสเตอร์ (ผู้ดูแลเว็บ)</button>
+          <button type="button" onClick={() => setAdding(true)} className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold inline-flex items-center gap-1.5"><Plus className="w-4 h-4" /> เพิ่มโปสเตอร์ (ผู้ดูแลเว็บ)</button>
         )}
-        {isAdmin && adding && <PosterForm onDone={() => { setAdding(false); toast('เพิ่มโปสเตอร์แล้ว'); }} />}
+        {isAdmin && (
+          <ResponsiveSheet open={adding} onClose={() => setAdding(false)} title="เพิ่มโปสเตอร์">
+            <PosterForm onDone={() => { setAdding(false); toast('เพิ่มโปสเตอร์แล้ว'); }} />
+          </ResponsiveSheet>
+        )}
       </div>
 
       {loading && !all.length ? (

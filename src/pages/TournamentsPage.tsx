@@ -461,18 +461,9 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             ))}
           </div>
           {mode === 'list' && canCreate && (
-            <div className="flex justify-end">
-            {canCreate && (
-              <button
-                type="button"
-                onClick={openCreateT}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors"
-              >
-                <Plus className="w-4 h-4 text-blue-600" />
-                เพิ่มรายการ
-              </button>
-            )}
-            </div>
+            <button type="button" onClick={openCreateT} className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center gap-1.5">
+              <Plus className="w-4 h-4" /> เพิ่มรายการ
+            </button>
           )}
         </div>
 
