@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Share2, Trash2, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Share2, Trash2, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider, PosterZoom } from '../components/UiKit';
 import { ScrollLock } from '../lib/scrollLock';
@@ -92,7 +92,7 @@ export function PosterStrip() {
   if (!items.length) return null;
   const top = items.slice(0, 10);
   return (
-    <section className="-mx-4 px-4 py-4 space-y-3 bg-blue-100/70 border-y border-blue-200 sm:mx-0 sm:rounded-3xl sm:border">
+    <section className="-mx-4 px-4 pt-2 pb-1 -mt-2 -mb-2 space-y-2 bg-blue-100/70 border-y border-blue-200 sm:mx-0 sm:rounded-3xl sm:border">
       <div className="flex items-end justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์รายการทั่วประเทศ</h3>
@@ -100,7 +100,7 @@ export function PosterStrip() {
         </div>
         <button type="button" onClick={() => navigate('posters')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px] shrink-0">ดูทั้งหมด ({items.length}) <ArrowRight className="w-4 h-4" /></button>
       </div>
-      <div ref={strip} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
+      <div ref={strip} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
         {top.map((p) => (
           <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left">
             <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
@@ -122,7 +122,7 @@ export function PosterStrip() {
 
 /** หน้าแกลเลอรีโปสเตอร์ทั้งหมด */
 export function PostersPage() {
-  const { state, navigate, isAdmin, toast } = useMatchON();
+  const { state, isAdmin, toast } = useMatchON();
   const { rows, loading } = useBoard();
   const [q, setQ] = React.useState('');
   const [mon, setMon] = React.useState('');
@@ -149,9 +149,8 @@ export function PostersPage() {
             } catch (err: any) { if (err?.name === 'AbortError') return; }
             try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); } catch { window.prompt('คัดลอกลิงก์นี้', url); }
           }}
-          className="absolute top-4 right-4 sm:top-5 sm:right-5 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 flex items-center justify-center"
+          className="absolute bottom-4 right-4 sm:bottom-5 sm:right-5 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 flex items-center justify-center"
         ><Share2 className="w-5 h-5" /></button>
-        <button type="button" onClick={() => navigate('site')} className="inline-flex items-center gap-1 text-xs font-semibold text-white/80 min-h-[36px]"><ArrowLeft className="w-4 h-4" /> หน้าหลัก</button>
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold">โปสเตอร์รายการทั่วประเทศ</h2>
         <p className="text-sm text-white/80">รวมโปสเตอร์รายการที่ยังไม่เลยวันแข่ง<br />ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
       </div>

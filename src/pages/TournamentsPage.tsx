@@ -5,6 +5,7 @@ import {
   Edit3,
   MapPin,
   Plus,
+  Search,
   Star,
   Trash2,
   Trophy,
@@ -32,6 +33,7 @@ import { cleanShort, shortError } from '../lib/shortLink';
 import { cleanLiveUrl } from '../lib/liveUrl';
 import { OrganizerLink, orgKey } from '../components/Organizer';
 import { UserPicker } from '../components/UserPicker';
+import { monthKey, monthLabel } from '../lib/posterBoard';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
 
@@ -62,6 +64,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const [q, setQ] = useState('');
   const [ruleCat, setRuleCat] = useState<Category | null>(null);
   const [ruleForm, setRuleForm] = useState({ best_of: 3, points: 21, cap: 30, deuce: true });
+  const [mon, setMon] = useState('');
   const [stFilter, setStFilter] = useState<'all' | TournamentStatus>('all');
   const [kindFilter, setKindFilter] = useState<'all' | CategoryKind>('all');
 
@@ -122,7 +125,9 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
   const myList = state.tournaments.filter((t) => isAdmin || (t as any).organizer_id === profile?.id || isManagerOf(t.id));
   const baseList = [...(mode === 'list' ? state.tournaments : myList)].sort(byNearestDate);
+  const months = [...new Set(baseList.filter((t) => t.start_date).map((t) => monthKey(t.start_date)))].sort();
   const shownTournaments = baseList.filter((t) => {
+    if (mon && !(t.start_date && monthKey(t.start_date) === mon)) return false;
     if (stFilter !== 'all' && tourStage(t, state.matches) !== stFilter) return false;
     if (kindFilter !== 'all' && !state.categories.some((c) => c.tournament_id === t.id && c.kind === kindFilter)) return false;
     const kw = q.trim().toLowerCase();
@@ -425,23 +430,25 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           )}
         </div>
 
-        <div className="space-y-2.5">
-          <div className="relative">
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="ค้นหาชื่อรายการ / สนาม / ผู้จัด"
-              className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white pl-4 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
-            />
+        <div className="space-y-3">
+          <label className="relative block">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม ผู้จัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
+          </label>
+          <div className="flex gap-2">
+            <select aria-label="สถานะ" value={stFilter} onChange={(e) => setStFilter(e.target.value as 'all' | TournamentStatus)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:max-w-[12rem]">
+              {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['closed', 'ปิดรับสมัคร'], ['announced', 'ประกาศสายแข่ง'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:max-w-[10rem]">
+              <option value="">ทุกเดือน</option>
+              {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+            </select>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {([['all', 'ทั้งหมด'], ['open', 'เปิดรับสมัคร'], ['closed', 'ปิดรับสมัคร'], ['announced', 'ประกาศสายแข่ง'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => (
-              <button key={k} type="button" onClick={() => setStFilter(k)} className={`min-h-[36px] px-3 rounded-full text-xs font-semibold border transition-colors ${stFilter === k ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-blue-300'}`}>{l}</button>
-            ))}
-            <span className="w-px bg-slate-200 mx-1" aria-hidden="true" />
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             {([['all', 'ทุกประเภท'], ['singles', 'เดี่ยว'], ['doubles', 'คู่']] as Array<['all' | CategoryKind, string]>).map(([k, l]) => (
-              <button key={k} type="button" onClick={() => setKindFilter(k)} className={`min-h-[36px] px-3 rounded-full text-xs font-semibold border transition-colors ${kindFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400'}`}>{l}</button>
+              <button key={k} type="button" onClick={() => setKindFilter(k)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${kindFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
+                {l} <span className="opacity-60 tabular-nums">{k === 'all' ? baseList.length : baseList.filter((t) => state.categories.some((c) => c.tournament_id === t.id && c.kind === k)).length}</span>
+              </button>
             ))}
           </div>
         </div>
