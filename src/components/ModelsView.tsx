@@ -59,7 +59,7 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
           <section key={g.id || 'none'} className="rounded-2xl border-2 border-slate-200 bg-white overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-blue-50 border-b-2 border-slate-200">
               <h4 className="font-display font-bold text-blue-800 flex items-center gap-2">{g.name}<span className="text-[11px] font-semibold text-slate-500 tabular-nums">{list.length} คน</span></h4>
-              {!!g.max && <span className="shrink-0 text-xs font-semibold text-blue-700 tabular-nums">รับสมัคร {g.max} ทีม</span>}
+              {!!g.max && <span className="shrink-0 rounded-full bg-blue-600 text-white px-3 py-1 text-xs font-bold shadow-sm tabular-nums">รับสมัคร {g.max} ทีม</span>}
             </div>
             <div className="p-3">
             {list.length || editable ? (

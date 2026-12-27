@@ -1,5 +1,6 @@
 import React from 'react';
-import { CalendarDays, Flag, MapPin, Users } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { CalendarDays, ChevronDown, Flag, MapPin, Users } from 'lucide-react';
 import { ResponsiveSheet } from './UiKit';
 import { ModelsView, useCanEditModels } from './ModelsView';
 import { useMatchON } from '../context/MatchONContext';
@@ -56,9 +57,47 @@ export function CatLine({ t }: { t: Tournament }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
       <ModelButton t={t} small />
-      <span className="text-xs text-slate-600 tabular-nums mr-0.5">{cats.length} รุ่น</span>
+      <CatCountButton cats={cats} />
       {cats.map((c) => <span key={c.id} className="rounded-md bg-slate-100 text-slate-700 px-2 py-0.5 text-[11px] font-semibold">{c.name}</span>)}
     </div>
+  );
+}
+
+/** ปุ่ม "N รุ่น": กดแล้วเด้งรายการรุ่นกับจำนวนรับสมัคร (ลอยนอกการ์ด ไม่โดนตัดขอบ) */
+function CatCountButton({ cats }: { cats: Array<{ id: string; name: string; max_teams?: number }> }) {
+  const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (pos) { setPos(null); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const width = Math.min(260, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12));
+    const below = window.innerHeight - r.bottom;
+    // ที่ด้านล่างไม่พอ -> เปิดขึ้นด้านบน
+    setPos(below > 300 || below > r.top
+      ? { left, width, top: r.bottom + 8, maxHeight: below - 20 }
+      : { left, width, bottom: window.innerHeight - r.top + 8, maxHeight: r.top - 20 });
+  };
+  return (
+    <>
+      <button type="button" onClick={toggle} onKeyDown={(e) => e.stopPropagation()} aria-expanded={!!pos} disabled={!cats.length} className="min-h-[30px] px-2.5 mr-0.5 rounded-lg bg-blue-50 border border-blue-200 hover:bg-blue-100 text-[11px] font-bold text-blue-700 inline-flex items-center gap-1 tabular-nums whitespace-nowrap">
+        {cats.length} รุ่น <ChevronDown className="w-3.5 h-3.5" />
+      </button>
+      {pos && createPortal(
+        <>
+          <button type="button" aria-label="ปิด" className="fixed inset-0 z-[60] cursor-default" onClick={() => setPos(null)} onTouchMove={() => setPos(null)} onWheel={() => setPos(null)} />
+          <div style={pos} className="fixed z-[61] overflow-y-auto overscroll-contain rounded-2xl bg-white text-slate-900 shadow-xl border border-slate-200 p-2">
+            <div className="px-3 py-1.5 text-[11px] font-bold text-slate-500">รุ่นที่เปิดรับสมัคร</div>
+            {cats.map((c) => (
+              <div key={c.id} className="min-h-[40px] flex items-center justify-between gap-3 px-3 rounded-xl odd:bg-slate-50">
+                <span className="text-sm font-semibold truncate">{c.name}</span>
+                <span className="shrink-0 rounded-full bg-blue-600 text-white px-2.5 py-0.5 text-[11px] font-bold tabular-nums">รับสมัคร {c.max_teams || '-'} ทีม</span>
+              </div>
+            ))}
+          </div>
+        </>,
+        document.body,
+      )}
+    </>
   );
 }
 
