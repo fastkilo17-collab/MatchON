@@ -75,7 +75,7 @@ export function mergeBoard(tours: Tournament[], rows: BoardRow[]): BoardItem[] {
       key: `t:${t.id}`, kind: 'matchon' as const, id: t.id, title: t.name,
       poster: (t.posters?.[0] || t.poster) as string,
       images: t.posters && t.posters.length ? t.posters : [t.poster as string],
-      start: t.start_date, end: t.end_date || t.start_date, venue: t.venue || '', province: '', category: 'MatchON',
+      start: t.start_date, end: t.end_date || t.start_date, venue: t.venue || '', province: t.province || '', category: 'MatchON',
     }));
   const b: BoardItem[] = rows.map((r) => ({
     key: `b:${r.id}`, kind: 'board' as const, id: r.id, title: r.title, poster: r.poster_url, images: r.posters && r.posters.length ? r.posters : [r.poster_url],

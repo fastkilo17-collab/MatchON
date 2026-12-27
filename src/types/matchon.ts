@@ -71,6 +71,7 @@ export interface Tournament {
   featured?: boolean;
   is_test?: boolean;
   organizer_name?: string;
+  province?: string;
 }
 
 export interface Category {

@@ -1,0 +1,1 @@
+-- applied via Supabase MCP: tournaments.province (text, <= 40 chars, optional)

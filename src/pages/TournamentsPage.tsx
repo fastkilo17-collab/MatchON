@@ -33,7 +33,7 @@ import { cleanShort, shortError } from '../lib/shortLink';
 import { cleanLiveUrl } from '../lib/liveUrl';
 import { OrganizerLink, orgKey } from '../components/Organizer';
 import { UserPicker } from '../components/UserPicker';
-import { monthKey, monthLabel } from '../lib/posterBoard';
+import { TH_PROVINCES, monthKey, monthLabel } from '../lib/posterBoard';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
 
@@ -66,7 +66,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const [ruleForm, setRuleForm] = useState({ best_of: 3, points: 21, cap: 30, deuce: true });
   const [mon, setMon] = useState('');
   const [stFilter, setStFilter] = useState<'all' | TournamentStatus>('all');
-  const [kindFilter, setKindFilter] = useState<'all' | CategoryKind>('all');
+  const [prov, setProv] = useState('');
 
   // Tournament modal state
   const [tSheetOpen, setTSheetOpen] = useState(false);
@@ -77,6 +77,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const [tForm, setTForm] = useState({
     name: '',
     venue: '',
+    province: '',
     description: '',
     start_date: new Date().toISOString().slice(0, 10),
     end_date: new Date().toISOString().slice(0, 10),
@@ -126,12 +127,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const myList = state.tournaments.filter((t) => isAdmin || (t as any).organizer_id === profile?.id || isManagerOf(t.id));
   const baseList = [...(mode === 'list' ? state.tournaments : myList)].sort(byNearestDate);
   const months = [...new Set(baseList.filter((t) => t.start_date).map((t) => monthKey(t.start_date)))].sort();
+  const provs = [...new Set(baseList.map((t) => t.province || '').filter(Boolean))].sort();
   const shownTournaments = baseList.filter((t) => {
     if (mon && !(t.start_date && monthKey(t.start_date) === mon)) return false;
     if (stFilter !== 'all' && tourStage(t, state.matches) !== stFilter) return false;
-    if (kindFilter !== 'all' && !state.categories.some((c) => c.tournament_id === t.id && c.kind === kindFilter)) return false;
+    if (prov && t.province !== prov) return false;
     const kw = q.trim().toLowerCase();
-    if (kw && !`${t.name} ${t.venue || ''} ${t.description || ''} ${t.organizer_name || ''}`.toLowerCase().includes(kw)) return false;
+    if (kw && !`${t.name} ${t.venue || ''} ${t.province || ''} ${t.description || ''} ${t.organizer_name || ''}`.toLowerCase().includes(kw)) return false;
     return true;
   });
   const openCard = (t: Tournament) => {
@@ -160,6 +162,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     setTForm({
       name: '',
       venue: '',
+      province: '',
       description: '',
       start_date: today,
       end_date: today,
@@ -189,6 +192,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     setTForm({
       name: t.name,
       venue: t.venue,
+      province: t.province || '',
       description: t.description,
       start_date: t.start_date,
       end_date: t.end_date,
@@ -433,11 +437,12 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         <div className="space-y-3">
           <label className="relative block">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม ผู้จัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม จังหวัด ผู้จัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
           </label>
           <div className="flex gap-2">
-            <select aria-label="สถานะ" value={stFilter} onChange={(e) => setStFilter(e.target.value as 'all' | TournamentStatus)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:max-w-[12rem]">
-              {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['closed', 'ปิดรับสมัคร'], ['announced', 'ประกาศสายแข่ง'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:max-w-[12rem]">
+              <option value="">ทุกจังหวัด</option>
+              {provs.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
             <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:max-w-[10rem]">
               <option value="">ทุกเดือน</option>
@@ -445,9 +450,9 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             </select>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {([['all', 'ทุกประเภท'], ['singles', 'เดี่ยว'], ['doubles', 'คู่']] as Array<['all' | CategoryKind, string]>).map(([k, l]) => (
-              <button key={k} type="button" onClick={() => setKindFilter(k)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${kindFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
-                {l} <span className="opacity-60 tabular-nums">{k === 'all' ? baseList.length : baseList.filter((t) => state.categories.some((c) => c.tournament_id === t.id && c.kind === k)).length}</span>
+            {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['closed', 'ปิดรับสมัคร'], ['announced', 'ประกาศสายแข่ง'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setStFilter(k)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${stFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
+                {l} <span className="opacity-60 tabular-nums">{k === 'all' ? baseList.length : baseList.filter((t) => tourStage(t, state.matches) === k).length}</span>
               </button>
             ))}
           </div>
@@ -553,6 +558,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                 {row('วันที่แข่ง', fmtRange(it.start_date, it.end_date))}
                 {row('ปิดรับสมัคร', it.reg_deadline ? fmtDate(it.reg_deadline) : '')}
                 {row('สถานที่', it.venue)}
+                {row('จังหวัด', it.province)}
                 {row('จำนวนสนาม', it.courts ? `${it.courts} สนาม` : '')}
                 {row('รันแมตช์', it.match_minutes ? `ทุก ${it.match_minutes} นาที` : '')}
                 {row('เวลาพักเหนื่อย', it.rest_minutes ? `${it.rest_minutes} นาที` : '')}
@@ -682,6 +688,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               placeholder="เช่น สปอร์ตคอมเพล็กซ์ พระราม 9"
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
             />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-700">จังหวัด</span>
+            <select value={tForm.province} onChange={(e) => setTForm({ ...tForm, province: e.target.value })} className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 bg-white text-sm focus:border-blue-500 focus:outline-none">
+              <option value="">เลือกจังหวัด</option>
+              {TH_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
           </label>
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">ปิดรับสมัคร (วัน-เวลา)</span>

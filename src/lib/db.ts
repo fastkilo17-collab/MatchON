@@ -79,7 +79,7 @@ const NOTE_OUT: Record<string, string> = { approval: 'approved' };
 const NOTE_IN: Record<string, NotificationItem['kind']> = { approved: 'approval', info: 'approval' };
 
 export const posterCache: Record<string, { poster: string | null; posters: string[] }> = {};
-const TOUR_COLS = 'id,organizer_id,organizer_name,slug,short_link,live_url,name,venue,description,start_date,end_date,reg_deadline,courts,status,promptpay_id,rules,created_at,match_minutes,rest_minutes,live_id,format_text,rules_text,notice,shuttle,contact,featured,is_test';
+const TOUR_COLS = 'id,organizer_id,organizer_name,slug,short_link,live_url,name,venue,description,start_date,end_date,reg_deadline,courts,status,promptpay_id,rules,created_at,match_minutes,rest_minutes,live_id,format_text,rules_text,notice,shuttle,contact,featured,is_test,province';
 
 /** ดึงโปสเตอร์ของรายการ (ไฟล์ใหญ่) เป็นขั้นตอนหลัง เพื่อไม่ให้หน้าแรกรอ */
 export async function loadPosters(ids: string[]): Promise<Record<string, { poster: string | null; posters: string[] }>> {
@@ -106,6 +106,7 @@ const tournamentFromDb = (r: any): Tournament & { organizer_id: string; live_id:
   organizer_name: r.organizer_name || '',
   name: r.name,
   venue: r.venue || '',
+  province: r.province || '',
   description: r.description || '',
   start_date: r.start_date || '',
   end_date: r.end_date || r.start_date || '',
@@ -143,6 +144,7 @@ const tournamentToDb = (t: Tournament & { organizer_id?: string }, uid: string) 
   slug: `${(t.slug || 'event').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/(^-|-$)/g, '') || 'event'}-${t.id.slice(0, 5)}`,
   name: t.name.length < 3 ? `${t.name}   `.slice(0, 3).padEnd(3, '_') : t.name.slice(0, 120),
   venue: t.venue || null,
+  province: t.province || null,
   description: t.description || null,
   start_date: t.start_date || null,
   end_date: t.end_date || t.start_date || null,

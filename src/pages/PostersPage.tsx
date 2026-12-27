@@ -92,7 +92,7 @@ export function PosterStrip() {
   if (!items.length) return null;
   const top = items.slice(0, 10);
   return (
-    <section className="-mx-4 px-4 pt-2 pb-1 -mt-2 -mb-2 space-y-2 bg-blue-100/70 border-y border-blue-200 sm:mx-0 sm:rounded-3xl sm:border">
+    <section className="-mx-4 px-4 py-4 space-y-3 bg-blue-100/70 border-y border-blue-200 sm:mx-0 sm:rounded-3xl sm:border">
       <div className="flex items-end justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์รายการทั่วประเทศ</h3>
@@ -100,7 +100,7 @@ export function PosterStrip() {
         </div>
         <button type="button" onClick={() => navigate('posters')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px] shrink-0">ดูทั้งหมด ({items.length}) <ArrowRight className="w-4 h-4" /></button>
       </div>
-      <div ref={strip} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+      <div ref={strip} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
         {top.map((p) => (
           <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left">
             <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
