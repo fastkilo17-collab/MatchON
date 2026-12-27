@@ -168,7 +168,7 @@ export function PostersPage() {
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-slate-600">ทั้งหมด {all.length} รายการ · {all.reduce((n, x) => n + x.images.length, 0)} รูป</p>
+          <p className="text-base font-bold text-slate-900">ทั้งหมด {all.length} รายการ</p>
           <button
             type="button"
             aria-label="แชร์หน้านี้"
