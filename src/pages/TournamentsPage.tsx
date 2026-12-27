@@ -26,6 +26,7 @@ import {
   prizeText,
   prizeLines,
 } from '../utils/bracket';
+import { CategoryInfo } from '../components/CategoryInfo';
 import { tourStage, byNearestDate, fmtDate } from '../utils/bracket';
 import { PosterHeader, RegMeter, TourButtons, CatLine } from '../components/TourCard';
 import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
@@ -499,7 +500,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                     </div>
                     <CatLine
                       t={t}
-                      onManage={isOrganizer ? () => openCategoryManager(t.id) : undefined}
+                      onManage={isOrganizer && can('cat_manage', t.id) ? () => openCategoryManager(t.id) : undefined}
                       end={isOrganizer && can('tour_edit', t.id) ? (
                         <button type="button" onClick={() => openEditT(t)} aria-label={`แก้ไข ${t.name}`} className="min-h-[30px] min-w-[36px] flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600">
                           <Edit3 className="w-3.5 h-3.5" />
@@ -887,41 +888,17 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             <div className="space-y-2.5">
               {managedCategories.map((c) => (
                 <div key={c.id} className="relative p-3.5 rounded-2xl border border-slate-200 bg-white">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className={`space-y-0.5 ${can('cat_manage', c.tournament_id) ? 'pr-24' : ''}`}>
-                      <div className="text-sm font-bold text-slate-900">{c.name} <span className="text-xs font-semibold text-blue-700">· รับ {c.max_teams} ทีม</span></div>
-                      <div className="text-xs text-slate-600">{KIND_TH[c.kind]} · {GENDER_TH[c.gender]}</div>
-                    </div>
-                    <div className="text-xs text-slate-600">ระบบสาย: {FORMAT_TH[c.format]}</div>
-                    {(() => {
-                      const describe = (r: { best_of: number; points: number; deuce: boolean; cap: number; play_two?: boolean }) =>
-                        `${r.best_of === 1 ? '1 เซต' : `${Math.ceil(r.best_of / 2)} ใน ${r.best_of} เซต`} · ${r.points} แต้ม${r.deuce ? ` · ดิวซ์ (สูงสุด ${r.cap})` : ' · ไม่มีดิวซ์'}`;
-                      const fmtC = state.brackets.find((b) => b.category_id === c.id)?.format || c.format;
-                      const pick = (id?: string | null) => state.rules.find((r) => r.id === id && r.tournament_id === c.tournament_id) || c;
-                      const hasGroup = fmtC !== 'knockout';
-                      const hasKo = fmtC === 'knockout' || fmtC === 'group_knockout';
-                      const lines: [string, string][] = [];
-                      if (hasGroup && hasKo) { lines.push(['รอบกลุ่ม', describe(pick(c.rule_group))]); lines.push(['น็อคเอาท์', describe(pick(c.rule_ko))]); }
-                      else if (hasKo) lines.push(['กติกา', describe(pick(c.rule_ko))]);
-                      else lines.push(['กติกา', describe(pick(c.rule_group))]);
-                      return lines.map(([k, v]) => <div key={k} className="text-xs text-slate-600 tabular-nums">{k}: {v}</div>);
-                    })()}
-                    {can('cat_rules', c.tournament_id) && <button
+                  <CategoryInfo
+                    c={c}
+                    padRight={can('cat_manage', c.tournament_id)}
+                    action={can('cat_rules', c.tournament_id) ? <button
                       type="button"
                       onClick={() => { setRuleCat(c); setRuleForm({ best_of: c.best_of, points: c.points, cap: c.cap, deuce: c.deuce }); }}
                       className="mt-1.5 min-h-[36px] px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold"
                     >
                       ตั้งค่ากติกาประจำรุ่น
-                    </button>}
-                    <div className="text-xs text-slate-600 tabular-nums">
-                      ค่าสมัคร {c.fee ? baht(c.fee) : 'ฟรี'}
-                      {c.shuttle_fee ? ` · ค่าลูก ${baht(c.shuttle_fee)}` : ''}
-                      {c.shuttle_qty ? ` · ${c.shuttle_qty} ลูก` : ''}
-                    </div>
-                    {prizeLines(c).map((ln) => (
-                      <div key={ln} className="text-xs font-semibold text-amber-700 tabular-nums">🏆 {ln}</div>
-                    ))}
-                  </div>
+                    </button> : undefined}
+                  />
                   {can('cat_manage', c.tournament_id) && <div className="absolute top-2 right-2 flex items-center gap-1">
                     <button type="button" onClick={() => loadCatForEdit(c)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600">
                       <Edit3 className="w-4 h-4" />

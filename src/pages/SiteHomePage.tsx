@@ -145,7 +145,7 @@ const STEPS = [
 ];
 
 export function SiteHomePage() {
-  const { state, navigate, setActiveTid } = useMatchON();
+  const { state, navigate, setActiveTid, can } = useMatchON();
   const ts = state.tournaments;
   const regs = state.registrations.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected');
   const matches = state.matches.filter((m) => !isByeMatch(m));
@@ -231,7 +231,7 @@ export function SiteHomePage() {
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[86%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
                   <PosterHeader t={t} />
                   <div className="p-4 space-y-2.5 flex-1">
-                    <CatLine t={t} />
+                    <CatLine t={t} onManage={state.role === 'organizer' && can('cat_manage', t.id) ? () => { setActiveTid(t.id); navigate('cats'); } : undefined} />
                     <RegMeter t={t} />
                   </div>
                   <div className="px-4 pb-4"><TourButtons t={t} /></div>

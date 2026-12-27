@@ -57,7 +57,8 @@ export function TournamentHomePage() {
           </div>
         )}
         <div className={`${posters.length ? 'md:col-span-3' : 'md:col-span-5'} p-5 sm:p-7 space-y-3`}>
-          <div className="flex flex-wrap items-center gap-2"><DateChip t={t} /><StageBadge t={t} /><LiveButton url={t.live_url} title={t.name} /><div className="ml-auto"><ShareButton tid={t.id} name={t.name} short={t.short_link} iconOnly onDone={(m) => toast(m)} /></div></div>
+          <div className="flex flex-wrap items-center gap-2"><DateChip t={t} /><StageBadge t={t} /><div className="ml-auto"><ShareButton tid={t.id} name={t.name} short={t.short_link} iconOnly onDone={(m) => toast(m)} /></div></div>
+          <div className="empty:hidden"><LiveButton url={t.live_url} title={t.name} /></div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">{t.name}</h2>
           <div><OrganizerLink t={t} /></div>
           <div className="space-y-1.5 text-sm text-slate-600">
