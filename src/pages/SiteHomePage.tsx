@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
+import { Activity, ArrowRight, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { isByeMatch, tourStage, byNearestDate, fmtRange } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
@@ -72,6 +72,51 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
   );
 }
 
+/** การ์ดรายการกำลังแข่ง (หลายรายการ = ปัดเลื่อนสไลด์) */
+function LiveCards({ items, onWatch }: { items: Tournament[]; onWatch: (t: Tournament) => void }) {
+  const ref = React.useRef<HTMLElement>(null);
+  React.useEffect(() => { ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, []);
+  const many = items.length > 1;
+  return (
+    <section ref={ref} className="space-y-2.5 scroll-mb-24" aria-label="กำลังแข่งขัน">
+      <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
+        <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" /> กำลังแข่งขัน
+      </h3>
+      {items.length ? (
+        <div className="-mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+          {items.map((t) => {
+            const img = t.posters?.[0] || t.poster;
+            return (
+              <article key={t.id} className={`shrink-0 snap-start ${many ? 'w-[88%] sm:w-[360px]' : 'w-full sm:w-[420px]'} rounded-2xl bg-white border border-slate-200 p-2 shadow-sm flex flex-col`}>
+                <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 to-blue-800">
+                  {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                </div>
+                <div className="px-1.5 pt-2.5 pb-3 space-y-1.5 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-900 tabular-nums">
+                      <CalendarDays className="w-3.5 h-3.5 text-blue-600" /> {fmtRange(t.start_date, t.end_date) || 'ยังไม่กำหนดวัน'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-red-500 px-2.5 py-1 text-xs font-extrabold text-white">
+                      <Radio className="w-3.5 h-3.5" /> LIVE
+                    </span>
+                  </div>
+                  <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 text-slate-900">{t.name}</h4>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-600 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span></span></div>
+                </div>
+                <button type="button" onClick={() => onWatch(t)} className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2">
+                  <Activity className="w-4 h-4" /> ดูคะแนนสด
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-sm text-slate-500">ยังไม่มีรายการที่แข่งสดอยู่</div>
+      )}
+    </section>
+  );
+}
+
 const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title: string; desc: string }> = [
   { icon: Network, title: 'จัดสายอัตโนมัติ', desc: 'แบ่งกลุ่ม น็อคเอาท์ สายบน-สายล่าง พร้อมตัวเลือกจับสายแบบเลี่ยงทีมเดียวกัน' },
   { icon: CalendarDays, title: 'ตารางแข่งและเรียกสนาม', desc: 'จัดเวลา พักผู้เล่น และเรียกทีมลงสนามตามคิวแบบเรียลไทม์' },
@@ -100,7 +145,7 @@ export function SiteHomePage() {
   const recommended = sorted.filter((t) => t.featured && (t.end_date || t.start_date || '9999') >= todayTh).slice(0, 8);
   // รายการที่กำลังแข่งสด (มีแมตช์ live หรืออยู่ในช่วงวันแข่ง)
   const liveTours = sorted.filter((t) => stage(t) === 'live' || state.matches.some((m) => m.tournament_id === t.id && m.status === 'live'));
-  const [livePop, setLivePop] = React.useState(false);
+  const [liveOpen, setLiveOpen] = React.useState(false);
 
   const openT = (t: Tournament) => {
     setActiveTid(t.id);
@@ -129,28 +174,17 @@ export function SiteHomePage() {
             <Trophy className="w-5 h-5 text-amber-500" /> อันดับนักกีฬา
           </button>
           <div className="relative">
-            <button type="button" onClick={() => setLivePop((v) => !v)} aria-expanded={livePop} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
+            <button type="button" onClick={() => setLiveOpen((v) => !v)} aria-expanded={liveOpen} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
               <Radio className="w-5 h-5 text-red-500" /> ดูคะแนนสด
               {liveTours.length > 0 && (
                 <span aria-label={`${liveTours.length} รายการกำลังแข่ง`} className="absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white tabular-nums shadow">{liveTours.length}</span>
               )}
             </button>
-            {livePop && (
-              <>
-                <button type="button" aria-label="ปิด" className="fixed inset-0 z-30 cursor-default" onClick={() => setLivePop(false)} />
-                <div className="absolute right-0 top-full mt-2 z-40 w-72 max-w-[85vw] rounded-2xl bg-white text-slate-900 shadow-xl border border-slate-200 p-2">
-                  <div className="px-3 py-1.5 text-[11px] font-bold text-slate-500">รายการที่แข่งสดอยู่</div>
-                  {liveTours.length ? liveTours.map((t) => (
-                    <button key={t.id} type="button" onClick={() => { setLivePop(false); setActiveTid(t.id); navigate('live'); }} className="w-full min-h-[44px] flex items-center gap-2 text-left px-3 rounded-xl hover:bg-slate-50">
-                      <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
-                      <span className="text-sm font-semibold truncate">{t.name}</span>
-                    </button>
-                  )) : <div className="px-3 py-3 text-sm text-slate-400">ยังไม่มีรายการที่แข่งสดอยู่</div>}
-                </div>
-              </>
-            )}
           </div>
         </div>
+
+        {/* รายการกำลังแข่ง: พับซ่อนไว้ กางเมื่อกด "ดูคะแนนสด" */}
+        {liveOpen && <LiveCards items={liveTours} onWatch={(t) => { setActiveTid(t.id); navigate('live'); }} />}
       </div>
 
       {/* Stats */}
