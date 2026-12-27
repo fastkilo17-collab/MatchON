@@ -58,7 +58,6 @@ export function CatLine({ t }: { t: Tournament }) {
     <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
       <ModelButton t={t} small />
       <CatCountButton cats={cats} />
-      {cats.map((c) => <span key={c.id} className="rounded-md bg-slate-100 text-slate-700 px-2 py-0.5 text-[11px] font-semibold">{c.name}</span>)}
     </div>
   );
 }
