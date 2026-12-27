@@ -418,11 +418,11 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
 
       {/* Tournaments Grid */}
-      {!inlineOpen && <section className="space-y-4">
+      {!inlineOpen && <section className="space-y-3">
         {mode === 'list' && <PageTabs active="tournaments" />}
-        {(mode !== 'list' || canCreate) && (
-          <div className={`flex items-center gap-3 ${mode === 'list' ? 'justify-end' : 'justify-between'}`}>
-            {mode !== 'list' && <h3 className="font-display text-lg font-bold text-slate-900">รายการของฉัน ({shownTournaments.length})</h3>}
+        {mode !== 'list' && (
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-display text-lg font-bold text-slate-900">รายการของฉัน ({shownTournaments.length})</h3>
             {canCreate && (
               <button
                 type="button"
@@ -437,19 +437,21 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         )}
 
         <div className="space-y-3">
-          <label className="relative block">
+          <div className="flex flex-col sm:flex-row gap-2">
+          <label className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม จังหวัด ผู้จัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
           </label>
           <div className="flex gap-2">
-            <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:max-w-[12rem]">
+            <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
               <option value="">ทุกจังหวัด</option>
               {provs.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
-            <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:max-w-[10rem]">
+            <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-40">
               <option value="">ทุกเดือน</option>
               {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
             </select>
+          </div>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['closed', 'ปิดรับสมัคร'], ['announced', 'ประกาศสายแข่ง'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => (
@@ -458,6 +460,20 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               </button>
             ))}
           </div>
+          {mode === 'list' && canCreate && (
+            <div className="flex justify-end">
+            {canCreate && (
+              <button
+                type="button"
+                onClick={openCreateT}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors"
+              >
+                <Plus className="w-4 h-4 text-blue-600" />
+                เพิ่มรายการ
+              </button>
+            )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -475,10 +491,10 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   if (e.key === 'Enter') openCard(t);
                 }}
                 className={`bg-white rounded-2xl border overflow-hidden flex flex-col justify-between transition-colors cursor-pointer hover:border-blue-300 ${
-                  isSelected ? 'border-blue-300 shadow-sm' : 'border-slate-200/80'
+                  isSelected ? 'border-2 border-blue-600 ring-4 ring-blue-500/30 shadow-md' : 'border-slate-200/80'
                 }`}
               >
-                <PosterHeader t={t} mark={isSelected ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-white shrink-0"><Check className="w-3.5 h-3.5" />กำลังดูอยู่</span> : undefined} />
+                <PosterHeader t={t} mark={isSelected ? <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-bold text-white shadow-md"><Check className="w-3.5 h-3.5" />กำลังดูอยู่</span> : undefined} />
                 <div className="p-4 space-y-3">
                   <div className="space-y-1.5 text-xs text-slate-600">
                     <div className="flex items-center gap-2">

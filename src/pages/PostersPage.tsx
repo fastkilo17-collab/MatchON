@@ -147,22 +147,16 @@ export function PostersPage() {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม จังหวัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
           </label>
-          {(provs.length > 0 || months.length > 1) && (
-            <div className="flex gap-2">
-              {provs.length > 0 && (
-                <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
-                  <option value="">ทุกจังหวัด</option>
-                  {provs.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-              )}
-              {months.length > 1 && (
-                <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-40">
-                  <option value="">ทุกเดือน</option>
-                  {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-                </select>
-              )}
-            </div>
-          )}
+          <div className="flex gap-2">
+              <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
+                <option value="">ทุกจังหวัด</option>
+                {provs.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+              <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-40">
+                <option value="">ทุกเดือน</option>
+                {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+              </select>
+          </div>
         </div>
         {cats.length > 0 && (
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">

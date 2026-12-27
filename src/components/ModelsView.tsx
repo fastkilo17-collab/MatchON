@@ -46,7 +46,7 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
     try { await deleteModel(m.id); await reload(); } catch (e: any) { toast(e?.message || 'ลบไม่สำเร็จ', 'err'); }
   };
 
-  const groups = [...cats.map((c) => ({ id: c.id as string | null, name: c.name })), { id: null as string | null, name: 'ทุกรุ่น / อื่นๆ' }];
+  const groups = [...cats.map((c) => ({ id: c.id as string | null, name: c.name, max: c.max_teams || 0 })), { id: null as string | null, name: 'ทุกรุ่น / อื่นๆ', max: 0 }];
 
   return (
     <div className="space-y-4">
@@ -59,14 +59,10 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
           <section key={g.id || 'none'} className="rounded-2xl border-2 border-slate-200 bg-white overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-blue-50 border-b-2 border-slate-200">
               <h4 className="font-display font-bold text-blue-800 flex items-center gap-2">{g.name}<span className="text-[11px] font-semibold text-slate-500 tabular-nums">{list.length} คน</span></h4>
-              {editable && (
-                <button type="button" onClick={() => setForm({ category_id: g.id, name: '' })} className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold">
-                  <Plus className="w-3.5 h-3.5" /> เพิ่ม
-                </button>
-              )}
+              {!!g.max && <span className="shrink-0 text-xs font-semibold text-blue-700 tabular-nums">รับสมัคร {g.max} ทีม</span>}
             </div>
             <div className="p-3">
-            {list.length ? (
+            {list.length || editable ? (
               <div className="grid grid-cols-4 gap-2">
                 {list.map((m) => (
                   <div key={m.id} className="relative aspect-square self-start w-full rounded-2xl overflow-hidden bg-slate-200 min-w-0">
@@ -83,6 +79,11 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
                     )}
                   </div>
                 ))}
+                {editable && (
+                  <button type="button" onClick={() => setForm({ category_id: g.id, name: '' })} aria-label={`เพิ่มโมเดล ${g.name}`} className="aspect-square self-start w-full min-w-0 rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 text-blue-700 text-xs font-semibold flex flex-col items-center justify-center gap-1">
+                    <Plus className="w-5 h-5" /> เพิ่ม
+                  </button>
+                )}
               </div>
             ) : <div className="text-sm text-slate-400 text-center py-2">ยังไม่มีโมเดล</div>}
             </div>
