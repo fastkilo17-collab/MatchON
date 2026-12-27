@@ -454,7 +454,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           </div>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['closed', 'ปิดรับสมัคร'], ['announced', 'ประกาศสายแข่ง'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => (
+            {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => (
               <button key={k} type="button" onClick={() => setStFilter(k)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${stFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
                 {l} <span className="opacity-60 tabular-nums">{k === 'all' ? baseList.length : baseList.filter((t) => tourStage(t, state.matches) === k).length}</span>
               </button>

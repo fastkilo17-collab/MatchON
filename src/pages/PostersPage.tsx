@@ -107,8 +107,8 @@ export function PosterStrip() {
             <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
             {p.images.length > 1 && <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5">{p.images.length} รูป</span>}
             {p.category && <span className="absolute left-1.5 top-1.5"><CatChip name={p.category} small /></span>}
-            <div className="absolute inset-x-0 bottom-0 pt-10 pb-2.5 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
-              {p.start && <div className="text-[11px] font-bold text-amber-300 tabular-nums">{fmtRange(p.start, p.end)}</div>}
+            <div className="absolute inset-x-0 bottom-0 pt-14 pb-2.5 px-2.5 bg-gradient-to-t from-black/95 via-black/70 to-transparent">
+              {p.start && <div className="text-[11px] font-extrabold text-amber-300 tabular-nums [text-shadow:0_2px_6px_rgba(0,0,0,1),0_0_3px_rgba(0,0,0,1),0_1px_2px_rgba(0,0,0,1)]">{fmtRange(p.start, p.end)}</div>}
               {p.title && <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>}
               {venueLine(p.venue, p.province) && <div className="text-[10px] text-white/80 mt-0.5 line-clamp-1">{venueLine(p.venue, p.province)}</div>}
             </div>

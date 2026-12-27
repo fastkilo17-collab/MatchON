@@ -118,7 +118,7 @@ export function ModelButton({ t, small = false }: { t: Tournament; small?: boole
   );
 }
 
-const BTN = 'min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap';
+const BTN = 'w-full min-h-[44px] px-3.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap';
 
 /** ปุ่มทางลัดตามสถานะ: เปิดรับ→สมัคร / ปิดรับ→สาย+ตาราง / ถึงวันแข่ง→คะแนนสด / จบ→ผลการแข่งขัน */
 export function TourButtons({ t, extra }: { t: Tournament; extra?: React.ReactNode }) {
@@ -126,16 +126,12 @@ export function TourButtons({ t, extra }: { t: Tournament; extra?: React.ReactNo
   const st = tourStage(t, state.matches);
   const go = (route: Parameters<typeof navigate>[0]) => () => { setActiveTid(t.id); navigate(route); };
   return (
-    <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+    <div className="grid grid-flow-col auto-cols-fr gap-2" onClick={(e) => e.stopPropagation()}>
       {st === 'open' && (
         <button type="button" onClick={() => navigate('register', { regTid: t.id })} className={`${BTN} bg-blue-600 hover:bg-blue-700 text-white`}>สมัครแข่งขัน</button>
       )}
-      {st !== 'open' && st !== 'draft' && (
-        <>
-          <button type="button" onClick={go('brackets')} className={`${BTN} bg-slate-100 hover:bg-slate-200 text-slate-800`}>ดูสายแข่ง</button>
-          <button type="button" onClick={go('schedule')} className={`${BTN} bg-slate-100 hover:bg-slate-200 text-slate-800`}>ตารางแข่ง</button>
-        </>
-      )}
+      {(st === 'closed' || st === 'announced') && <button type="button" onClick={go('brackets')} className={`${BTN} bg-slate-100 hover:bg-slate-200 text-slate-800`}>ดูสายแข่ง</button>}
+      {(st === 'closed' || st === 'announced' || st === 'live') && <button type="button" onClick={go('schedule')} className={`${BTN} bg-slate-100 hover:bg-slate-200 text-slate-800`}>ตารางแข่ง</button>}
       {st === 'live' && <button type="button" onClick={go('live')} className={`${BTN} bg-red-600 hover:bg-red-700 text-white`}>คะแนนสด</button>}
       {st === 'finished' && <button type="button" onClick={go('results')} className={`${BTN} bg-slate-900 hover:bg-slate-800 text-white`}>ผลการแข่งขัน</button>}
       {extra}
