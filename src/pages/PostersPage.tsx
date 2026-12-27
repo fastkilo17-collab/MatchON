@@ -220,6 +220,8 @@ export function PostersPage() {
 type Img = { url?: string; file?: File; prev: string };
 
 /** ฟอร์มเพิ่ม/แก้ไขโปสเตอร์: ต้องมีรูปอย่างน้อย 1 รูป ส่วนอื่นเว้นว่างได้ แก้ภายหลังได้ */
+const venueKey = (v: string) => v.trim().replace(/\s+/g, ' ').toLowerCase();
+
 function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => void }) {
   const { toast, state } = useMatchON();
   const { rows: saved } = useBoard();
@@ -233,6 +235,29 @@ function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => voi
   });
   const [imgs, setImgs] = React.useState<Img[]>(() => (initial ? (initial.posters && initial.posters.length ? initial.posters : [initial.poster_url]).map((u) => ({ url: u, prev: u })) : []));
   const [busy, setBusy] = React.useState(false);
+  // สนามที่เคยใส่จังหวัดไว้ -> ใช้จังหวัดที่ใส่บ่อยที่สุดของสนามนั้น
+  const venueProv = React.useMemo(() => {
+    const count = new Map<string, Map<string, number>>();
+    [...saved, ...state.tournaments].forEach((r) => {
+      const v = venueKey(r.venue || '');
+      const pv = (r.province || '').trim();
+      if (!v || !pv) return;
+      const m = count.get(v) || new Map<string, number>();
+      m.set(pv, (m.get(pv) || 0) + 1);
+      count.set(v, m);
+    });
+    return new Map([...count].map(([v, m]) => [v, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
+  }, [saved, state.tournaments]);
+  // จังหวัดที่ระบบเติมให้ล่าสุด (ไม่ทับค่าที่ผู้ใช้พิมพ์เอง)
+  const autoProv = React.useRef('');
+  const setVenue = (venue: string) => {
+    const found = venueProv.get(venueKey(venue)) || '';
+    setF((cur) => {
+      if (cur.province && cur.province !== autoProv.current) return { ...cur, venue };
+      autoProv.current = found;
+      return { ...cur, venue, province: found };
+    });
+  };
   const blobs = React.useRef<string[]>([]);
   React.useEffect(() => () => blobs.current.forEach((u) => URL.revokeObjectURL(u)), []);
   const pick = (list: FileList | null) => {
@@ -290,7 +315,7 @@ function PosterForm({ initial, onDone }: { initial?: BoardRow; onDone: () => voi
       </div>
       <datalist id="board-cats">{catOpts.map((v) => <option key={v} value={v} />)}</datalist>
       <div className="grid grid-cols-2 gap-2">
-        <input className={inp} list="board-venues" autoComplete="off" placeholder="สนาม/สถานที่ (พิมพ์หรือเลือก)" maxLength={120} value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} />
+        <input className={inp} list="board-venues" autoComplete="off" placeholder="สนาม/สถานที่ (พิมพ์หรือเลือก)" maxLength={120} value={f.venue} onChange={(e) => setVenue(e.target.value)} />
         <input className={inp} list="board-provinces" autoComplete="off" placeholder="จังหวัด (พิมพ์หรือเลือก)" maxLength={60} value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })} />
       </div>
       <datalist id="board-venues">{venueOpts.map((v) => <option key={v} value={v} />)}</datalist>
