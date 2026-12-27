@@ -114,7 +114,7 @@ function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; 
                   <button type="button" onClick={() => onGo(t, 'schedule')} className="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
                     <CalendarDays className="w-4 h-4" /> ตารางแข่ง
                   </button>
-                  <button type="button" onClick={() => onGo(t, 'live')} className="min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                  <button type="button" onClick={() => onGo(t, 'live')} className="min-h-[44px] rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
                     <Activity className="w-4 h-4" /> ดูคะแนนสด
                   </button>
                 </div>
@@ -152,7 +152,7 @@ export function SiteHomePage() {
   const liveNow = matches.filter((m) => m.status === 'live').length;
   const stage = (t: Tournament) => tourStage(t, state.matches);
   const sorted = [...ts].filter((t) => t.status !== 'draft').sort(byNearestDate);
-  const featured = sorted.slice(0, 6);
+  const featured = sorted.filter((t) => ['live', 'open', 'closed', 'announced'].includes(stage(t))).slice(0, 6);
   // รายการแนะนำ: เฉพาะรายการที่ผู้ดูแลเว็บติดดาวไว้
   const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
   // ดาวแนะนำหมดอายุอัตโนมัติเมื่อเลยวันแข่ง (ฐานข้อมูลเอาดาวออกจริงทุก 30 นาที รวมกรณีแข่งจบครบทุกแมตช์)

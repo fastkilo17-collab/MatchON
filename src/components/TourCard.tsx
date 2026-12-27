@@ -51,13 +51,16 @@ export function RegMeter({ t }: { t: Tournament }) {
 }
 
 /** รายชื่อรุ่นของรายการ */
-export function CatLine({ t }: { t: Tournament }) {
+export function CatLine({ t, onManage, end }: { t: Tournament; onManage?: () => void; end?: React.ReactNode }) {
   const { state } = useMatchON();
   const cats = state.categories.filter((c) => c.tournament_id === t.id);
   return (
     <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
       <ModelButton t={t} small />
-      <CatCountButton cats={cats} />
+      {onManage ? (
+        <button type="button" onClick={onManage} onKeyDown={(e) => e.stopPropagation()} aria-label={`จัดการรุ่น ${t.name}`} className="min-h-[30px] px-2.5 rounded-lg bg-blue-50 border border-blue-200 hover:bg-blue-100 text-[11px] font-bold text-blue-700 tabular-nums whitespace-nowrap">{cats.length} รุ่น</button>
+      ) : <CatCountButton cats={cats} />}
+      {end && <div className="ml-auto" onKeyDown={(e) => e.stopPropagation()}>{end}</div>}
     </div>
   );
 }
@@ -144,13 +147,13 @@ export function VenueLine({ t }: { t: Tournament }) {
 }
 
 /** ชื่อ สถานะ สนาม ทับบนโปสเตอร์ของการ์ดรายการ (การ์ดสูงพอดีกับข้อความ) */
-export function PosterHeader({ t, mark }: { t: Tournament; mark?: React.ReactNode }) {
+export function PosterHeader({ t, mark, afterDate }: { t: Tournament; mark?: React.ReactNode; afterDate?: React.ReactNode }) {
   const img = t.posters?.[0] || t.poster;
   return (
     <div className="relative flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
       {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
       <div className="absolute inset-0 bg-gradient-to-t from-[#061a42]/95 via-[#061a42]/70 via-45% to-[#061a42]/10" />
-      <DateChip t={t} small className="absolute left-3 top-3" />
+      <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5"><DateChip t={t} small />{afterDate}</div>
       {mark}
       <div className="relative px-4 pt-20 pb-3 space-y-1 text-white">
         <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</h4>

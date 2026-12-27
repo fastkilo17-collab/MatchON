@@ -97,7 +97,7 @@ export function PosterStrip() {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold text-slate-900">โปสเตอร์รายการทั่วประเทศ</h3>
-          <p className="text-xs text-slate-500 mt-0.5">ทั้งหมด {items.length} รายการ · {items.reduce((n, x) => n + x.images.length, 0)} รูป · เรียงตามวันใกล้ถึง</p>
+          <p className="text-xs text-slate-500 mt-0.5">ทั้งหมด {items.length} รายการ · เรียงตามวันใกล้ถึง</p>
         </div>
         <button type="button" onClick={() => navigate('posters')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px] shrink-0">ดูทั้งหมด ({items.length}) <ArrowRight className="w-4 h-4" /></button>
       </div>

@@ -6,8 +6,8 @@ import {
   MapPin,
   Plus,
   Search,
-  Star,
   Trash2,
+  Flag,
   Trophy,
   Users,
 } from 'lucide-react';
@@ -469,7 +469,6 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {shownTournaments.map((t) => {
-            const cats = state.categories.filter((c) => c.tournament_id === t.id);
             const isSelected = activeTournament?.id === t.id;
 
             return (
@@ -485,7 +484,11 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   isSelected ? 'border-2 border-blue-600 ring-4 ring-blue-500/30 shadow-md' : 'border-slate-200/80'
                 }`}
               >
-                <PosterHeader t={t} mark={isSelected ? <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-bold text-white shadow-md"><Check className="w-3.5 h-3.5" />กำลังดูอยู่</span> : undefined} />
+                <PosterHeader t={t} afterDate={isAdmin ? (
+                  <button type="button" onClick={(e) => { e.stopPropagation(); toggleFeatured(t.id); }} onKeyDown={(e) => e.stopPropagation()} aria-label={t.featured ? 'เอาออกจากรายการแนะนำ' : 'ตั้งเป็นรายการแนะนำ'} aria-pressed={!!t.featured} className={`h-[30px] w-[34px] grid place-items-center rounded-lg border shadow-md ${t.featured ? 'bg-amber-400 border-amber-400 text-amber-950' : 'bg-white border-slate-200 text-slate-400'}`}>
+                    <Flag className={`w-4 h-4 ${t.featured ? 'fill-current' : ''}`} />
+                  </button>
+                ) : undefined} mark={isSelected ? <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-bold text-white shadow-md"><Check className="w-3.5 h-3.5" />กำลังดูอยู่</span> : undefined} />
                 <div className="p-4 space-y-3">
                   <div className="space-y-1.5 text-xs text-slate-600">
                     <div className="flex items-center gap-2">
@@ -494,7 +497,15 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                         <ShareButton tid={t.id} name={t.name} short={t.short_link} compact onDone={(m) => toast(m)} />
                       </div>
                     </div>
-                    <CatLine t={t} />
+                    <CatLine
+                      t={t}
+                      onManage={isOrganizer ? () => openCategoryManager(t.id) : undefined}
+                      end={isOrganizer && can('tour_edit', t.id) ? (
+                        <button type="button" onClick={() => openEditT(t)} aria-label={`แก้ไข ${t.name}`} className="min-h-[30px] min-w-[36px] flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600">
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                      ) : undefined}
+                    />
                   </div>
 
                   <RegMeter t={t} />
@@ -503,32 +514,6 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                 {/* Action Row */}
                 <div className="mx-4 mb-4 pt-3 border-t border-slate-100 space-y-2">
                   <TourButtons t={t} />
-                  <div className="flex flex-wrap items-center gap-2 empty:hidden" onClick={(e) => e.stopPropagation()}>
-                    {isAdmin && (
-                      <button type="button" onClick={() => toggleFeatured(t.id)} aria-label={t.featured ? 'เอาออกจากรายการแนะนำ' : 'ตั้งเป็นรายการแนะนำ'} aria-pressed={!!t.featured} className={`min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border transition-colors ${t.featured ? 'bg-amber-50 border-amber-300 text-amber-500' : 'border-slate-200 text-slate-400 hover:bg-slate-50'}`}>
-                        <Star className={`w-4 h-4 ${t.featured ? 'fill-amber-400' : ''}`} />
-                      </button>
-                    )}
-                    {isOrganizer && (
-                      <div className="ml-auto flex items-center gap-2">
-                        {can('tour_edit', t.id) && <button
-                          type="button"
-                          onClick={() => openEditT(t)}
-                          aria-label={`แก้ไข ${t.name}`}
-                          className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>}
-                        <button
-                          type="button"
-                          onClick={() => openCategoryManager(t.id)}
-                          className="min-h-[42px] px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap"
-                        >
-                          รุ่น ({cats.length})
-                        </button>
-                      </div>
-                    )}
-                  </div>
                 </div>
               </article>
             );
