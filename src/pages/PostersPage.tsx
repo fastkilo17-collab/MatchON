@@ -75,6 +75,20 @@ export function PosterStrip() {
   const { rows } = useBoard();
   const [open, setOpen] = React.useState<BoardItem | null>(null);
   const items = React.useMemo(() => mergeBoard(state.tournaments, rows), [state.tournaments, rows]);
+  // เลื่อนอัตโนมัติทุก 5 วินาที (หยุดตอนแตะ/ชี้ หรือเปิดรูปอยู่) ถึงใบสุดท้ายแล้ววนกลับใบแรก
+  const strip = React.useRef<HTMLDivElement>(null);
+  const [hold, setHold] = React.useState(false);
+  React.useEffect(() => {
+    if (hold || open) return;
+    const id = window.setInterval(() => {
+      const el = strip.current;
+      if (!el || el.children.length < 2) return;
+      const step = (el.children[1] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) el.scrollTo({ left: 0, behavior: 'smooth' });
+      else el.scrollBy({ left: step, behavior: 'smooth' });
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [hold, open, items.length]);
   if (!items.length) return null;
   const top = items.slice(0, 10);
   return (
@@ -86,7 +100,7 @@ export function PosterStrip() {
         </div>
         <button type="button" onClick={() => navigate('posters')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px] shrink-0">ดูทั้งหมด ({items.length}) <ArrowRight className="w-4 h-4" /></button>
       </div>
-      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
+      <div ref={strip} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
         {top.map((p) => (
           <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left">
             <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />

@@ -115,8 +115,8 @@ export function SiteHomePage() {
   ];
 
   return (
-    <div className="space-y-10 pb-6">
-      <div className="space-y-3">
+    <div className="space-y-4 pb-6">
+      <div className="space-y-4">
         {/* Recommended */}
         {recommended.length > 0 && <Slideshow items={recommended} onOpen={openT} />}
 
