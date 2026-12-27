@@ -230,11 +230,11 @@ export function SiteHomePage() {
               return (
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[86%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
                   <PosterHeader t={t} />
-                  <div className="p-4 space-y-2.5 flex-1">
+                  <div className="px-4 pt-3 pb-2 space-y-2.5 flex-1">
                     <CatLine t={t} onManage={state.role === 'organizer' && can('cat_manage', t.id) ? () => { setActiveTid(t.id); navigate('cats'); } : undefined} />
                     <RegMeter t={t} />
                   </div>
-                  <div className="px-4 pb-4"><TourButtons t={t} /></div>
+                  <div className="px-4 pb-2.5"><TourButtons t={t} /></div>
                 </article>
               );
             })}
@@ -244,6 +244,8 @@ export function SiteHomePage() {
         )}
       </section>
 
+      {/* พื้นหลังสีเทาตั้งแต่ใต้รายการแข่งขันจนสุดเนื้อหา (ไม่รวมข้อความลิขสิทธิ์ท้ายหน้า) */}
+      <div className="-mx-4 px-4 py-4 space-y-4 bg-slate-200/70 border-y border-slate-300/70 sm:mx-0 sm:rounded-3xl sm:border">
       {/* Hero */}
       <section className="relative rounded-3xl bg-gradient-to-br from-blue-700 via-blue-800 to-slate-900 text-white px-6 py-10 sm:px-12 sm:py-16">
         <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none" aria-hidden="true">
@@ -317,6 +319,7 @@ export function SiteHomePage() {
           </div>
         </div>
       </section>
+      </div>
       <div className="text-center text-[11px] leading-relaxed text-slate-400">
         <div>© {new Date().getFullYear()} MatchON · Badminton Tournament Platform</div>
         <div>สงวนลิขสิทธิ์ · All rights reserved</div>

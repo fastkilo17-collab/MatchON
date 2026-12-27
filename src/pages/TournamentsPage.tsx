@@ -471,6 +471,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {shownTournaments.map((t) => {
             const isSelected = activeTournament?.id === t.id;
+            // รายการจบแล้ว: พับรายละเอียด เหลือแค่ปุ่มผลการแข่งขัน
+            const done = tourStage(t, state.matches) === 'finished';
 
             return (
               <article
@@ -490,7 +492,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                     <Flag className={`w-4 h-4 ${t.featured ? 'fill-current' : ''}`} />
                   </button>
                 ) : undefined} mark={isSelected ? <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-bold text-white shadow-md"><Check className="w-3.5 h-3.5" />กำลังดูอยู่</span> : undefined} />
-                <div className="p-4 space-y-3">
+                {!done && <div className="px-4 pt-3 pb-2 space-y-2.5">
                   <div className="space-y-1.5 text-xs text-slate-600">
                     <div className="flex items-center gap-2">
                       <div className="min-w-0 flex-1"><OrganizerLink t={t} /></div>
@@ -510,10 +512,10 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   </div>
 
                   <RegMeter t={t} />
-                </div>
+                </div>}
 
                 {/* Action Row */}
-                <div className="mx-4 mb-4 pt-3 border-t border-slate-100 space-y-2">
+                <div className={done ? 'mx-4 my-2.5' : 'mx-4 mb-2.5 pt-2 border-t border-slate-100'}>
                   <TourButtons t={t} />
                 </div>
               </article>
