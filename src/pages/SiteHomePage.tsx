@@ -245,7 +245,7 @@ export function SiteHomePage() {
       </section>
 
       {/* พื้นหลังสีเทาตั้งแต่ใต้รายการแข่งขันจนสุดเนื้อหา (ไม่รวมข้อความลิขสิทธิ์ท้ายหน้า) */}
-      <div className="-mx-4 px-4 py-4 space-y-4 bg-slate-200/70 border-y border-slate-300/70 sm:mx-0 sm:rounded-3xl sm:border">
+      <div className="-mx-4 px-4 py-4 space-y-4 bg-slate-300/80 border-y border-slate-400/60 sm:mx-0 sm:rounded-3xl sm:border">
       {/* Hero */}
       <section className="relative rounded-3xl bg-gradient-to-br from-blue-700 via-blue-800 to-slate-900 text-white px-6 py-10 sm:px-12 sm:py-16">
         <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none" aria-hidden="true">
