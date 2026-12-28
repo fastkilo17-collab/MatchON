@@ -95,20 +95,21 @@ function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; 
             const img = t.posters?.[0] || t.poster;
             return (
               <article key={t.id} className={`shrink-0 snap-start ${many ? 'w-[88%] sm:w-[360px]' : 'w-full sm:w-[420px]'} rounded-2xl bg-white border border-slate-200 p-2 shadow-sm flex flex-col`}>
-                <div className="relative aspect-[13/5] overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 to-blue-800">
+                <div className="relative h-[10rem] mb-2 overflow-hidden rounded-xl flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
                   {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                </div>
-                <div className="px-1.5 pt-2.5 pb-3 space-y-1.5 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-900 tabular-nums">
-                      <CalendarDays className="w-3.5 h-3.5 text-blue-600" /> {fmtRange(t.start_date, t.end_date) || 'ยังไม่กำหนดวัน'}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-red-500 px-2.5 py-1 text-xs font-extrabold text-white">
-                      <Radio className="w-3.5 h-3.5" /> LIVE
-                    </span>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent" />
+                  <div className="relative px-3 pb-2.5 space-y-1 text-white">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md tabular-nums">
+                        <CalendarDays className="w-3.5 h-3.5 text-blue-600" /> {fmtRange(t.start_date, t.end_date) || 'ยังไม่กำหนดวัน'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-red-500 px-2.5 py-1 text-xs font-extrabold text-white shadow-md">
+                        <Radio className="w-3.5 h-3.5" /> LIVE
+                      </span>
+                    </div>
+                    <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</h4>
+                    <div className="flex items-center gap-1.5 text-xs text-white/90 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span></span></div>
                   </div>
-                  <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 text-slate-900">{t.name}</h4>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-600 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span></span></div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => onGo(t, 'schedule')} className="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
