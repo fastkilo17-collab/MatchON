@@ -44,18 +44,18 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
               {img && <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />}
               <div className="absolute inset-0 bg-gradient-to-r from-[#061a42]/95 via-[#061a42]/70 via-55% to-[#061a42]/10" />
               <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
-              <div className="relative pointer-events-none flex flex-col justify-center gap-2 px-5 pt-3.5 pb-4 sm:p-8 w-[82%] text-white">
+              <div className="relative pointer-events-none flex flex-col justify-center gap-2 px-3 min-[360px]:px-5 pt-3.5 pb-6 sm:p-8 w-full text-white">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
-                <h3 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight line-clamp-3 drop-shadow">
+                <h3 className="max-w-[82%] font-display text-2xl sm:text-4xl font-extrabold leading-tight line-clamp-3 drop-shadow">
                   {parts.map((p, x) => (/^#\d+$/.test(p) ? <em key={x} className="text-sky-300">{p}</em> : p))}
                 </h3>
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-white/90"><CalendarDays className="w-4 h-4 shrink-0" /> {date || 'ยังไม่กำหนดวัน'}</div>
-                <div className="flex items-start gap-2 text-xs sm:text-sm text-white/90"><MapPin className="w-4 h-4 shrink-0" /><span className="line-clamp-2">{t.venue || 'ไม่ระบุสนาม'}</span></div>
-                <div className="flex items-center gap-2.5 pt-1 pointer-events-auto">
-                  <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => (open ? navigate('register', { regTid: t.id }) : onOpen(t))} className="min-h-[44px] px-5 rounded-xl bg-white text-blue-800 text-sm font-bold shadow-md inline-flex items-center gap-2 whitespace-nowrap">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-white/90"><CalendarDays className="w-4 h-4 shrink-0" /> <span>{date || 'ยังไม่กำหนดวัน'}</span></div>
+                  <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => (open ? navigate('register', { regTid: t.id }) : onOpen(t))} className="pointer-events-auto shrink-0 min-h-[44px] px-3 sm:px-5 rounded-xl bg-white text-blue-800 text-sm font-bold shadow-md inline-flex items-center gap-1 sm:gap-2 whitespace-nowrap">
                     {open ? 'สมัครแข่งขัน' : 'ดูรายการ'} <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
+                <div className="max-w-[82%] flex items-start gap-2 text-xs sm:text-sm text-white/90"><MapPin className="w-4 h-4 shrink-0" /><span className="line-clamp-2">{t.venue || 'ไม่ระบุสนาม'}</span></div>
               </div>
             </div>
           );
@@ -95,10 +95,10 @@ function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; 
             const img = t.posters?.[0] || t.poster;
             return (
               <article key={t.id} className={`shrink-0 snap-start ${many ? 'w-[88%] sm:w-[360px]' : 'w-full sm:w-[420px]'} rounded-2xl bg-white border border-slate-200 p-2 shadow-sm flex flex-col`}>
-                <div className="relative h-[10rem] mb-2 overflow-hidden rounded-xl flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
+                <div className="relative min-h-[10rem] mb-2 overflow-hidden rounded-xl flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
                   {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent" />
-                  <div className="relative px-3 pb-2.5 space-y-1 text-white">
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 via-55% to-transparent" />
+                  <div className="relative px-3 py-2.5 space-y-1 text-white">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md tabular-nums">
                         <CalendarDays className="w-3.5 h-3.5 text-blue-600" /> {fmtRange(t.start_date, t.end_date) || 'ยังไม่กำหนดวัน'}
@@ -107,7 +107,7 @@ function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; 
                         <Radio className="w-3.5 h-3.5" /> LIVE
                       </span>
                     </div>
-                    <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</h4>
+                    <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 break-words drop-shadow">{t.name}</h4>
                     <div className="flex items-center gap-1.5 text-xs text-white/90 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span></span></div>
                   </div>
                 </div>
