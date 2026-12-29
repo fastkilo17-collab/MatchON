@@ -37,7 +37,7 @@ export function RegMeter({ t }: { t: Tournament }) {
   const { state } = useMatchON();
   const cats = state.categories.filter((c) => c.tournament_id === t.id);
   const cap = cats.reduce((a, c) => a + (c.max_teams || 0), 0);
-  const n = state.registrations.filter((r) => r.tournament_id === t.id && r.status !== 'cancelled' && r.status !== 'rejected').length;
+  const n = t.summary?.teams ?? state.registrations.filter((r) => r.tournament_id === t.id && r.status !== 'cancelled' && r.status !== 'rejected').length;
   const pct = cap ? Math.min(100, Math.round((n / cap) * 100)) : 0;
   return (
     <div className="space-y-1">

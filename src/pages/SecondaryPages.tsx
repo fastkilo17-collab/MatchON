@@ -76,7 +76,7 @@ function TrophyCup({ tier }: { tier: 1 | 2 | 3 }) {
 }
 
 export function ResultsPage() {
-  const { activeTournament, tCategories, tMatches, tBrackets, regMap, catMap } = useMatchON();
+  const { activeTournament, tCategories, tMatches, tBrackets, tRules, regMap, catMap } = useMatchON();
   const [catFilter, setCatFilter] = useState('');
 
   if (!activeTournament) {

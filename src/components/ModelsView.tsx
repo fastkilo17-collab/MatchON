@@ -98,7 +98,7 @@ export function ModelsView({ tournament, editable }: { tournament: Tournament; e
           <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h4 className="font-display font-bold text-lg">{form.id ? 'แก้ไขโมเดลนักกีฬา' : 'เพิ่มโมเดลนักกีฬา'}</h4>
             <div className="flex items-center gap-3">
-              <PhotoThumb photo={form.photo} name={form.name} nick={form.nick} size={64} />
+              <PhotoThumb photo={form.photo} name={form.name} nick={form.nick ?? undefined} size={64} />
               <label className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-slate-100 text-sm font-semibold cursor-pointer">
                 <Camera className="w-4 h-4" /> {busy ? 'กำลังอัปโหลด…' : 'เลือกรูป'}
                 <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />

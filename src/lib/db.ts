@@ -85,7 +85,11 @@ const TOUR_COLS = 'id,organizer_id,organizer_name,slug,short_link,live_url,name,
 export async function loadPosters(ids: string[]): Promise<Record<string, { poster: string | null; posters: string[] }>> {
   const need = ids.filter((id) => !posterCache[id]);
   if (need.length) {
-    const { data } = await sb.from('tournaments').select('id,poster,posters').in('id', need);
+    const data = [];
+    for (let i = 0; i < need.length; i += 80) {
+      const page = await sb.from('tournaments').select('id,poster,posters').in('id', need.slice(i, i + 80));
+      if (page.data) data.push(...page.data);
+    }
     (data || []).forEach((r: any) => {
       const list: string[] = Array.isArray(r.posters) && r.posters.length ? r.posters : r.poster ? [r.poster] : [];
       posterCache[r.id] = { poster: list[0] || null, posters: list };
@@ -323,6 +327,7 @@ const matchToDb = (m: Match) => ({
 
 // ---------- loading ----------
 export interface Loaded {
+  scope: string;
   data: Data;
   profile: Profile | null;
   manageable: Set<string>;
@@ -365,21 +370,68 @@ export interface StaffRow {
   avatar_url: string | null;
 }
 
-export async function loadAll(profile: Profile | null): Promise<Loaded> {
+export type LoadScope = 'all' | 'catalog' | { id: string; slug?: string };
+
+async function readPages<T>(query: (start: number, end: number) => PromiseLike<{ data: unknown; error: unknown }>) {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await query(rows.length, rows.length + 499);
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error('ไม่พบชุดข้อมูล');
+    if (!data.length) break;
+    rows.push(...data);
+    if (data.length < 500) break;
+  }
+  return { data: rows };
+}
+
+type Summary = NonNullable<Tournament['summary']>;
+let legacyCatalog = false;
+
+function matchCounts(data: Pick<Match, 'tournament_id' | 'status' | 'reg_a' | 'reg_b'>[]) {
+  const counts: Record<string, Omit<Summary, 'teams'>> = {};
+  for (const m of data) {
+    if (m.status === 'finished' && (!m.reg_a || !m.reg_b)) continue;
+    const s = counts[m.tournament_id] ??= { total: 0, live: 0, pending: 0 };
+    s.total++;
+    if (m.status === 'live') s.live++;
+    if (m.status !== 'finished') s.pending++;
+  }
+  return counts;
+}
+
+export async function loadSummaries(tournaments: Tournament[]): Promise<Record<string, Summary>> {
+  if (!legacyCatalog) {
+    const { data, error } = await sb.rpc('tournament_summaries');
+    if (!error && data) {
+      if (tournaments.every((t) => data[t.id])) return data;
+    } else if (error?.code !== 'PGRST202' && error?.code !== '42883') throw error;
+    if (error) legacyCatalog = true;
+  }
+  // ก่อนติดตั้ง 065 ใช้เฉพาะสถานะ ไม่ส่งชื่อ รูป และคะแนนแต่ละเซต
+  const result: Record<string, Summary> = {};
+  const { data } = await readPages<any>((a, b) => sb.from('matches').select('tournament_id,status,reg_a,reg_b').order('id').range(a, b));
+  const counts = matchCounts(data);
+  for (const t of tournaments) result[t.id] = { ...(counts[t.id] || { total: 0, live: 0, pending: 0 }), teams: 0 };
+  for (let i = 0; i < tournaments.length; i += 6) {
+    await Promise.all(tournaments.slice(i, i + 6).map(async (t) => {
+      const rows = await readPages<any>((a, b) => sb.rpc('public_entries', { p_tournament: t.id }).select('status').order('id').range(a, b));
+      result[t.id].teams = rows.data.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected').length;
+    }));
+  }
+  return result;
+}
+
+export async function loadAll(profile: Profile | null, scope: LoadScope = 'all'): Promise<Loaded> {
   const tokens = loadTokens();
-  // ขั้นที่ 1: ยิงพร้อมกันทั้งหมด (ไม่รอกัน)
-  const [tr, cr, mr, kr, br, rr, st, own, tokRes] = await Promise.all([
-    sb.from('tournaments').select(TOUR_COLS).order('created_at', { ascending: false }),
-    sb.from('categories').select('*').order('sort').order('created_at'),
-    sb.from('matches').select('*').order('match_no'),
-    sb.from('courts').select('*').order('no'),
-    sb.from('brackets').select('*'),
-    sb.from('tournament_rules').select('*').order('created_at'),
+  const [tr, st, own, tokRes] = await Promise.all([
+    readPages<any>((a, b) => sb.from('tournaments').select(TOUR_COLS).order('created_at', { ascending: false }).order('id').range(a, b)),
     profile ? sb.from('tournament_staff').select('tournament_id').eq('user_id', profile.id) : Promise.resolve({ data: [] as any[] }),
     profile ? sb.from('registrations').select('*').eq('user_id', profile.id) : Promise.resolve({ data: [] as any[] }),
     Promise.all(Object.entries(tokens).map(async ([id, token]) => ({ id, token, res: await sb.rpc('my_registration', { p_reg: id, p_token: token }) }))),
   ]);
-  const tournaments = (tr.data || []).map(tournamentFromDb);
+  if ('error' in st && st.error) throw st.error;
+  const tournaments: Tournament[] = tr.data.map(tournamentFromDb);
 
   // which tournaments can this user write to? (owner, staff, or super admin)
   const manageable = new Set<string>();
@@ -389,13 +441,36 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
     (st.data || []).forEach((x: any) => manageable.add(x.tournament_id));
   }
 
+  // ผู้จัดต้องได้ข้อมูลครบเสมอ เพราะ pushDiff เทียบข้อมูลทั้งหมดก่อนบันทึก
+  const manager = manageable.size > 0 || profile?.role === 'super_admin';
+  const full = scope === 'all' || manager;
+  const catalog = !full && scope === 'catalog';
+  const selected = !full && typeof scope === 'object'
+    ? tournaments.find((t) => scope.slug ? t.short_link?.toLowerCase() === scope.slug : t.id === scope.id) || tournaments[0]
+    : undefined;
+  const tid = selected?.id;
+  const table = (name: string) => {
+    const q = sb.from(name).select('*');
+    return tid ? q.eq('tournament_id', tid) : q;
+  };
+  const empty = { data: [] as any[] };
+  const [cr, mr, kr, br, rr, summaries] = await Promise.all([
+    readPages<any>((a, b) => table('categories').order('sort').order('created_at').order('id').range(a, b)),
+    catalog ? empty : readPages<any>((a, b) => table('matches').order('match_no').order('id').range(a, b)),
+    catalog ? empty : readPages<any>((a, b) => table('courts').order('no').order('id').range(a, b)),
+    catalog ? empty : readPages<any>((a, b) => table('brackets').order('category_id').range(a, b)),
+    readPages<any>((a, b) => table('tournament_rules').order('created_at').order('id').range(a, b)),
+    catalog ? loadSummaries(tournaments) : null,
+  ]);
+  if (summaries) tournaments.forEach((t) => { t.summary = summaries[t.id]; });
+
   // ขั้นที่ 2: รายชื่อผู้สมัคร — ผู้จัดได้แถวเต็ม คนอื่นได้รายชื่อสาธารณะ (ยิงพร้อมกัน)
   const regs = new Map<string, Registration>();
   const mine = new Set<string>();
-  const publicTs = tournaments.filter((t) => !manageable.has(t.id));
+  const publicTs = tournaments.filter((t) => !catalog && (!tid || t.id === tid) && !manageable.has(t.id));
   const [rg, pubs] = await Promise.all([
-    manageable.size ? sb.from('registrations').select('*').order('created_at', { ascending: false }) : Promise.resolve({ data: [] as any[] }),
-    Promise.all(publicTs.map(async (t) => ({ t, res: await sb.rpc('public_entries', { p_tournament: t.id }) }))),
+    manageable.size ? readPages<any>((a, b) => sb.from('registrations').select('*').order('created_at', { ascending: false }).order('id').range(a, b)) : Promise.resolve({ data: [] as any[] }),
+    Promise.all(publicTs.map(async (t) => ({ t, res: await readPages<any>((a, b) => sb.rpc('public_entries', { p_tournament: t.id }).select('*').order('created_at').order('id').range(a, b)) }))),
   ]);
   (rg.data || []).forEach((r: any) => regs.set(r.id, registrationFromDb(r)));
   pubs.forEach(({ t, res }) => {
@@ -474,6 +549,7 @@ export async function loadAll(profile: Profile | null): Promise<Loaded> {
 
   const rules = (rr.data || []) as RulePreset[];
   return {
+    scope: manager ? 'manage' : full ? 'all' : catalog ? 'catalog' : tid || 'all',
     data: {
       tournaments: tournaments as Tournament[],
       categories: (cr.data || []).map(categoryFromDb),
@@ -514,9 +590,23 @@ function noteFromDb(n: any): NotificationItem {
 }
 
 // Light refresh used while watching live scores.
-export async function loadLive(): Promise<{ matches: Match[]; courts: Court[] }> {
-  const [mr, kr] = await Promise.all([sb.from('matches').select('*').order('match_no'), sb.from('courts').select('*').order('no')]);
-  return { matches: (mr.data || []).map(matchFromDb), courts: (kr.data || []) as Court[] };
+export async function loadLive(snapshot: Data, ids: string[], catalog: boolean): Promise<Partial<Data>> {
+  const selected = new Set(ids);
+  if (catalog) {
+    const { data } = await readPages<any>((a, b) => sb.from('matches').select('tournament_id,status,reg_a,reg_b')
+      .in('tournament_id', ids).order('id').range(a, b));
+    const counts = matchCounts(data);
+    return { tournaments: snapshot.tournaments.map((t) => selected.has(t.id) && t.summary
+      ? { ...t, summary: { ...t.summary, ...(counts[t.id] || { total: 0, live: 0, pending: 0 }) } } : t) };
+  }
+  const [mr, kr] = await Promise.all([
+    readPages<any>((a, b) => sb.from('matches').select('*').in('tournament_id', ids).order('match_no').order('id').range(a, b)),
+    readPages<any>((a, b) => sb.from('courts').select('*').in('tournament_id', ids).order('no').order('id').range(a, b)),
+  ]);
+  return {
+    matches: [...snapshot.matches.filter((m) => !selected.has(m.tournament_id)), ...mr.data.map(matchFromDb)],
+    courts: [...snapshot.courts.filter((c) => !selected.has(c.tournament_id)), ...kr.data],
+  };
 }
 
 // ---------- writing (diff of two states) ----------

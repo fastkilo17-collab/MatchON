@@ -150,7 +150,8 @@ export function SiteHomePage() {
   const ts = state.tournaments;
   const regs = state.registrations.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected');
   const matches = state.matches.filter((m) => !isByeMatch(m));
-  const liveNow = matches.filter((m) => m.status === 'live').length;
+  const summarized = ts.length > 0 && ts.every((t) => t.summary);
+  const liveNow = summarized ? ts.reduce((n, t) => n + t.summary!.live, 0) : matches.filter((m) => m.status === 'live').length;
   const stage = (t: Tournament) => tourStage(t, state.matches);
   const sorted = [...ts].filter((t) => t.status !== 'draft').sort(byNearestDate);
   const featured = sorted.filter((t) => ['live', 'open', 'closed', 'announced'].includes(stage(t))).slice(0, 6);
@@ -159,7 +160,7 @@ export function SiteHomePage() {
   // ดาวแนะนำหมดอายุอัตโนมัติเมื่อเลยวันแข่ง (ฐานข้อมูลเอาดาวออกจริงทุก 30 นาที รวมกรณีแข่งจบครบทุกแมตช์)
   const recommended = sorted.filter((t) => t.featured && (t.end_date || t.start_date || '9999') >= todayTh).slice(0, 8);
   // รายการที่กำลังแข่งสด (มีแมตช์ live หรืออยู่ในช่วงวันแข่ง)
-  const liveTours = sorted.filter((t) => stage(t) === 'live' || state.matches.some((m) => m.tournament_id === t.id && m.status === 'live'));
+  const liveTours = sorted.filter((t) => stage(t) === 'live' || t.summary?.live || state.matches.some((m) => m.tournament_id === t.id && m.status === 'live'));
   const [liveOpen, setLiveOpen] = React.useState(false);
 
   const openT = (t: Tournament) => {
@@ -169,8 +170,8 @@ export function SiteHomePage() {
 
   const stats: Array<[string, number, string]> = [
     ['รายการ', ts.length, 'text-white'],
-    ['ทีมสมัคร', regs.length, 'text-white'],
-    ['แมตช์', matches.length, 'text-white'],
+    ['ทีมสมัคร', summarized ? ts.reduce((n, t) => n + t.summary!.teams, 0) : regs.length, 'text-white'],
+    ['แมตช์', summarized ? ts.reduce((n, t) => n + t.summary!.total, 0) : matches.length, 'text-white'],
     ['กำลังแข่ง', liveNow, 'text-red-400'],
   ];
 
