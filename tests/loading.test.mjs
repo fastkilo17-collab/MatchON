@@ -21,7 +21,7 @@ globalThis.fetch = async (url, options) => {
   const { pathname, searchParams } = new URL(url);
   const name = pathname.split('/rest/v1/')[1];
   const q = Object.fromEntries(searchParams);
-  calls.push({ name, q });
+  calls.push({ name, q, ...(options.method === 'PATCH' ? { patch: JSON.parse(options.body) } : {}) });
   const response = (data, status = 200) => Response.json(data, { status });
   if (name === 'tournaments') return response(tournaments);
   if (name === 'tournament_archive') return response(archived ? [{ tournament_id: 'b', archived_at: '2026-12-29' }, { tournament_id: 'a', archived_at: null }] : []);
@@ -155,4 +155,14 @@ test('fallback before migration excludes BYEs and cancelled/rejected teams', asy
   const patch = await loadLive(data, ['a'], true);
   assert.deepEqual(patch.tournaments[0].summary, data.tournaments[0].summary);
   assert.equal(patch.tournaments[1], data.tournaments[1]);
+});
+
+test('editing the shuttle preserves schedule settings, posters and other tournament fields', async () => {
+  const { data } = await loadAll({ id: 'owner', role: 'player' }, 'all');
+  const t = { ...data.tournaments[0], name: 'Test Cup', match_minutes: 45, rest_minutes: 0, posters: ['cup.jpg'] };
+  const prev = { ...data, tournaments: [t] };
+  const next = { ...data, tournaments: [{ ...t, shuttle: 'Victor' }] };
+  calls.length = 0;
+  await mod.exports.pushDiff(prev, next, 'owner', new Set([t.id]));
+  assert.deepEqual(calls.filter((c) => c.patch).map((c) => c.patch), [{ shuttle: 'Victor' }]);
 });

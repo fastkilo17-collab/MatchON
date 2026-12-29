@@ -93,7 +93,6 @@ export function DbInfoPage() {
 
   const edit = (id: string) => {
     if (!state.tournaments.some((t) => t.id === id)) { toast('ไม่พบรายการ ลองรีเฟรช'); return; }
-    try { sessionStorage.setItem('matchon.editTid', id); } catch { /* ignore */ }
     setActiveTid(id);
     navigate('info');
   };

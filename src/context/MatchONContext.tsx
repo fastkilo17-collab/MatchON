@@ -754,12 +754,13 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           .replace(/[^a-z0-9ก-๙]+/g, '-')
           .replace(/(^-|-$)/g, '') || id.slice(0, 8);
       setState((prev) => {
-        const exists = prev.tournaments.some((t) => t.id === id);
-        const nextT: Tournament = { ...data, id, slug };
+        const exists = prev.tournaments.find((t) => t.id === id);
+        const nextT: Tournament = { ...data, id, slug: exists?.name === data.name ? exists.slug : slug };
         const tournaments = exists
           ? prev.tournaments.map((t) => (t.id === id ? nextT : t))
           : [nextT, ...prev.tournaments];
 
+        if (exists?.courts === data.courts) return { ...prev, activeTid: id, tournaments };
         // Sync courts count
         const curCourts = prev.courts.filter((c) => c.tournament_id === id);
         let otherCourts = prev.courts.filter((c) => c.tournament_id !== id);

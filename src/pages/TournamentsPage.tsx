@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeft,
   CalendarDays,
   Check,
   Edit3,
@@ -12,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useCatalogState, useCatalogView } from '../lib/catalogView';
+import { TournamentInfo, type InfoSection } from '../components/TournamentInfo';
 import { useMatchON } from '../context/MatchONContext';
 import type { BracketFormat, Category, CategoryGender, CategoryKind, Tournament, TournamentStatus } from '../types/matchon';
 import {
@@ -21,16 +23,15 @@ import {
   FORMAT_TH,
   GENDER_TH,
   KIND_TH,
-  STATUS_TH,
   catTotal,
   shuttleText,
   prizeText,
   prizeLines,
 } from '../utils/bracket';
 import { CategoryInfo } from '../components/CategoryInfo';
-import { tourStage, byNearestDate, fmtDate } from '../utils/bracket';
+import { tourStage, byNearestDate } from '../utils/bracket';
 import { PosterHeader, RegMeter, TourButtons, CatLine } from '../components/TourCard';
-import { ResponsiveSheet, ShareButton, Linkify } from '../components/UiKit';
+import { ResponsiveSheet, ShareButton } from '../components/UiKit';
 import { cleanShort, shortError } from '../lib/shortLink';
 import { cleanLiveUrl } from '../lib/liveUrl';
 import { OrganizerLink, orgKey } from '../components/Organizer';
@@ -81,6 +82,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
   // Tournament modal state
   const [tSheetOpen, setTSheetOpen] = useState(false);
+  const [editPart, setEditPart] = useState<InfoSection>('general');
   const [infoTid, setInfoTid] = useState<string | null>(null);
   const [editingT, setEditingT] = useState<Tournament | null>(null);
   const [organizerQ, setOrganizerQ] = useState('');
@@ -179,13 +181,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   React.useEffect(() => {
     if (!activeTournament || !myList.some((x) => x.id === activeTournament.id)) return;
     if (mode === 'cats') openCategoryManager(activeTournament.id);
-    else if (mode === 'info') {
-      // มาจากหน้า "ข้อมูลDB" -> เปิดฟอร์มแก้ไขเลย
-      let editTid = '';
-      try { editTid = sessionStorage.getItem('matchon.editTid') || ''; sessionStorage.removeItem('matchon.editTid'); } catch { /* ignore */ }
-      if (editTid === activeTournament.id) openEditT(activeTournament);
-      else setInfoTid(activeTournament.id);
-    }
+    else if (mode === 'info') setInfoTid(activeTournament.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, activeTournament?.id]);
 
@@ -225,7 +221,10 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     if (mode === 'list' && canCreate && routeParam === 'create') openCreateT();
   }, [mode, canCreate, routeParam]);
 
-  const openEditT = (t: Tournament) => {
+  const openEditT = (t: Tournament, part: InfoSection) => {
+    if (!can('tour_edit', t.id) || (part === 'posters' && !can('poster', t.id))) return;
+    if (part === 'posters' && t.posters === undefined && t.poster === undefined) return toast('กำลังโหลดโปสเตอร์ กรุณาลองอีกครั้ง', 'info');
+    setEditPart(part);
     setEditingT(t);
     setTForm({
       name: t.name,
@@ -255,10 +254,11 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     setTSheetOpen(true);
   };
 
-  const pickPosters = async (files?: FileList | null) => {
+  const pickPosters = async (files?: FileList | null, replace?: number) => {
     if (!files || !files.length) return;
+    setSavingT(true);
     const out: string[] = [];
-    for (const f of Array.from(files)) {
+    for (const f of Array.from(files).slice(0, replace === undefined ? 8 - tForm.posters.length : 1)) {
       try {
         const blob = await resizeImage(f, 1100, 0.78);
         out.push(
@@ -270,15 +270,18 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           }),
         );
       } catch {
-        /* ignore */
+        toast('อ่านรูปไม่สำเร็จ กรุณาเลือกรูปใหม่', 'err');
       }
     }
-    setTForm((x) => ({ ...x, posters: [...x.posters, ...out].slice(0, 8) }));
+    setTForm((x) => ({ ...x, posters: replace === undefined ? [...x.posters, ...out].slice(0, 8)
+      : x.posters.map((src, i) => i === replace && out.length ? out[0] : src) }));
+    setSavingT(false);
   };
 
   const handleSaveT = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tForm.name.trim() || savingT) return;
+    if (savingT) return;
+    if ((!editingT || editPart === 'general') && tForm.name.trim().length < 3) return toast('กรอกชื่ออย่างน้อย 3 ตัวอักษร', 'err');
     if (!editingT) {
       if (!canCreate) return toast('กรุณาเข้าสู่ระบบด้วย LINE', 'err');
       if (tForm.name.trim().length < 3 || !tForm.venue.trim()) return toast('กรอกชื่ออย่างน้อย 3 ตัวอักษรและระบุสถานที่', 'err');
@@ -302,48 +305,52 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       }
       return;
     }
-    // ชื่อลิงก์สั้น: ผู้ดูแลระบบเท่านั้นที่แก้ได้ (คนอื่นคงค่าเดิม)
-    const shortV = isAdmin ? tForm.short_link.replace(/-+$/, '') : editingT?.short_link || '';
-    const shortErr = isAdmin ? shortError(shortV) : '';
-    if (shortErr) return toast(shortErr, 'err');
-    if (tForm.live_url.trim() && !cleanLiveUrl(tForm.live_url)) return toast('ลิงก์ไลฟ์ต้องขึ้นต้นด้วย https://', 'err');
-    if (isAdmin && shortV && state.tournaments.some((x) => x.id !== editingT?.id && (x.short_link || '').toLowerCase() === shortV)) return toast('ชื่อลิงก์สั้นนี้ถูกใช้แล้ว เลือกชื่ออื่น', 'err');
-    // ชื่อผู้จัดที่บัญชีอื่นใช้แล้ว ใช้ซ้ำไม่ได้ (ตรวจก่อนบันทึก)
-    if (editingT && tForm.organizer_name.trim() && orgKey(tForm.organizer_name) !== orgKey(editingT.organizer_name)) {
-      setSavingT(true);
-      const { data, error } = await sb.rpc('organizer_name_ok', { p_tournament: editingT.id, p_name: tForm.organizer_name });
-      setSavingT(false);
-      if (error || !data) return toast(error?.message || 'ชื่อผู้จัดนี้มีผู้ใช้แล้ว ใช้ชื่ออื่น หรือให้ผู้ดูแลระบบตั้งให้', 'err');
-    }
-    // ย้ายรูปโปสเตอร์ไป Storage ก่อนบันทึก (เก็บเป็นลิงก์ ไม่ยัดรูปลงฐานข้อมูล)
     const tid = editingT.id;
-    let posterList = tForm.posters;
-    if (posterList.some((u) => u.startsWith('data:'))) {
+    if (!can('tour_edit', tid)) return;
+    let patch: Partial<Tournament>;
+    if (editPart === 'general') {
+      if (tForm.end_date && tForm.end_date < tForm.start_date) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่มแข่ง', 'err');
+      // ชื่อผู้จัดที่บัญชีอื่นใช้แล้ว ใช้ซ้ำไม่ได้ (ตรวจก่อนบันทึก)
+      if (editingT && tForm.organizer_name.trim() && orgKey(tForm.organizer_name) !== orgKey(editingT.organizer_name)) {
+        setSavingT(true);
+        const { data, error } = await sb.rpc('organizer_name_ok', { p_tournament: editingT.id, p_name: tForm.organizer_name });
+        setSavingT(false);
+        if (error || !data) return toast(error?.message || 'ชื่อผู้จัดนี้มีผู้ใช้แล้ว ใช้ชื่ออื่น หรือให้ผู้ดูแลระบบตั้งให้', 'err');
+      }
+      patch = {
+        name: tForm.name.trim(), organizer_name: tForm.organizer_name.trim().replace(/\s+/g, ' '),
+        venue: tForm.venue.trim(), province: tForm.province, courts: tForm.courts,
+        start_date: tForm.start_date, end_date: tForm.end_date || tForm.start_date,
+        ...(isAdmin ? { is_test: tForm.is_test } : {}),
+      };
+    } else if (editPart === 'links') {
+      // ชื่อลิงก์สั้น: ผู้ดูแลระบบเท่านั้นที่แก้ได้ (คนอื่นคงค่าเดิม)
+      const shortV = isAdmin ? tForm.short_link.replace(/-+$/, '') : editingT?.short_link || '';
+      const shortErr = isAdmin ? shortError(shortV) : '';
+      if (shortErr) return toast(shortErr, 'err');
+      if (tForm.live_url.trim() && !cleanLiveUrl(tForm.live_url)) return toast('ลิงก์ไลฟ์ต้องขึ้นต้นด้วย https://', 'err');
+      if (isAdmin && shortV && state.tournaments.some((x) => x.id !== editingT?.id && (x.short_link || '').toLowerCase() === shortV)) return toast('ชื่อลิงก์สั้นนี้ถูกใช้แล้ว เลือกชื่ออื่น', 'err');
+      patch = { live_url: cleanLiveUrl(tForm.live_url), ...(isAdmin ? { short_link: shortV } : {}) };
+    } else if (editPart === 'details') {
+      patch = { description: tForm.description.trim(), format_text: tForm.format_text.trim(),
+        rules_text: tForm.rules_text.trim(), notice: tForm.notice.trim(), shuttle: tForm.shuttle.trim() };
+    } else if (editPart === 'registration') {
+      patch = { status: tForm.status, reg_deadline: tForm.reg_deadline, promptpay_id: tForm.promptpay_id, contact: tForm.contact.trim() };
+    } else {
+      if (!can('poster', tid)) return;
       setSavingT(true);
-      const r = await offloadPosters(tid, posterList);
+      const r = await offloadPosters(tid, tForm.posters);
       setSavingT(false);
-      posterList = r.list;
-      if (r.failed) toast(`อัปโหลดโปสเตอร์ไม่สำเร็จ ${r.failed} รูป (เก็บแบบเดิมไว้ก่อน)`, 'err');
+      if (r.failed) {
+        setTForm((x) => ({ ...x, posters: r.list }));
+        return toast('อัปโหลดรูปไม่ครบ กรุณาลองบันทึกอีกครั้ง', 'err');
+      }
+      patch = { posters: r.list, poster: r.list[0] || null };
     }
-    saveTournament({
-      id: tid,
-      ...tForm,
-      organizer_id: editingT.organizer_id,
-      name: tForm.name.trim(),
-      organizer_name: tForm.organizer_name.trim().replace(/\s+/g, ' '),
-      short_link: shortV,
-      is_test: isAdmin ? tForm.is_test : !!editingT?.is_test,
-      live_url: cleanLiveUrl(tForm.live_url),
-      venue: tForm.venue.trim(),
-      description: tForm.description.trim(),
-      poster: posterList[0] || null,
-      posters: posterList,
-      format_text: tForm.format_text.trim(),
-      rules_text: tForm.rules_text.trim(),
-      notice: tForm.notice.trim(),
-    } as any);
+    const current = state.tournaments.find((t) => t.id === tid);
+    if (!current) return;
+    saveTournament({ ...current, ...patch });
     setTSheetOpen(false);
-    if (mode === 'info' && editingT) setInfoTid(editingT.id);
   };
 
   const openCategoryManager = (tid: string) => {
@@ -566,7 +573,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                       t={t}
                       onManage={isOrganizer && can('cat_manage', t.id) ? () => openCategoryManager(t.id) : undefined}
                       end={t.status !== 'draft' && can('tour_edit', t.id) ? (
-                        <button type="button" onClick={() => openEditT(t)} aria-label={`แก้ไข ${t.name}`} className="min-h-[30px] min-w-[36px] flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600">
+                        <button type="button" onClick={() => navigate('info', { regTid: t.id })} aria-label={`แก้ไข ${t.name}`} className="min-h-[30px] min-w-[36px] flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600">
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                       ) : undefined}
@@ -579,7 +586,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                 {/* Action Row */}
                 <div className={done ? 'mx-4 my-2.5' : 'mx-4 mb-2.5 pt-2 border-t border-slate-100'}>
                   <TourButtons t={t} extra={t.status === 'draft' && can('tour_edit', t.id) ? (
-                    <button type="button" onClick={() => openEditT(t)} className="min-h-[44px] rounded-xl bg-blue-600 text-white text-sm font-bold">
+                    <button type="button" onClick={() => navigate('info', { regTid: t.id })} className="min-h-[44px] rounded-xl bg-blue-600 text-white text-sm font-bold">
                       แก้ไขรายละเอียดรายการ
                     </button>
                   ) : undefined} />
@@ -597,79 +604,46 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         )}
       </section>}
 
-      {/* ดูข้อมูลรายการ (อ่านอย่างเดียว) มีปุ่มแก้ไข */}
-      {(() => {
-        const it = infoTid ? state.tournaments.find((x) => x.id === infoTid) : null;
-        const row = (k: string, v?: React.ReactNode) => (v === undefined || v === null || v === '' ? null : (
-          <div className="flex gap-3 py-2 border-b border-slate-100 text-sm"><div className="w-28 shrink-0 text-slate-500">{k}</div><div className="min-w-0 flex-1 text-slate-900 whitespace-pre-line break-words">{v}</div></div>
-        ));
+      {infoTid && (() => {
+        const it = state.tournaments.find((t) => t.id === infoTid);
+        if (!it) return null;
+        const open = it.status === 'open';
         return (
-          <ResponsiveSheet
-            inline={pageMode}
-            open={Boolean(it) && !(pageMode && tSheetOpen)}
-            onClose={closeSheets}
-            title="ข้อมูลรายการ"
-            subtitle={it?.name}
-            footer={it ? (
-              <div className="grid grid-cols-2 gap-2.5">
-                <button type="button" onClick={closeSheets} className="min-h-[46px] rounded-xl bg-slate-100 text-sm font-semibold">ปิด</button>
-                {can('tour_edit', it.id) && <button type="button" onClick={() => { setInfoTid(null); openEditT(it); }} className="min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"><Edit3 className="w-4 h-4" /> แก้ไข</button>}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <button type="button" aria-label="ย้อนกลับ" onClick={closeSheets} className="w-11 h-11 shrink-0 grid place-items-center bg-white rounded-xl border border-slate-200"><ArrowLeft size={20} /></button>
+              <div className="min-w-0">
+                <h2 className="font-display font-bold text-xl">ข้อมูลรายการ</h2>
+                <p className="text-sm text-slate-600 truncate">{it.name}</p>
               </div>
-            ) : undefined}
-          >
-            {it && (
-              <div>
-                {(it.posters && it.posters.length ? it.posters : it.poster ? [it.poster] : []).length > 0 && (
-                  <div className="flex gap-2 overflow-x-auto pb-2">{(it.posters && it.posters.length ? it.posters : [it.poster as string]).map((u, i) => <img key={i} src={photoUrl(u)} alt="" className="h-40 w-auto rounded-xl object-cover shrink-0" />)}</div>
-                )}
-                {row('ชื่อรายการ', it.name)}
-                {row('ผู้จัด', it.organizer_name ? <OrganizerLink t={it} label={false} /> : '')}
-                {row('สถานะ', STATUS_TH[tourStage(it, state.matches)])}
-                {row('วันที่แข่ง', fmtRange(it.start_date, it.end_date))}
-                {row('ปิดรับสมัคร', it.reg_deadline ? fmtDate(it.reg_deadline) : '')}
-                {row('สถานที่', it.venue)}
-                {row('จังหวัด', it.province)}
-                {row('จำนวนสนาม', it.courts ? `${it.courts} สนาม` : '')}
-                {row('รันแมตช์', it.match_minutes ? `ทุก ${it.match_minutes} นาที` : '')}
-                {row('เวลาพักเหนื่อย', it.rest_minutes ? `${it.rest_minutes} นาที` : '')}
-                {row('ลูกที่ใช้แข่ง', it.shuttle)}
-                {row('ช่องทางติดต่อ', it.contact ? <Linkify text={it.contact} /> : '')}
-                {row('PromptPay', it.promptpay_id)}
-                {row('รายละเอียด', it.description ? <Linkify text={it.description} /> : '')}
-                {row('รูปแบบการแข่ง', it.format_text ? <Linkify text={it.format_text} /> : '')}
-                {row('กติกา', it.rules_text ? <Linkify text={it.rules_text} /> : '')}
-                {row('ประกาศ', it.notice ? <Linkify text={it.notice} /> : '')}
-              </div>
-            )}
-          </ResponsiveSheet>
+            </div>
+            <TournamentInfo key={it.id} it={it} onEdit={(part) => openEditT(it, part)} onDelete={() => {
+              if (!can('tour_delete', it.id) || !window.confirm(`ลบรายการ "${it.name}" ? ข้อมูลทั้งหมดของรายการนี้จะถูกลบ กู้คืนไม่ได้`)) return;
+              deleteTournament(it.id);
+              setInfoTid(null);
+              navigate('mine');
+            }} />
+            <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 z-20 bg-white/95 border border-slate-200 p-2 rounded-2xl shadow-md flex gap-2">
+              <button type="button" onClick={() => navigate('home', { regTid: it.id })} className="flex-1 min-h-11 bg-slate-100 text-slate-800 rounded-xl text-sm font-bold">ดูตัวอย่าง</button>
+              {can('tour_edit', it.id) && <button type="button" onClick={() => {
+                if (window.confirm(`${open ? 'ปิด' : 'เปิด'}รับสมัคร “${it.name}” ตอนนี้หรือไม่?`)) toggleTournamentStatus(it.id);
+              }} className="flex-1 min-h-11 bg-blue-600 text-white rounded-xl text-sm font-bold">{open ? 'ปิดรับสมัคร' : 'เปิดรับสมัคร'}</button>}
+            </div>
+          </div>
         );
       })()}
 
       {/* Create / Edit Tournament Sheet */}
       <ResponsiveSheet
-        inline={mode === 'info'}
         open={tSheetOpen}
-        onClose={mode === 'info' && editingT ? () => { setTSheetOpen(false); setInfoTid(editingT.id); } : closeSheets}
-        title={editingT ? 'แก้ไขรายการแข่งขัน' : 'สร้างรายการแข่งขันใหม่'}
-        subtitle={editingT ? 'กำหนดชื่อรายการ สถานที่ จำนวนสนาม และเวลาแข่ง' : 'บันทึกเป็นฉบับร่าง เพิ่มรายละเอียดและเปิดรับสมัครได้ภายหลัง'}
+        onClose={() => { if (!savingT) setTSheetOpen(false); }}
+        title={editingT ? { general: 'ข้อมูลทั่วไป', posters: 'โปสเตอร์การแข่งขัน', details: 'รายละเอียดและกติกา', links: 'ลิงก์และการถ่ายทอดสด', registration: 'การเปิดรับสมัคร' }[editPart] : 'สร้างรายการแข่งขันใหม่'}
+        subtitle={editingT ? editingT.name : 'บันทึกเป็นฉบับร่าง เพิ่มรายละเอียดและเปิดรับสมัครได้ภายหลัง'}
         footer={
           <div className="flex items-center gap-2.5">
-            {editingT && can('tour_delete', editingT.id) && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!window.confirm(`ลบรายการ "${editingT.name}" ? ข้อมูลทั้งหมดของรายการนี้จะถูกลบ กู้คืนไม่ได้`)) return;
-                  deleteTournament(editingT.id);
-                  setTSheetOpen(false);
-                }}
-                className="min-h-[46px] px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-sm font-semibold transition-colors"
-              >
-                ลบรายการ
-              </button>
-            )}
             <button
               type="button"
-              onClick={() => { setTSheetOpen(false); if (mode === 'info' && editingT) setInfoTid(editingT.id); }}
+              disabled={savingT} onClick={() => setTSheetOpen(false)}
               className="flex-1 min-h-[46px] px-4 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold"
             >
               ยกเลิก
@@ -693,6 +667,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               <span className="block text-[11px] text-slate-500">ผู้จัดต้องล็อกอินเข้าระบบอย่างน้อยหนึ่งครั้ง จะจัดการได้เฉพาะรายการนี้ และจะอยู่ในหน้า “จัดการ Staff” เป็น (ผู้จัด)</span>
             </label>
           )}
+          {(!editingT || editPart === 'general') && (
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">ชื่อรายการแข่งขัน *</span>
             <input
@@ -704,6 +679,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
             />
           </label>
+          )}
           {!editingT ? (
             <>
               <label className="block space-y-1">
@@ -725,240 +701,203 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               </div>
             </>
           ) : <>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">ชื่อผู้จัดที่แสดง (ชมรม/ทีมงาน)</span>
-            <input
-              value={tForm.organizer_name}
-              onChange={(e) => setTForm({ ...tForm, organizer_name: e.target.value })}
-              list="org-names"
-              autoComplete="off"
-              maxLength={60}
-              placeholder="ว่าง = ใช้ชื่อบัญชีผู้จัด"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-            />
-            <datalist id="org-names">{[...new Set(myList.map((x) => x.organizer_name || '').filter(Boolean))].map((v) => <option key={v} value={v} />)}</datalist>
-            <span className="block text-[11px] text-slate-500">หลายรายการใช้ชื่อเดียวกันให้ตรงกัน ประวัติและดาวจะรวมกัน</span>
-          </label>
-          {isAdmin && (
+          {editPart === 'general' && <>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">ชื่อลิงก์สั้น (ไม่บังคับ)</span>
+              <span className="text-xs font-semibold text-slate-700">ชื่อผู้จัดที่แสดง (ชมรม/ทีมงาน)</span>
               <input
-                value={tForm.short_link}
-                onChange={(e) => setTForm({ ...tForm, short_link: cleanShort(e.target.value) })}
-                placeholder="เช่น khlung-open-3"
+                value={tForm.organizer_name}
+                onChange={(e) => setTForm({ ...tForm, organizer_name: e.target.value })}
+                list="org-names"
+                autoComplete="off"
+                maxLength={60}
+                placeholder="ว่าง = ใช้ชื่อบัญชีผู้จัด"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+              />
+              <datalist id="org-names">{[...new Set(myList.map((x) => x.organizer_name || '').filter(Boolean))].map((v) => <option key={v} value={v} />)}</datalist>
+              <span className="block text-[11px] text-slate-500">หลายรายการใช้ชื่อเดียวกันให้ตรงกัน ประวัติและดาวจะรวมกัน</span>
+            </label>
+            {isAdmin && (
+              <label className="flex items-center gap-2 min-h-[44px]">
+                <input type="checkbox" checked={tForm.is_test} onChange={(e) => setTForm({ ...tForm, is_test: e.target.checked })} className="w-5 h-5" />
+                <span className="text-sm font-semibold text-slate-700">รายการทดสอบ (ไม่นับคะแนนมือ)</span>
+              </label>
+            )}
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">สนาม / สถานที่</span>
+              <input
+                value={tForm.venue}
+                onChange={(e) => setTForm({ ...tForm, venue: e.target.value })}
+                placeholder="เช่น สปอร์ตคอมเพล็กซ์ พระราม 9"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">จังหวัด</span>
+              <select value={tForm.province} onChange={(e) => setTForm({ ...tForm, province: e.target.value })} className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 bg-white text-sm focus:border-blue-500 focus:outline-none">
+                <option value="">เลือกจังหวัด</option>
+                {TH_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">วันเริ่มแข่ง</span>
+                <input
+                  type="date"
+                  value={tForm.start_date}
+                  onChange={(e) => setTForm({ ...tForm, start_date: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">วันสิ้นสุด</span>
+                <input
+                  type="date"
+                  value={tForm.end_date}
+                  onChange={(e) => setTForm({ ...tForm, end_date: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
+                />
+              </label>
+            </div>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">จำนวนสนาม</span>
+                <input
+                  type="number" required
+                  min={1}
+                  max={20}
+                  value={tForm.courts}
+                  onChange={(e) => setTForm({ ...tForm, courts: Number(e.target.value) })}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+                />
+              </label>
+          </>}
+          {editPart === 'links' && <>
+            {isAdmin && (
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">ชื่อลิงก์สั้น (ไม่บังคับ)</span>
+                <input
+                  value={tForm.short_link}
+                  onChange={(e) => setTForm({ ...tForm, short_link: cleanShort(e.target.value) })}
+                  placeholder="เช่น khlung-open-3"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
+                />
+                <span className="block text-[11px] text-slate-500 break-all">
+                  {shortError(tForm.short_link.replace(/-+$/, '')) || (tForm.short_link ? `ลิงก์: ${window.location.origin}/${tForm.short_link.replace(/-+$/, '')}` : 'ใช้ a-z 0-9 และขีด (-) เมื่อตั้งแล้ว ปุ่มแชร์จะใช้ลิงก์สั้นนี้ (เฉพาะเว็บบน Cloudflare)')}
+                </span>
+              </label>
+            )}
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">ลิงก์ไลฟ์ Facebook / YouTube (ไม่บังคับ)</span>
+              <input
+                value={tForm.live_url}
+                onChange={(e) => setTForm({ ...tForm, live_url: e.target.value })}
+                placeholder="https://www.facebook.com/…/videos/…"
                 inputMode="url"
                 autoCapitalize="none"
                 className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
               />
-              <span className="block text-[11px] text-slate-500 break-all">
-                {shortError(tForm.short_link.replace(/-+$/, '')) || (tForm.short_link ? `ลิงก์: ${window.location.origin}/${tForm.short_link.replace(/-+$/, '')}` : 'ใช้ a-z 0-9 และขีด (-) เมื่อตั้งแล้ว ปุ่มแชร์จะใช้ลิงก์สั้นนี้ (เฉพาะเว็บบน Cloudflare)')}
-              </span>
+              <span className="block text-[11px] text-slate-500">เว้นว่างไว้ = ไม่แสดงปุ่ม "ดูไลฟ์" · ไลฟ์ต้องตั้งเป็นสาธารณะ</span>
             </label>
-          )}
-          {isAdmin && (
-            <label className="flex items-center gap-2 min-h-[44px]">
-              <input type="checkbox" checked={tForm.is_test} onChange={(e) => setTForm({ ...tForm, is_test: e.target.checked })} className="w-5 h-5" />
-              <span className="text-sm font-semibold text-slate-700">รายการทดสอบ (ไม่นับคะแนนมือ)</span>
-            </label>
-          )}
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">ลิงก์ไลฟ์ Facebook / YouTube (ไม่บังคับ)</span>
-            <input
-              value={tForm.live_url}
-              onChange={(e) => setTForm({ ...tForm, live_url: e.target.value })}
-              placeholder="https://www.facebook.com/…/videos/…"
-              inputMode="url"
-              autoCapitalize="none"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-            />
-            <span className="block text-[11px] text-slate-500">เว้นว่างไว้ = ไม่แสดงปุ่ม "ดูไลฟ์" · ไลฟ์ต้องตั้งเป็นสาธารณะ</span>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">สนาม / สถานที่</span>
-            <input
-              value={tForm.venue}
-              onChange={(e) => setTForm({ ...tForm, venue: e.target.value })}
-              placeholder="เช่น สปอร์ตคอมเพล็กซ์ พระราม 9"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">จังหวัด</span>
-            <select value={tForm.province} onChange={(e) => setTForm({ ...tForm, province: e.target.value })} className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 bg-white text-sm focus:border-blue-500 focus:outline-none">
-              <option value="">เลือกจังหวัด</option>
-              {TH_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">ปิดรับสมัคร (วัน-เวลา)</span>
-            <input
-              type="datetime-local"
-              value={tForm.reg_deadline}
-              onChange={(e) => setTForm({ ...tForm, reg_deadline: e.target.value })}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
+          </>}
+          {editPart === 'registration' && <>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">วันเริ่มแข่ง</span>
+              <span className="text-xs font-semibold text-slate-700">ปิดรับสมัคร (วัน-เวลา)</span>
               <input
-                type="date"
-                value={tForm.start_date}
-                onChange={(e) => setTForm({ ...tForm, start_date: e.target.value })}
+                type="datetime-local"
+                value={tForm.reg_deadline}
+                onChange={(e) => setTForm({ ...tForm, reg_deadline: e.target.value })}
                 className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
               />
             </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">สถานะรายการ</span>
+                <select
+                  value={tForm.status}
+                  onChange={(e) => setTForm({ ...tForm, status: e.target.value as TournamentStatus })}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm bg-white"
+                >
+                  <option value="open">เปิดรับสมัคร</option>
+                  <option value="closed">ปิดรับสมัคร (เป็น "ประกาศสายแข่ง" อัตโนมัติเมื่อสร้างสายแล้ว)</option>
+                  <option value="live">กำลังแข่งขัน</option>
+                  <option value="draft">ฉบับร่าง</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">PromptPay รับเงิน</span>
+                <input
+                  value={tForm.promptpay_id}
+                  onChange={(e) => setTForm({ ...tForm, promptpay_id: e.target.value })}
+                  placeholder="081-xxx-xxxx"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+                />
+              </label>
+            </div>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">วันสิ้นสุด</span>
+              <span className="text-xs font-semibold text-slate-700">ช่องทางติดต่อสอบถาม</span>
               <input
-                type="date"
-                value={tForm.end_date}
-                onChange={(e) => setTForm({ ...tForm, end_date: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
+                value={tForm.contact}
+                onChange={(e) => setTForm({ ...tForm, contact: e.target.value })}
+                placeholder="เช่น โทร 081-xxx-xxxx / LINE @matchon / Facebook"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
               />
             </label>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
+          </>}
+          {editPart === 'details' && <>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">จำนวนสนาม</span>
+              <span className="text-xs font-semibold text-slate-700">ลูกแบดที่ใช้</span>
               <input
-                type="number"
-                min={1}
-                max={20}
-                value={tForm.courts}
-                onChange={(e) => setTForm({ ...tForm, courts: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+                value={tForm.shuttle}
+                onChange={(e) => setTForm({ ...tForm, shuttle: e.target.value })}
+                placeholder="เช่น ลูกขนไก่ RSL Classic / Yonex AS-50"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">รันแมตช์ (ทุกกี่นาที)</span>
-              <input
-                type="number"
-                min={10}
-                max={90}
-                value={tForm.match_minutes}
-                onChange={(e) => setTForm({ ...tForm, match_minutes: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+              <span className="text-xs font-semibold text-slate-700">รายละเอียดเพิ่มเติม</span>
+              <textarea
+                rows={2}
+                value={tForm.description}
+                onChange={(e) => setTForm({ ...tForm, description: e.target.value })}
+                className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">เวลาพักเหนื่อย (นาที)</span>
-              <input
-                type="number"
-                min={0}
-                max={60}
-                value={tForm.rest_minutes}
-                onChange={(e) => setTForm({ ...tForm, rest_minutes: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
-              />
-            </label>
-          </div>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">ลูกที่ใช้แข่ง</span>
-            <input
-              value={tForm.shuttle}
-              onChange={(e) => setTForm({ ...tForm, shuttle: e.target.value })}
-              placeholder="เช่น ลูกขนไก่ RSL Classic / Yonex AS-50"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">สถานะรายการ</span>
-              <select
-                value={tForm.status}
-                onChange={(e) => setTForm({ ...tForm, status: e.target.value as TournamentStatus })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm bg-white"
-              >
-                <option value="open">เปิดรับสมัคร</option>
-                <option value="closed">ปิดรับสมัคร (เป็น "ประกาศสายแข่ง" อัตโนมัติเมื่อสร้างสายแล้ว)</option>
-                <option value="live">กำลังแข่งขัน</option>
-                <option value="draft">ฉบับร่าง</option>
-              </select>
+              <span className="text-xs font-semibold text-slate-700">รูปแบบการแข่งขัน</span>
+              <textarea rows={3} value={tForm.format_text} onChange={(e) => setTForm({ ...tForm, format_text: e.target.value })} placeholder="เช่น แบ่งกลุ่มเก็บแต้ม แล้วเข้ารอบน็อคเอาท์ 8 ทีม" className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">PromptPay รับเงิน</span>
-              <input
-                value={tForm.promptpay_id}
-                onChange={(e) => setTForm({ ...tForm, promptpay_id: e.target.value })}
-                placeholder="081-xxx-xxxx"
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
-              />
+              <span className="text-xs font-semibold text-slate-700">รายละเอียดกติกา</span>
+              <textarea rows={3} value={tForm.rules_text} onChange={(e) => setTForm({ ...tForm, rules_text: e.target.value })} placeholder="เช่น 2 เซต เซตละ 21 แต้ม ลูกที่ใช้ ฯลฯ" className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
             </label>
-          </div>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">ช่องทางติดต่อสอบถาม</span>
-            <input
-              value={tForm.contact}
-              onChange={(e) => setTForm({ ...tForm, contact: e.target.value })}
-              placeholder="เช่น โทร 081-xxx-xxxx / LINE @matchon / Facebook"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">รายละเอียดเพิ่มเติม</span>
-            <textarea
-              rows={2}
-              value={tForm.description}
-              onChange={(e) => setTForm({ ...tForm, description: e.target.value })}
-              className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
-            />
-          </label>
-          <div className="space-y-2">
-            <span className="text-xs font-semibold text-slate-700">รูปโปสเตอร์ (เลือกได้หลายรูป แสดงแบบเลื่อนสไลด์)</span>
-            {tForm.posters.length > 0 && (
-              <div className="grid grid-cols-3 gap-2">
-                {tForm.posters.map((src, i) => (
-                  <div key={i} className="relative rounded-xl overflow-hidden bg-slate-100 aspect-[3/4]">
-                    <img src={src} alt={`โปสเตอร์ ${i + 1}`} className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      aria-label="ลบรูป"
-                      onClick={() => { if (window.confirm('ลบรูปนี้?')) setTForm({ ...tForm, posters: tForm.posters.filter((_, k) => k !== i) }); }}
-                      className="absolute top-1 right-1 w-7 h-7 rounded-full bg-red-600 text-white text-xs font-bold"
-                    >
-                      ✕
-                    </button>
-                    {i > 0 && (
-                      <button
-                        type="button"
-                        aria-label="เลื่อนไปก่อน"
-                        onClick={() => { const a2 = [...tForm.posters]; [a2[i - 1], a2[i]] = [a2[i], a2[i - 1]]; setTForm({ ...tForm, posters: a2 }); }}
-                        className="absolute bottom-1 left-1 w-7 h-7 rounded-full bg-black/60 text-white text-xs"
-                      >
-                        ◀
-                      </button>
-                    )}
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">เงื่อนไขที่ต้องแจ้งให้นักกีฬาทราบ</span>
+              <textarea rows={3} value={tForm.notice} onChange={(e) => setTForm({ ...tForm, notice: e.target.value })} placeholder="เช่น มาถึงก่อนเวลา 30 นาที ชุดแข่งต้องสุภาพ ฯลฯ" className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
+            </label>
+          </>}
+          {editPart === 'posters' && <>
+            <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+              {tForm.posters.map((src, i) => (
+                <div key={i} className="w-36 shrink-0 snap-start space-y-1.5">
+                  <label className="block cursor-pointer relative">
+                    <img src={photoUrl(src)} alt={`โปสเตอร์ ${i + 1}`} className="w-full aspect-[3/4] rounded-xl object-contain bg-slate-100" />
+                    <span className="absolute bottom-2 left-2 rounded-lg bg-black/70 text-white text-xs px-2 py-1">เปลี่ยนรูป</span>
+                    <input type="file" accept="image/*" disabled={savingT} className="sr-only" onChange={(e) => { void pickPosters(e.target.files, i); e.target.value = ''; }} />
+                  </label>
+                  <div className="flex gap-1 items-center">
+                    <button type="button" disabled={!i || savingT} onClick={() => setTForm({ ...tForm, posters: [src, ...tForm.posters.filter((_, k) => k !== i)] })} className="flex-1 min-h-10 rounded-xl text-xs font-bold text-blue-700 bg-blue-50">{i ? 'ตั้งเป็นรูปหลัก' : 'รูปหลัก'}</button>
+                    <button type="button" disabled={savingT} aria-label={`ลบรูป ${i + 1}`} onClick={() => { if (window.confirm('ลบรูปนี้ออกจากรายการ?')) setTForm({ ...tForm, posters: tForm.posters.filter((_, k) => k !== i) }); }} className="grid place-items-center w-10 h-10 rounded-xl bg-red-50 text-red-600"><Trash2 size={17} /></button>
                   </div>
-                ))}
-              </div>
-            )}
-            <label className="w-full min-h-[44px] flex items-center justify-center rounded-xl border border-dashed border-slate-300 text-xs font-semibold text-slate-600 cursor-pointer">
-              + เพิ่มรูปโปสเตอร์
-              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void pickPosters(e.target.files); e.target.value = ''; }} />
-            </label>
-          </div>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">รูปแบบการแข่งขัน</span>
-            <textarea rows={3} value={tForm.format_text} onChange={(e) => setTForm({ ...tForm, format_text: e.target.value })} placeholder="เช่น แบ่งกลุ่มเก็บแต้ม แล้วเข้ารอบน็อคเอาท์ 8 ทีม" className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">รายละเอียดกติกา</span>
-            <textarea rows={3} value={tForm.rules_text} onChange={(e) => setTForm({ ...tForm, rules_text: e.target.value })} placeholder="เช่น 2 เซต เซตละ 21 แต้ม ลูกที่ใช้ ฯลฯ" className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">เงื่อนไขที่ต้องแจ้งให้นักกีฬาทราบ</span>
-            <textarea rows={3} value={tForm.notice} onChange={(e) => setTForm({ ...tForm, notice: e.target.value })} placeholder="เช่น มาถึงก่อนเวลา 30 นาที ชุดแข่งต้องสุภาพ ฯลฯ" className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
-          </label>
-          {editingT && (
-            <button
-              type="button"
-              onClick={() => toggleTournamentStatus(editingT.id)}
-              className="w-full min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800"
-            >
-              สลับสถานะเปิด / ปิดรับสมัครทันที
-            </button>
-          )}
+                </div>
+              ))}
+              {tForm.posters.length < 8 && <label className="flex flex-col items-center justify-center w-36 h-48 shrink-0 cursor-pointer snap-start border-2 border-dashed border-blue-300 bg-blue-50 text-blue-700 text-sm font-semibold rounded-xl">
+                <Plus />เพิ่มโปสเตอร์
+                <input type="file" accept="image/*" multiple disabled={savingT} className="sr-only" onChange={(e) => { void pickPosters(e.target.files); e.target.value = ''; }} />
+              </label>}
+            </div>
+            <p className="text-xs text-slate-500">{tForm.posters.length} / 8 รูป · แตะรูปเพื่อเปลี่ยน แล้วกดบันทึก</p>
+          </>}
           </>}
         </form>
       </ResponsiveSheet>

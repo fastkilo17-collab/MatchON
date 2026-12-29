@@ -561,7 +561,7 @@ export function findScheduleConflicts(
   regMap: Record<string, Registration>,
 ): string[] {
   const dur = (t.match_minutes || 30) * MIN;
-  const rest = (t.rest_minutes || 0) * MIN;
+  const rest = (t.rest_minutes ?? 15) * MIN;
   const sch = matches
     .filter((m) => m.court && m.scheduled_at && m.status !== 'finished')
     .map((m) => ({ m, s: +new Date(m.scheduled_at!) }))
@@ -585,7 +585,7 @@ export function findScheduleConflicts(
         out.push(
           B.s < A.s + dur
             ? `${label}: ${player} แข่งสองสนามพร้อมกัน`
-            : `${label}: ${player} พักไม่ถึง ${t.rest_minutes} นาที`,
+            : `${label}: ${player} พักไม่ถึง ${t.rest_minutes ?? 15} นาที`,
         );
       }
     }
@@ -611,7 +611,7 @@ export function planAutoSchedule(
   include: string[] | null = null,
 ): Array<{ id: string; court: number | null; scheduled_at: string }> {
   const dur = (t.match_minutes || 30) * MIN;
-  const rest = (t.rest_minutes || 0) * MIN;
+  const rest = (t.rest_minutes ?? 15) * MIN;
   const start = +new Date(startIso);
   const catStart = (u: string) => (catStarts[u] ? +new Date(catStarts[u]) : start);
   const earliest = Math.min(start, ...Object.values(catStarts).filter(Boolean).map((x) => +new Date(x)));

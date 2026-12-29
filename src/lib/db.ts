@@ -706,8 +706,11 @@ export async function pushDiff(prev: Data, next: Data, uid: string, manageable: 
   if (tAdd.length) await must(sb.from('tournaments').upsert(tAdd, { onConflict: 'id' }));
   // รายการเดิมที่แก้: ใช้ UPDATE (ไม่ใช่ upsert) เพราะ upsert ต้องผ่านสิทธิ์ INSERT ซึ่งมีเฉพาะผู้ดูแลระบบ -> ผู้จัด/staff บันทึกไม่ได้
   for (const t of td.changed.filter((x) => ok(x.id))) {
-    const { id: tid, organizer_id: _o, ...patch } = tournamentToDb(t as any, uid);
-    await must(sb.from('tournaments').update(patch).eq('id', tid));
+    const before = tournamentToDb(prev.tournaments.find((old) => old.id === t.id)!, uid);
+    const { id: tid, organizer_id: _o, ...fields } = tournamentToDb(t, uid);
+    // เขียนเฉพาะช่องที่เปลี่ยน เพื่อไม่ทับข้อมูลส่วนอื่นที่ผู้จัดอีกคนเพิ่งแก้
+    const patch = Object.fromEntries(Object.entries(fields).filter(([key, value]) => !same(before[key as keyof typeof before], value)));
+    if (Object.keys(patch).length) await must(sb.from('tournaments').update(patch).eq('id', tid));
   }
   td.added.forEach((t) => manageable.add(t.id));
 
