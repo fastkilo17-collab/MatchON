@@ -197,7 +197,7 @@ export function SiteHomePage() {
           </button>
           <div className="relative">
             <button type="button" onClick={() => { setLiveManual(true); setLiveOpen((v) => !v); }} aria-expanded={liveOpen} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
-              <Radio className="w-5 h-5 text-red-500" /> ดูคะแนนสด
+              <Radio className="w-5 h-5 text-red-500" /> กำลังแข่ง
               {liveTours.length > 0 && (
                 <span aria-label={`${liveTours.length} รายการกำลังแข่ง`} className="absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white tabular-nums shadow">{liveTours.length}</span>
               )}
@@ -205,7 +205,7 @@ export function SiteHomePage() {
           </div>
         </div>
 
-        {/* กางอัตโนมัติเฉพาะเมื่อมีรายการกำลังแข่ง กด "ดูคะแนนสด" เพื่อพับหรือกาง */}
+        {/* กางอัตโนมัติเฉพาะเมื่อมีรายการกำลังแข่ง กด "กำลังแข่ง" เพื่อพับหรือกาง */}
         <LiveCards open={liveOpen} scrollOnOpen={liveManual} items={liveTours} onGo={(t, route) => { setActiveTid(t.id); navigate(route); }} />
       </div>
 

@@ -535,7 +535,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                   isSelected ? 'border-2 border-blue-600 ring-4 ring-blue-500/30 shadow-md' : 'border-slate-200/80'
                 }`}
               >
-                <PosterHeader t={t} afterDate={isAdmin ? (
+                <PosterHeader t={t} statusOnTop afterDate={isAdmin ? (
                   <button type="button" onClick={(e) => { e.stopPropagation(); toggleFeatured(t.id); }} onKeyDown={(e) => e.stopPropagation()} aria-label={t.featured ? 'เอาออกจากรายการแนะนำ' : 'ตั้งเป็นรายการแนะนำ'} aria-pressed={!!t.featured} className={`h-[30px] w-[34px] grid place-items-center rounded-lg border shadow-md ${t.featured ? 'bg-amber-400 border-amber-400 text-amber-950' : 'bg-white border-slate-200 text-slate-400'}`}>
                     <Flag className={`w-4 h-4 ${t.featured ? 'fill-current' : ''}`} />
                   </button>
