@@ -47,7 +47,8 @@ if (typeof window !== 'undefined') {
 const Fallback = () => <div className="p-10 text-center text-sm text-slate-500">กำลังโหลด…</div>;
 
 function RouteSwitch() {
-  const { route, loading, isAdmin } = useMatchON();
+  const { route, loading, loadFailed, reload, isAdmin } = useMatchON();
+  if (loadFailed && loading) return <div className="p-10 text-center text-sm">โหลดข้อมูลไม่สำเร็จ <button type="button" className="font-bold text-blue-700" onClick={() => void reload()}>ลองอีกครั้ง</button></div>;
   if (loading) return <div className="p-10 text-center text-sm text-slate-500">กำลังโหลดข้อมูล…</div>;
 
   switch (route) {
