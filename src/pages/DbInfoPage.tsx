@@ -64,7 +64,18 @@ function StorageAudit() {
 }
 
 export function DbInfoPage() {
-  const { state, isAdmin, setActiveTid, navigate, toast } = useMatchON();
+  const { state, isAdmin, setActiveTid, navigate, toast, reload } = useMatchON();
+  const [saving, setSaving] = React.useState(false);
+  const hold = async (r: Row, value: boolean) => {
+    if (!window.confirm((value ? 'นำกลับหน้ารวมและพักการเข้าคลังอัตโนมัติ' : 'เปิดการเข้าคลังอัตโนมัติรอบถัดไป') + ' สำหรับ ' + r.name + '?')) return;
+    setSaving(true);
+    try {
+      const { error } = await sb.rpc('admin_archive_hold', { p_tournament: r.id, p_hold: value });
+      if (error) { toast(error.message, 'err'); return; }
+      await reload();
+      toast(value ? 'พักการเข้าคลังแล้ว' : 'เปิดการเข้าคลังอัตโนมัติแล้ว');
+    } finally { setSaving(false); }
+  };
   const [data, setData] = React.useState<Report | null>(null);
   const [error, setError] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -126,6 +137,20 @@ export function DbInfoPage() {
             {stat('รายการแข่งขัน', `${rows.length} รายการ`, `โปสเตอร์รวม ${size(sum((r) => r.poster_bytes))}`)}
             {stat('นักกีฬาสมัคร', `${sum((r) => r.athletes)} คน`, `${sum((r) => r.teams)} ใบสมัคร · ${size(sum(athleteBytes))} · ทะเบียน ${data.players} คน`)}
           </div>
+          <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2 text-xs">
+            <h3 className="font-bold text-sm">คลังย้อนหลัง · {state.tournaments.filter((t) => t.archived_at).length} รายการ</h3>
+            <p className="text-slate-600">ตรวจทุกวันเวลา 03:15 น. เฉพาะรายการจริงที่ปิดรับและแข่งครบแล้ว เมื่อพ้น 7 วันหลังวันสิ้นสุดและการแก้แมตช์ครั้งล่าสุด ผลแข่งและไฟล์เดิมยังอยู่ครบ</p>
+            {rows.map((r) => {
+              const t = state.tournaments.find((x) => x.id === r.id);
+              if (!t || t.is_test || t.status === 'draft') return null;
+              return (
+                <div key={r.id} className="flex items-center justify-between gap-2 border-t pt-2">
+                  <div className="min-w-0 break-words">{r.name}<div className="text-slate-500">{t.archived_at ? 'เข้าคลังแล้ว' : t.archive_hold ? 'พักการเข้าคลัง' : 'อัตโนมัติ'}</div></div>
+                  <button type="button" disabled={saving} onClick={() => hold(r, !t.archive_hold)} className="shrink-0 rounded-xl bg-blue-50 px-3 min-h-[40px] font-bold text-blue-700 disabled:opacity-50">{t.archived_at ? 'นำกลับหน้ารวม' : t.archive_hold ? 'เปิดอัตโนมัติ' : 'พักการเข้าคลัง'}</button>
+                </div>
+              );
+            })}
+          </section>
           <StorageAudit />
           <AthletePhotoAdmin />
           <div className="text-xs text-slate-500">กระดานโปสเตอร์ทั่วประเทศ: {data.board_count} รายการ · {size(data.board_bytes)}</div>

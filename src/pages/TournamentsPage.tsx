@@ -41,6 +41,7 @@ import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
 
 const PAGE_SIZE = 20;
+type StatusFilter = 'all' | 'archive' | TournamentStatus;
 
 export type TournamentsMode = 'list' | 'mine' | 'cats' | 'info';
 
@@ -71,7 +72,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const [ruleCat, setRuleCat] = useState<Category | null>(null);
   const [ruleForm, setRuleForm] = useState({ best_of: 3, points: 21, cap: 30, deuce: true });
   const [mon, setMon] = useCatalogState(values, 'mon', '');
-  const [stFilter, setStFilter] = useCatalogState<'all' | TournamentStatus>(values, 'stFilter', 'all');
+  const [stFilter, setStFilter] = useCatalogState<StatusFilter>(values, 'stFilter', 'all');
   const [prov, setProv] = useCatalogState(values, 'prov', '');
   const [page, setPage] = useCatalogState(values, 'page', 0);
   const gridRef = React.useRef<HTMLDivElement>(null);
@@ -133,12 +134,22 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   });
 
   const myList = state.tournaments.filter((t) => isAdmin || (t as any).organizer_id === profile?.id || isManagerOf(t.id));
-  const baseList = [...(mode === 'list' ? state.tournaments : myList)].sort(byNearestDate);
+  const archive = mode === 'list' && stFilter === 'archive';
+  const currentList = mode === 'list' ? state.tournaments.filter((t) => !t.archived_at) : myList;
+  const archivedList = mode === 'list' ? state.tournaments.filter((t) => t.archived_at) : [];
+  const baseList = [...(archive ? archivedList : currentList)].sort(byNearestDate);
+  const statusFilters: [StatusFilter, string][] = [['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']];
+  if (mode === 'list') statusFilters.push(['archive', 'คลังย้อนหลัง']);
+  const changeStatus = (k: StatusFilter) => {
+    if (archive !== (k === 'archive')) { setQ(''); setMon(''); setProv(''); }
+    setStFilter(k);
+    setPage(0);
+  };
   const months = [...new Set(baseList.filter((t) => t.start_date).map((t) => monthKey(t.start_date)))].sort();
   const provs = [...new Set(baseList.map((t) => t.province || '').filter(Boolean))].sort();
   const shownTournaments = baseList.filter((t) => {
     if (mon && !(t.start_date && monthKey(t.start_date) === mon)) return false;
-    if (stFilter !== 'all' && tourStage(t, state.matches) !== stFilter) return false;
+    if (!archive && stFilter !== 'all' && tourStage(t, state.matches) !== stFilter) return false;
     if (prov && t.province !== prov) return false;
     const kw = q.trim().toLowerCase();
     if (kw && !`${t.name} ${t.venue || ''} ${t.province || ''} ${t.description || ''} ${t.organizer_name || ''}`.toLowerCase().includes(kw)) return false;
@@ -473,10 +484,10 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             </select>
           </div>
           </div>
-          <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => (
-              <button key={k} type="button" onClick={() => { setStFilter(k); setPage(0); }} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${stFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
-                {l} <span className="opacity-60 tabular-nums">{k === 'all' ? baseList.length : baseList.filter((t) => tourStage(t, state.matches) === k).length}</span>
+          <div ref={stripRef} className="flex flex-wrap gap-2 pb-1">
+            {statusFilters.map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={stFilter === k} onClick={() => changeStatus(k)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${stFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
+                {l} <span className="opacity-60 tabular-nums">{k === 'archive' ? archivedList.length : k === 'all' ? currentList.length : currentList.filter((t) => tourStage(t, state.matches) === k).length}</span>
               </button>
             ))}
           </div>
@@ -488,8 +499,21 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         </div>
 
         <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 gap-4 scroll-mt-20">
+          {archive && !shown.length && (
+            <p className="col-span-full py-6 text-sm text-center text-slate-500">{archivedList.length ? 'ไม่พบรายการย้อนหลังตามตัวกรอง' : 'ยังไม่มีรายการในคลังย้อนหลัง'}</p>
+          )}
           {shown.map((t) => {
             const isSelected = activeTournament?.id === t.id;
+            if (archive) return (
+              <article key={t.id} className={`bg-white rounded-2xl border p-4 flex flex-col gap-2 ${isSelected ? 'border-blue-600' : 'border-slate-200/80'}`}>
+                <h4 className="font-display text-base font-bold text-slate-900 break-words">{t.name}</h4>
+                <div className="text-xs text-slate-600">{fmtRange(t.start_date, t.end_date) || 'ไม่ระบุวันแข่ง'} · {t.venue || t.province || 'ไม่ระบุสนาม'}</div>
+                <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
+                  <button type="button" onClick={() => openCard(t)} className="min-h-[44px] rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold hover:bg-slate-200">รายละเอียด</button>
+                  <button type="button" onClick={() => { setActiveTid(t.id); navigate('results'); }} className="min-h-[44px] rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">ผลการแข่งขัน</button>
+                </div>
+              </article>
+            );
             // รายการจบแล้ว: พับรายละเอียด เหลือแค่ปุ่มผลการแข่งขัน
             const done = tourStage(t, state.matches) === 'finished';
 

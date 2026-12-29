@@ -432,6 +432,16 @@ export async function loadSummaries(tournaments: Tournament[]): Promise<Record<s
   return result;
 }
 
+async function loadArchive() {
+  try {
+    return await readPages<{ tournament_id: string; archived_at: string | null }>((a, b) =>
+      sb.from('tournament_archive').select('tournament_id,archived_at').order('tournament_id').range(a, b));
+  } catch (e: any) {
+    if (e?.code === 'PGRST205' || e?.code === '42P01') return { data: [] };
+    throw e;
+  }
+}
+
 export async function loadAll(profile: Profile | null, scope: LoadScope = 'all'): Promise<Loaded> {
   const tokens = loadTokens();
   const [tr, st, own, tokRes] = await Promise.all([
@@ -459,22 +469,49 @@ export async function loadAll(profile: Profile | null, scope: LoadScope = 'all')
     ? tournaments.find((t) => scope.slug ? t.short_link?.toLowerCase() === scope.slug : t.id === scope.id) || tournaments[0]
     : undefined;
   const tid = selected?.id;
+  // หน้ารวมใช้ยอดสรุปของคลัง โหลดรุ่นและกติกาของรายการย้อนหลังเมื่อเปิดดูเท่านั้น
+  const overview = catalog ? await loadSummaries(tournaments) : null;
+  const current = overview && tournaments.some((t) => overview[t.id]?.archived_at)
+    ? tournaments.filter((t) => !overview[t.id]?.archived_at).map((t) => t.id) : null;
   const table = (name: string) => {
     const q = sb.from(name).select('*');
     return tid ? q.eq('tournament_id', tid) : q;
   };
   const empty = { data: [] as any[] };
-  const [cr, mr, kr, br, rr, summaries] = await Promise.all([
-    readPages<any>((a, b) => table('categories').order('sort').order('created_at').order('id').range(a, b)),
+  const details = async (name: 'categories' | 'tournament_rules') => {
+    const page = (ids?: string[]) => readPages<any>((a, b) => {
+      let q = table(name);
+      if (ids) q = q.in('tournament_id', ids);
+      if (name === 'categories') q = q.order('sort');
+      return q.order('created_at').order('id').range(a, b);
+    });
+    if (!current) return page();
+    const data = [];
+    for (let i = 0; i < current.length; i += 80) data.push(...(await page(current.slice(i, i + 80))).data);
+    return { data };
+  };
+  const [cr, mr, kr, br, rr, summaries, archive] = await Promise.all([
+    details('categories'),
     catalog ? empty : readPages<any>((a, b) => table('matches').order('match_no').order('id').range(a, b)),
     catalog ? empty : readPages<any>((a, b) => table('courts').order('no').order('id').range(a, b)),
     catalog ? empty : readPages<any>((a, b) => table('brackets').order('category_id').range(a, b)),
-    readPages<any>((a, b) => table('tournament_rules').order('created_at').order('id').range(a, b)),
-    catalog ? loadSummaries(tournaments)
+    details('tournament_rules'),
+    catalog ? overview
       : tid && tournaments.length > 1 ? loadSummaries(tournaments.filter((t) => t.id !== tid && t.status !== 'draft')) : null,
+    full ? loadArchive() : null,
   ]);
+  if (archive) {
+    const byId = new Map(archive.data.map((r) => [r.tournament_id, r.archived_at] as const));
+    for (const t of tournaments) {
+      t.archived_at = byId.get(t.id) || null;
+      t.archive_hold = byId.get(t.id) === null;
+    }
+  }
   // รายการที่เปิดใช้แมตช์จริงเสมอ ส่วนประวัติผู้จัดใช้ยอดสรุปของรายการอื่น
-  if (summaries) tournaments.forEach((t) => { if (t.id !== tid) t.summary = summaries[t.id]; });
+  if (summaries) tournaments.forEach((t) => {
+    t.archived_at = summaries[t.id]?.archived_at || null;
+    if (t.id !== tid) t.summary = summaries[t.id];
+  });
 
   // ขั้นที่ 2: รายชื่อผู้สมัคร — ผู้จัดได้แถวเต็ม คนอื่นได้รายชื่อสาธารณะ (ยิงพร้อมกัน)
   const regs = new Map<string, Registration>();
