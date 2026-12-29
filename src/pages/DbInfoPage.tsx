@@ -19,6 +19,49 @@ const STORAGE_LIMIT = 1024 * 1024 * 1024;
 
 const size = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
 
+interface AuditRow {
+  bucket_id: string; files: number; bytes: number; review_files: number; review_bytes: number;
+  deferred: number; extra_files: number; extra_bytes: number;
+}
+
+function StorageAudit() {
+  const [rows, setRows] = React.useState<AuditRow[] | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const scan = async () => {
+    setBusy(true);
+    setError('');
+    setRows(null);
+    try {
+      const { data, error: e } = await sb.rpc('admin_storage_audit');
+      if (e) { setError(e.code === 'PGRST202' ? 'ยังไม่พบฟังก์ชันตรวจพื้นที่ กรุณาตรวจ migration 066' : e.message); return; }
+      setRows(data as AuditRow[]);
+    } catch { setError('ตรวจไม่สำเร็จ กรุณาลองอีกครั้ง'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-bold text-sm">ตรวจไฟล์ใน Storage</h3>
+        <button type="button" onClick={scan} disabled={busy} className="min-h-[40px] px-3 rounded-xl bg-blue-600 text-white text-xs font-bold disabled:opacity-50">{busy ? 'กำลังตรวจ…' : 'ตรวจโดยไม่ลบ'}</button>
+      </div>
+      <div aria-live="polite" className="text-xs space-y-2">
+        {error && <p className="text-red-700">{error}</p>}
+        {rows?.length === 0 && <p>ไม่พบไฟล์ในกลุ่มที่ตรวจ</p>}
+        {rows?.map((r) => (
+          <div key={r.bucket_id} className="border-t pt-2 space-y-1 text-slate-600 tabular-nums">
+            <div className="font-bold text-slate-900">{r.bucket_id} · {r.files} ไฟล์ ({size(r.bytes)})</div>
+            <div>ไฟล์อายุเกิน 7 วัน* ที่ไม่พบการอ้างอิง · {r.review_files} ไฟล์ ({size(r.review_bytes)})</div>
+            <div>อาจซ้ำ (ส่วนเกิน) · {r.extra_files} ไฟล์ ({size(r.extra_bytes)})</div>
+            <div>พักตรวจ (ไฟล์ใหม่หรือพาธพิเศษ) · {r.deferred} ไฟล์</div>
+          </div>
+        ))}
+        {rows && <p className="text-slate-500">* นับจากวันที่สร้างหรือแก้ไขไฟล์ล่าสุด ตรวจเฉพาะแหล่งอ้างอิงที่รู้จัก ไฟล์ขนาดและ ETag เท่ากันอาจซ้ำกันได้ ทั้งสองกลุ่มอาจทับซ้อนกัน ต้องตรวจสอบก่อนลบ</p>}
+      </div>
+    </div>
+  );
+}
+
 export function DbInfoPage() {
   const { state, isAdmin, setActiveTid, navigate, toast } = useMatchON();
   const [data, setData] = React.useState<Report | null>(null);
@@ -82,6 +125,7 @@ export function DbInfoPage() {
             {stat('รายการแข่งขัน', `${rows.length} รายการ`, `โปสเตอร์รวม ${size(sum((r) => r.poster_bytes))}`)}
             {stat('นักกีฬาสมัคร', `${sum((r) => r.athletes)} คน`, `${sum((r) => r.teams)} ใบสมัคร · ${size(sum(athleteBytes))} · ทะเบียน ${data.players} คน`)}
           </div>
+          <StorageAudit />
           <div className="text-xs text-slate-500">กระดานโปสเตอร์ทั่วประเทศ: {data.board_count} รายการ · {size(data.board_bytes)}</div>
           <div className="rounded-2xl bg-white border border-slate-200 overflow-x-auto">
             <table className="w-full min-w-[640px] text-xs text-slate-700">
