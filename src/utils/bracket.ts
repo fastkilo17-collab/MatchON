@@ -156,13 +156,14 @@ export function byNearestDate(a: Tournament, b: Tournament): number {
 export function tourStage(t: Tournament, matches: Match[]): TournamentStatus {
   if (t.status === 'draft') return 'draft';
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-  const mine = matches.filter((m) => m.tournament_id === t.id && !isByeMatch(m));
+  const mine = t.summary ? [] : matches.filter((m) => m.tournament_id === t.id && !isByeMatch(m));
+  const total = t.summary?.total ?? mine.length;
   if (t.status === 'live') return 'live';
   if (t.end_date && today > t.end_date.slice(0, 10) && t.status !== 'open') return 'finished';
-  if (mine.length && mine.every((m) => m.status === 'finished')) return 'finished';
+  if (total && (t.summary ? !t.summary.pending : mine.every((m) => m.status === 'finished'))) return 'finished';
   if (t.status === 'open') return 'open';
   if (t.start_date && t.end_date && today >= t.start_date.slice(0, 10) && today <= t.end_date.slice(0, 10)) return 'live';
-  return mine.length ? 'announced' : 'closed';
+  return total ? 'announced' : 'closed';
 }
 
 export function fmtTime(iso?: string | null): string {
