@@ -39,6 +39,8 @@ import { TH_PROVINCES, monthKey, monthLabel } from '../lib/posterBoard';
 import { resizeImage, photoUrl, sb } from '../lib/supabase';
 import { offloadPosters } from '../lib/tposters';
 
+const PAGE_SIZE = 20;
+
 export type TournamentsMode = 'list' | 'mine' | 'cats' | 'info';
 
 export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = {}) {
@@ -69,6 +71,9 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const [mon, setMon] = useState('');
   const [stFilter, setStFilter] = useState<'all' | TournamentStatus>('all');
   const [prov, setProv] = useState('');
+  const [page, setPage] = useState(0);
+  const gridRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => setPage(0), [mode, q, mon, stFilter, prov]);
 
   // Tournament modal state
   const [tSheetOpen, setTSheetOpen] = useState(false);
@@ -138,6 +143,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     if (kw && !`${t.name} ${t.venue || ''} ${t.province || ''} ${t.description || ''} ${t.organizer_name || ''}`.toLowerCase().includes(kw)) return false;
     return true;
   });
+  const pages = Math.max(1, Math.ceil(shownTournaments.length / PAGE_SIZE));
+  const cur = Math.min(page, pages - 1);
+  const shown = mode === 'list' ? shownTournaments.slice(cur * PAGE_SIZE, (cur + 1) * PAGE_SIZE) : shownTournaments;
+  const changePage = (next: number) => {
+    setPage(next);
+    gridRef.current?.scrollIntoView({ block: 'start' });
+  };
   const openCard = (t: Tournament) => {
     setActiveTid(t.id);
     if (mode === 'cats') openCategoryManager(t.id);
@@ -474,8 +486,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {shownTournaments.map((t) => {
+        <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 gap-4 scroll-mt-20">
+          {shown.map((t) => {
             const isSelected = activeTournament?.id === t.id;
             // รายการจบแล้ว: พับรายละเอียด เหลือแค่ปุ่มผลการแข่งขัน
             const done = tourStage(t, state.matches) === 'finished';
@@ -528,6 +540,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             );
           })}
         </div>
+        {mode === 'list' && pages > 1 && (
+          <nav aria-label="หน้ารายการแข่งขัน" className="flex flex-wrap items-center justify-center gap-3">
+            <button type="button" disabled={cur === 0} onClick={() => changePage(cur - 1)} className="min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 disabled:opacity-40">ก่อนหน้า</button>
+            <span aria-live="polite" className="text-sm font-semibold text-slate-700 tabular-nums">หน้า {cur + 1} / {pages}</span>
+            <button type="button" disabled={cur === pages - 1} onClick={() => changePage(cur + 1)} className="min-h-[44px] px-3.5 rounded-xl bg-blue-50 text-xs font-semibold text-blue-700 disabled:opacity-40">ถัดไป →</button>
+          </nav>
+        )}
       </section>}
 
       {/* ดูข้อมูลรายการ (อ่านอย่างเดียว) มีปุ่มแก้ไข */}
