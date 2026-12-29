@@ -76,6 +76,7 @@ interface MatchONContextValue {
   permsReady: boolean;
   profile: Profile | null;
   canCreate: boolean;
+  createTournament: (data: { name: string; venue: string; start_date: string; courts: number; organizer_id?: string }) => Promise<string | null>;
   isAdmin: boolean;
   isManagerOf: (tid: string) => boolean;
   /** บทบาทของฉันในรายการ (ไม่ระบุ = รายการที่เปิดอยู่) */
@@ -260,7 +261,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // role is derived from the signed in account, never chosen by hand
-  const canCreate = !!profile && profile.role === 'super_admin'; // สร้างรายการได้เฉพาะผู้ดูแลระบบ
+  const canCreate = profile?.role === 'super_admin' || /^line_u[0-9a-f]{32}@line[.]matchon[.]app$/.test(profile?.email || '');
   const isAdmin = profile?.role === 'super_admin';
 
   // ผู้ดูแลระบบ: ย้ายโปสเตอร์เดิมที่ยัดอยู่ในฐานข้อมูลไป Storage (ครั้งเดียวต่อรอบเปิดเว็บ ลดข้อมูลที่ส่งออก)
@@ -710,6 +711,38 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     },
     [toast],
   );
+
+  const createTournament = useCallback<MatchONContextValue['createTournament']>(async (data) => {
+    if (!canCreate || busy.current || timer.current) {
+      toast('กรุณารอให้บันทึกข้อมูลเสร็จแล้วลองอีกครั้ง', 'info');
+      return null;
+    }
+    const session = sessionVersion.current;
+    busy.current = true;
+    try {
+      const { data: id, error } = await sb.rpc('create_tournament_draft', {
+        p_name: data.name, p_venue: data.venue, p_date: data.start_date,
+        p_courts: data.courts, p_owner: isAdmin ? data.organizer_id || null : null,
+      });
+      if (error) throw error;
+      if (!id || session !== sessionVersion.current) return null;
+      viewerCache.current.clear();
+      await reload(true);
+      if (session !== sessionVersion.current) return null;
+      if (latest.current.tournaments.some((t) => t.id === id)) {
+        setActiveTid(id);
+        toast('สร้างฉบับร่างแล้ว แก้ไขเพิ่มเติมได้ในรายการของฉัน');
+      } else {
+        toast('สร้างฉบับร่างแล้ว กรุณาโหลดหน้าใหม่เพื่อดูรายการ', 'info');
+      }
+      return id;
+    } catch (e: any) {
+      toast(e?.message || 'สร้างรายการไม่สำเร็จ', 'err');
+      return null;
+    } finally {
+      busy.current = false;
+    }
+  }, [canCreate, isAdmin, reload, setActiveTid, toast]);
 
   const saveTournament = useCallback(
     (data: Omit<Tournament, 'id' | 'slug'> & { id?: string }): string => {
@@ -1868,6 +1901,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     permsReady,
     profile,
     canCreate,
+    createTournament,
     isAdmin,
     isManagerOf,
     permRole,

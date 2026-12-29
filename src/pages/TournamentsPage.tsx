@@ -51,6 +51,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     profile,
     isAdmin,
     canCreate,
+    createTournament,
     routeParam,
     can,
     isManagerOf,
@@ -191,7 +192,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const openCreateT = () => {
     setEditingT(null);
     setOrganizerQ('');
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     setTForm({
       name: '',
       venue: '',
@@ -199,10 +200,10 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       description: '',
       start_date: today,
       end_date: today,
-      reg_deadline: today + 'T23:59',
+      reg_deadline: '',
       courts: 4,
-      status: 'open',
-      promptpay_id: '081-234-5678',
+      status: 'draft',
+      promptpay_id: '',
       match_minutes: 30,
       rest_minutes: 15,
       shuttle: '',
@@ -233,7 +234,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       description: t.description,
       start_date: t.start_date,
       end_date: t.end_date,
-      reg_deadline: t.reg_deadline.length > 10 ? t.reg_deadline : (t.reg_deadline || new Date().toISOString().slice(0, 10)) + 'T23:59',
+      reg_deadline: t.reg_deadline && t.reg_deadline.length <= 10 ? t.reg_deadline + 'T23:59' : t.reg_deadline,
       courts: t.courts,
       status: t.status,
       promptpay_id: t.promptpay_id,
@@ -278,22 +279,35 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const handleSaveT = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tForm.name.trim() || savingT) return;
+    if (!editingT) {
+      if (!canCreate) return toast('กรุณาเข้าสู่ระบบด้วย LINE', 'err');
+      if (tForm.name.trim().length < 3 || !tForm.venue.trim()) return toast('กรอกชื่ออย่างน้อย 3 ตัวอักษรและระบุสถานที่', 'err');
+      setSavingT(true);
+      try {
+        let organizer_id: string | undefined;
+        if (isAdmin && organizerQ.trim()) {
+          const { data, error } = await sb.rpc('resolve_user', { p_q: organizerQ.trim() });
+          if (error || !data) return toast(error?.message || 'ไม่พบบัญชีผู้จัด', 'err');
+          organizer_id = data as string;
+        }
+        const id = await createTournament({
+          name: tForm.name.trim(), venue: tForm.venue.trim(), start_date: tForm.start_date, courts: tForm.courts, organizer_id,
+        });
+        if (id) {
+          setTSheetOpen(false);
+          navigate('mine');
+        }
+      } finally {
+        setSavingT(false);
+      }
+      return;
+    }
     // ชื่อลิงก์สั้น: ผู้ดูแลระบบเท่านั้นที่แก้ได้ (คนอื่นคงค่าเดิม)
     const shortV = isAdmin ? tForm.short_link.replace(/-+$/, '') : editingT?.short_link || '';
     const shortErr = isAdmin ? shortError(shortV) : '';
     if (shortErr) return toast(shortErr, 'err');
     if (tForm.live_url.trim() && !cleanLiveUrl(tForm.live_url)) return toast('ลิงก์ไลฟ์ต้องขึ้นต้นด้วย https://', 'err');
     if (isAdmin && shortV && state.tournaments.some((x) => x.id !== editingT?.id && (x.short_link || '').toLowerCase() === shortV)) return toast('ชื่อลิงก์สั้นนี้ถูกใช้แล้ว เลือกชื่ออื่น', 'err');
-    if (!editingT && !canCreate) return toast('เฉพาะผู้ดูแลระบบที่สร้างรายการได้', 'err');
-    // สร้างรายการใหม่: ผู้ดูแลระบบระบุชื่อ/อีเมลผู้จัด (ว่าง = ตัวเองเป็นผู้จัด)
-    let organizer_id: string | undefined;
-    if (!editingT && organizerQ.trim()) {
-      setSavingT(true);
-      const { data, error } = await sb.rpc('resolve_user', { p_q: organizerQ.trim() });
-      setSavingT(false);
-      if (error || !data) return toast(error?.message || 'ไม่พบบัญชีผู้จัด', 'err');
-      organizer_id = data as string;
-    }
     // ชื่อผู้จัดที่บัญชีอื่นใช้แล้ว ใช้ซ้ำไม่ได้ (ตรวจก่อนบันทึก)
     if (editingT && tForm.organizer_name.trim() && orgKey(tForm.organizer_name) !== orgKey(editingT.organizer_name)) {
       setSavingT(true);
@@ -302,7 +316,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       if (error || !data) return toast(error?.message || 'ชื่อผู้จัดนี้มีผู้ใช้แล้ว ใช้ชื่ออื่น หรือให้ผู้ดูแลระบบตั้งให้', 'err');
     }
     // ย้ายรูปโปสเตอร์ไป Storage ก่อนบันทึก (เก็บเป็นลิงก์ ไม่ยัดรูปลงฐานข้อมูล)
-    const tid = editingT?.id || crypto.randomUUID();
+    const tid = editingT.id;
     let posterList = tForm.posters;
     if (posterList.some((u) => u.startsWith('data:'))) {
       setSavingT(true);
@@ -314,7 +328,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     saveTournament({
       id: tid,
       ...tForm,
-      ...(organizer_id ? { organizer_id } : {}),
+      organizer_id: editingT.organizer_id,
       name: tForm.name.trim(),
       organizer_name: tForm.organizer_name.trim().replace(/\s+/g, ' '),
       short_link: shortV,
@@ -551,7 +565,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
                     <CatLine
                       t={t}
                       onManage={isOrganizer && can('cat_manage', t.id) ? () => openCategoryManager(t.id) : undefined}
-                      end={isOrganizer && can('tour_edit', t.id) ? (
+                      end={t.status !== 'draft' && can('tour_edit', t.id) ? (
                         <button type="button" onClick={() => openEditT(t)} aria-label={`แก้ไข ${t.name}`} className="min-h-[30px] min-w-[36px] flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600">
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -564,7 +578,11 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
 
                 {/* Action Row */}
                 <div className={done ? 'mx-4 my-2.5' : 'mx-4 mb-2.5 pt-2 border-t border-slate-100'}>
-                  <TourButtons t={t} />
+                  <TourButtons t={t} extra={t.status === 'draft' && can('tour_edit', t.id) ? (
+                    <button type="button" onClick={() => openEditT(t)} className="min-h-[44px] rounded-xl bg-blue-600 text-white text-sm font-bold">
+                      แก้ไขรายละเอียดรายการ
+                    </button>
+                  ) : undefined} />
                 </div>
               </article>
             );
@@ -633,7 +651,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         open={tSheetOpen}
         onClose={mode === 'info' && editingT ? () => { setTSheetOpen(false); setInfoTid(editingT.id); } : closeSheets}
         title={editingT ? 'แก้ไขรายการแข่งขัน' : 'สร้างรายการแข่งขันใหม่'}
-        subtitle="กำหนดชื่อรายการ สถานที่ จำนวนสนาม และเวลาแข่ง"
+        subtitle={editingT ? 'กำหนดชื่อรายการ สถานที่ จำนวนสนาม และเวลาแข่ง' : 'บันทึกเป็นฉบับร่าง เพิ่มรายละเอียดและเปิดรับสมัครได้ภายหลัง'}
         footer={
           <div className="flex items-center gap-2.5">
             {editingT && can('tour_delete', editingT.id) && (
@@ -659,15 +677,16 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             <button
               type="submit"
               form="t-form"
+              disabled={savingT}
               className="flex-[2] min-h-[46px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
             >
-              บันทึก
+              {savingT ? 'กำลังบันทึก…' : editingT ? 'บันทึก' : 'สร้างฉบับร่าง'}
             </button>
           </div>
         }
       >
         <form id="t-form" onSubmit={handleSaveT} className="space-y-4">
-          {!editingT && canCreate && (
+          {!editingT && isAdmin && (
             <label className="block space-y-1">
               <span className="text-xs font-semibold text-slate-700">บัญชีผู้จัด (อีเมล หรือชื่อที่แสดงในระบบ)</span>
               <UserPicker value={organizerQ} onChange={setOrganizerQ} placeholder="ว่าง = ตัวคุณเองเป็นผู้จัด · พิมพ์ชื่อแล้วเลือก" />
@@ -678,12 +697,34 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             <span className="text-xs font-semibold text-slate-700">ชื่อรายการแข่งขัน *</span>
             <input
               required
+              minLength={3} maxLength={120}
               value={tForm.name}
               onChange={(e) => setTForm({ ...tForm, name: e.target.value })}
               placeholder="เช่น MatchON Badminton Open 2026"
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:outline-none"
             />
           </label>
+          {!editingT ? (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">สนาม / สถานที่ *</span>
+                <input required maxLength={200} value={tForm.venue} onChange={(e) => setTForm({ ...tForm, venue: e.target.value })}
+                  placeholder="ชื่อสนามหรือสถานที่จัดแข่ง" className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm" />
+              </label>
+              <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+                <label className="block space-y-1 min-w-0">
+                  <span className="text-xs font-semibold text-slate-700">วันแข่งขัน *</span>
+                  <input required type="date" value={tForm.start_date} onChange={(e) => setTForm({ ...tForm, start_date: e.target.value })}
+                    className="w-full min-w-0 min-h-[44px] px-2 rounded-xl border border-slate-200 text-sm" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-slate-700">จำนวนสนาม *</span>
+                  <input required type="number" min={1} max={20} value={tForm.courts || ''} onChange={(e) => setTForm({ ...tForm, courts: Number(e.target.value) })}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm" />
+                </label>
+              </div>
+            </>
+          ) : <>
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">ชื่อผู้จัดที่แสดง (ชมรม/ทีมงาน)</span>
             <input
@@ -918,6 +959,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               สลับสถานะเปิด / ปิดรับสมัครทันที
             </button>
           )}
+          </>}
         </form>
       </ResponsiveSheet>
 

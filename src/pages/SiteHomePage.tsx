@@ -4,7 +4,7 @@ import { useMatchON } from '../context/MatchONContext';
 import { isByeMatch, tourStage, byNearestDate, fmtRange } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
 import { QrCodeSvg } from '../components/UiKit';
-import { ADMIN_CONTACT_URL } from '../lib/line';
+import { ADMIN_CONTACT_URL, startLineLogin } from '../lib/line';
 
 const FACEBOOK_URL = 'https://www.facebook.com/share/1HAS4WNLEA/';
 import { PosterStrip } from './PostersPage';
@@ -145,7 +145,28 @@ const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title
 ];
 
 export function SiteHomePage() {
-  const { state, navigate, setActiveTid, can, canCreate } = useMatchON();
+  const { state, navigate, setActiveTid, can, canCreate, toast } = useMatchON();
+  const [loggingIn, setLoggingIn] = React.useState(false);
+  React.useEffect(() => {
+    if (!canCreate) return;
+    const until = Number(sessionStorage.getItem('matchon.createAfterLine'));
+    sessionStorage.removeItem('matchon.createAfterLine');
+    if (until > Date.now()) navigate('tournaments', { filter: 'create' });
+  }, [canCreate, navigate]);
+
+  const startCreate = async () => {
+    if (canCreate) return navigate('tournaments', { filter: 'create' });
+    setLoggingIn(true);
+    try {
+      sessionStorage.setItem('matchon.createAfterLine', String(Date.now() + 600000));
+      await startLineLogin();
+    } catch (e: any) {
+      sessionStorage.removeItem('matchon.createAfterLine');
+      toast(e?.message || 'เข้าสู่ระบบ LINE ไม่สำเร็จ', 'err');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
   const ts = state.tournaments;
   const regs = state.registrations.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected');
   const matches = state.matches.filter((m) => !isByeMatch(m));
@@ -290,15 +311,12 @@ export function SiteHomePage() {
       <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
         <h3 className="font-display text-lg font-bold leading-relaxed text-slate-900 sm:text-2xl">พร้อมจัดทัวร์นาเมนต์ครั้งต่อไปของคุณแล้วหรือยัง?</h3>
         <p className="mt-2 text-sm leading-relaxed text-slate-500 sm:text-base">เริ่มต้นสร้างรายการแข่ง เปิดรับสมัคร และใช้ระบบสกอร์สดได้ในไม่กี่นาที</p>
-        <a
-          href={canCreate ? '?p=tournaments' : ADMIN_CONTACT_URL}
-          target={canCreate ? undefined : '_blank'}
-          rel="noopener noreferrer"
-          onClick={canCreate ? (e) => { e.preventDefault(); navigate('tournaments', { filter: 'create' }); } : undefined}
+        <button type="button" disabled={loggingIn} onClick={startCreate}
           className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#155dfc] px-3 py-3 font-display font-bold text-white transition-colors hover:bg-[#1447e6]"
         >
-          สร้างทัวร์นาเมนต์ฟรี <ArrowRight className="h-5 w-5" />
-        </a>
+          {loggingIn ? 'กำลังเข้าสู่ระบบ LINE…' : 'สร้างทัวร์นาเมนต์ฟรี'} <ArrowRight className="h-5 w-5" />
+        </button>
+        {!canCreate && <p className="mt-2 text-center text-xs text-slate-600">เข้าสู่ระบบด้วย LINE ก่อนสร้างรายการ</p>}
       </section>
 
       <section className="py-2">
