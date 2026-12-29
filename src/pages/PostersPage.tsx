@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, CalendarDays, ExternalLink, ImagePlus, MapPin, Pencil, Plus, Search, Share2, Trash2, X } from 'lucide-react';
+import { useCatalogState, useCatalogView } from '../lib/catalogView';
 import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider, PosterZoom, ResponsiveSheet } from '../components/UiKit';
 import { ScrollLock } from '../lib/scrollLock';
@@ -125,10 +126,11 @@ export function PosterStrip() {
 export function PostersPage() {
   const { state, isAdmin, toast } = useMatchON();
   const { rows, loading } = useBoard();
-  const [q, setQ] = React.useState('');
-  const [mon, setMon] = React.useState('');
-  const [prov, setProv] = React.useState('');
-  const [cat, setCat] = React.useState('');
+  const { values, stripRef } = useCatalogView('posters', !loading);
+  const [q, setQ] = useCatalogState(values, 'q', '');
+  const [mon, setMon] = useCatalogState(values, 'mon', '');
+  const [prov, setProv] = useCatalogState(values, 'prov', '');
+  const [cat, setCat] = useCatalogState(values, 'cat', '');
   const [open, setOpen] = React.useState<BoardItem | null>(null);
   const [adding, setAdding] = React.useState(false);
   const all = React.useMemo(() => mergeBoard(state.tournaments, rows), [state.tournaments, rows]);
@@ -159,7 +161,7 @@ export function PostersPage() {
           </div>
         </div>
         {cats.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             {['', ...cats].map((c) => (
               <button key={c || 'all'} type="button" onClick={() => setCat(c)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${cat === c ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
                 {c ? <><span aria-hidden>{catStyle(c).icon}</span>{c} <span className="opacity-60 tabular-nums">{all.filter((x) => x.category === c).length}</span></> : <>ทุกประเภท <span className="opacity-60 tabular-nums">{all.length}</span></>}

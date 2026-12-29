@@ -44,18 +44,24 @@ if (typeof window !== 'undefined') {
   });
 }
 
-const Fallback = () => <div className="p-10 text-center text-sm text-slate-500">กำลังโหลด…</div>;
+const Fallback = () => (
+  <div role="status" className="space-y-3 p-4 motion-safe:animate-pulse">
+    <span className="sr-only">กำลังโหลดข้อมูล…</span>
+    <div className="h-5 w-2/5 rounded-lg bg-slate-200" />
+    <div className="h-24 rounded-2xl bg-slate-100" />
+  </div>
+);
 
 function RouteSwitch() {
-  const { route, loading, loadFailed, reload, isAdmin } = useMatchON();
+  const { route, loading, loadFailed, reload, isAdmin, profile } = useMatchON();
   if (loadFailed && loading) return <div className="p-10 text-center text-sm">โหลดข้อมูลไม่สำเร็จ <button type="button" className="font-bold text-blue-700" onClick={() => void reload()}>ลองอีกครั้ง</button></div>;
-  if (loading) return <div className="p-10 text-center text-sm text-slate-500">กำลังโหลดข้อมูล…</div>;
+  if (loading) return <Fallback />;
 
   switch (route) {
     case 'dashboard':
       return isAdmin ? <DashboardPage /> : <TournamentHomePage />;
     case 'tournaments':
-      return <TournamentsPage />;
+      return <TournamentsPage key={`list:${profile?.id || 'guest'}`} />;
     case 'register':
       return <RegisterPage />;
     case 'my':
@@ -99,9 +105,9 @@ function RouteSwitch() {
     case 'me':
       return <MePage />;
     case 'ranking':
-      return <RankingPage />;
+      return <RankingPage key={profile?.id} />;
     case 'posters':
-      return <PostersPage />;
+      return <PostersPage key={profile?.id} />;
     case 'site':
       return <SiteHomePage />;
     case 'roster':
