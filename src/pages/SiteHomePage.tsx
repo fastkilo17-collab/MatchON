@@ -237,7 +237,7 @@ export function SiteHomePage() {
             {featured.map((t) => {
               return (
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[86%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
-                  <PosterHeader t={t} />
+                  <PosterHeader t={t} statusOnTop />
                   <div className="px-4 pt-3 pb-2 space-y-2.5 flex-1">
                     <CatLine t={t} onManage={state.role === 'organizer' && can('cat_manage', t.id) ? () => { setActiveTid(t.id); navigate('cats'); } : undefined} />
                     <RegMeter t={t} />
@@ -315,11 +315,11 @@ export function SiteHomePage() {
           </div>
         </div>
       </section>
-      <footer className="border-t border-white/15 pt-4 text-center text-[11px] leading-relaxed text-zinc-300">
+      </div>
+      <footer className="text-center text-[11px] leading-relaxed text-slate-600">
         <div>© {new Date().getFullYear()} MatchON · Badminton Tournament Platform</div>
         <div>สงวนลิขสิทธิ์ · All rights reserved</div>
       </footer>
-      </div>
     </div>
   );
 }

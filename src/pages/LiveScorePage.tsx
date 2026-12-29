@@ -239,7 +239,7 @@ export function LiveScorePage() {
           return (
             <div
               key={court.id}
-              className={`rounded-2xl border p-2.5 flex flex-col justify-between gap-1.5 bg-white ${
+              className={`rounded-2xl border p-2.5 flex flex-col justify-between gap-1.5 bg-white ${!m ? 'self-start' : ''} ${
                 liveM ? 'border-blue-200 shadow-sm' : 'border-slate-200/80'
               }`}
             >
@@ -417,7 +417,7 @@ export function LiveScorePage() {
                   )}
                 </>
               ) : (
-                <div className="py-10 text-center text-xs text-slate-400">
+                <div className="py-2 text-center text-xs text-slate-500">
                   ยังไม่มีแมตช์ลงสนาม {court.no} ในขณะนี้
                 </div>
               )}

@@ -114,17 +114,21 @@ export function VenueLine({ t }: { t: Tournament }) {
 }
 
 /** ชื่อ สถานะ สนาม ทับบนโปสเตอร์ของการ์ดรายการ (การ์ดสูงพอดีกับข้อความ) */
-export function PosterHeader({ t, mark, afterDate }: { t: Tournament; mark?: React.ReactNode; afterDate?: React.ReactNode }) {
+export function PosterHeader({ t, mark, afterDate, statusOnTop = false }: { t: Tournament; statusOnTop?: boolean; mark?: React.ReactNode; afterDate?: React.ReactNode }) {
   const img = t.posters?.[0] || t.poster;
   return (
     <div className="relative h-[10.625rem] shrink-0 flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
       {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
       <div className="absolute inset-0 bg-gradient-to-t from-[#061a42]/95 via-[#061a42]/70 via-45% to-[#061a42]/10" />
-      <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5"><DateChip t={t} small />{afterDate}</div>
+      <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5">{statusOnTop ? <StageBadge t={t} className="shadow-md" /> : <DateChip t={t} small />}{afterDate}</div>
       {mark}
       <div className="relative px-4 pb-3 space-y-1 text-white">
         <h4 className="font-display text-lg font-bold leading-snug line-clamp-2 drop-shadow">{t.name}</h4>
-        <div className="flex items-center gap-2"><StageBadge t={t} /></div>
+        {statusOnTop ? (
+          <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-white tabular-nums drop-shadow">
+            <CalendarDays className="w-4 h-4 shrink-0" />{fmtRange(t.start_date, t.end_date) || 'ยังไม่กำหนดวัน'}
+          </div>
+        ) : <div className="flex items-center gap-2"><StageBadge t={t} /></div>}
         <div className="flex items-center gap-2 text-xs text-white/90 min-w-0"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t.venue || 'ไม่ระบุสนาม'} · <span className="tabular-nums">{t.courts} สนาม</span>{t.shuttle ? ` | ลูก ${t.shuttle}` : ''}</span></div>
       </div>
     </div>
