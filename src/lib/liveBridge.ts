@@ -15,6 +15,7 @@ const rand = (n: number) =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 
 export interface FbCourt {
+  hidden?: boolean;
   courtNo: number;
   status: string;
   matchCode?: string;
@@ -301,9 +302,10 @@ export function useLiveBridge(a: Args) {
     const gone = Object.keys(fb).map(Number).filter((no) => fb[no] && !known.has(no));
     if (!gone.length) return;
     gone.forEach((no) => { delete lastSig.current[no]; });
+    const liveId = cfg.current.live_id;
     const done = FB.current.removeCourts
-      ? FB.current.removeCourts(cfg.current.live_id, gone)
-      : Promise.all(gone.map((no) => FB.current.updateCourt(cfg.current.live_id, no, (c: any) => { c.hidden = true; c.status = 'READY'; })));
+      ? FB.current.removeCourts(liveId, gone)
+      : Promise.all(gone.map((no) => FB.current.updateCourt(liveId, no, (c: any) => { c.hidden = true; c.status = 'READY'; })));
     Promise.resolve(done).catch(() => { /* retry on next change */ });
   }, [courts, fb, bridgeOn, fbLoaded, canWrite]);
 
