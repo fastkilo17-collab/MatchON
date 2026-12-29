@@ -46,13 +46,15 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
               <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
               <div className="relative pointer-events-none flex flex-col justify-center gap-2 px-3 min-[360px]:px-5 pt-3.5 pb-6 sm:p-8 w-full text-white">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
-                <h3 className="mt-2 max-w-[82%] font-display text-[1.375rem] sm:text-[2rem] font-extrabold leading-tight line-clamp-3 drop-shadow">
+                <div className="mt-2 min-h-[3.4375rem] sm:min-h-[5rem] flex flex-col justify-end">
+                <h3 className="max-w-[82%] font-display text-[1.375rem] sm:text-[2rem] font-extrabold leading-tight line-clamp-3 drop-shadow">
                   {parts.map((p, x) => (/^#\d+$/.test(p) ? <em key={x} className="text-sky-300">{p}</em> : p))}
                 </h3>
+                </div>
                 <div className="max-w-[82%] flex items-start gap-2 text-xs sm:text-sm text-white/90"><MapPin className="w-4 h-4 shrink-0" /><span className="line-clamp-2">{t.venue || 'ไม่ระบุสนาม'}</span></div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-white/90"><CalendarDays className="w-4 h-4 shrink-0" /> <span>{date || 'ยังไม่กำหนดวัน'}</span></div>
-                  <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => (open ? navigate('register', { regTid: t.id }) : onOpen(t))} className="pointer-events-auto shrink-0 min-h-[38px] px-3 sm:px-5 rounded-xl bg-white text-blue-800 text-sm font-bold shadow-md inline-flex items-center gap-1 sm:gap-2 whitespace-nowrap">
+                  <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => (open ? navigate('register', { regTid: t.id }) : onOpen(t))} className="pointer-events-auto shrink-0 min-h-[32px] px-3 sm:px-5 rounded-xl bg-white text-blue-800 text-sm font-bold shadow-md inline-flex items-center gap-1 sm:gap-2 whitespace-nowrap">
                     {open ? 'สมัครแข่งขัน' : 'ดูรายการ'} <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -62,7 +64,7 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
         })}
       </div>
       {n > 1 && (
-        <div className="absolute bottom-2.5 left-3 min-[360px]:left-5 sm:left-8 flex gap-1.5">
+        <div className="absolute bottom-2.5 inset-x-0 mx-auto w-fit flex gap-1.5">
           {items.map((t, k) => (
             <button key={t.id} type="button" aria-label={`สไลด์ ${k + 1}`} onClick={() => setI(k)} className={`h-2 rounded-full transition-all ${k === cur ? 'w-5 bg-white' : 'w-2 bg-white/50'}`} />
           ))}
