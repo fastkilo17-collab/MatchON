@@ -108,6 +108,14 @@ function NotificationBell() {
   const regById = new Map(state.registrations.map((r) => [r.id, r]));
   const relevant = state.notifications.filter((n) => isAdmin || !!regById.get(n.registration_id)?.is_mine || (n.tournament_id === activeTournament?.id && isManagerOf(n.tournament_id)));
   const tName = (id: string) => state.tournaments.find((t) => t.id === id)?.name || '';
+  const catLabel = (regId: string) => {
+    const name = state.categories.find((c) => c.id === regById.get(regId)?.category_id)?.name;
+    return name ? ` : รุ่น ${name.replace(/^รุ่น\s*/, '')}` : '';
+  };
+  // ข้อความเก่าที่บันทึกไว้แล้ว: แสดงเป็นข้อความใหม่เฉพาะใบสมัครที่ชำระแล้ว
+  const bodyOf = (n: { body: string; registration_id: string }) =>
+    n.body === 'ผู้จัดอนุมัติใบสมัครของคุณเรียบร้อยแล้ว' && regById.get(n.registration_id)?.pay_status === 'paid'
+      ? 'ชำระเงินเรียบร้อย ผู้จัดยืนยันสิทธิ์เข้าแข่งขันแล้วค่ะ' : n.body;
   const list = [...relevant].filter((n) => new Date(n.created_at).getTime() > cleared.at && !cleared.ids.includes(n.id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).filter((n) => {
     // แจ้งเตือนเดียวกันที่ส่งให้ทั้ง 2 ทีม (ผู้จัดเห็นทั้งคู่) แสดงเพียงข้อความเดียว
     const k = `${n.title}|${n.body}|${(n.created_at || '').slice(0, 19)}`;
@@ -142,8 +150,8 @@ function NotificationBell() {
               <li key={n.id} className="py-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900">{n.title}</div>
-                  <div className="text-xs text-slate-600 mt-0.5 break-words">{n.body}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5 break-words">{[tName(n.tournament_id), regById.get(n.registration_id) && teamName(regById.get(n.registration_id)!)].filter(Boolean).join(' · ')}</div>
+                  <div className="text-xs text-slate-600 mt-0.5 break-words">{bodyOf(n)}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5 break-words">{[tName(n.tournament_id), regById.get(n.registration_id) && teamName(regById.get(n.registration_id)!)].filter(Boolean).join(' · ')}{catLabel(n.registration_id)}</div>
                 </div>
                 <span className="text-[11px] text-slate-400 tabular-nums shrink-0 text-right">{fmtDate(n.created_at)}<br />{fmtTime(n.created_at)}</span>
                 <button type="button" aria-label="ลบข้อความนี้" onClick={() => saveCleared({ ...cleared, ids: [...cleared.ids, n.id] })} className="shrink-0 w-8 h-8 grid place-items-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50">✕</button>

@@ -114,10 +114,10 @@ function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; 
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => onGo(t, 'schedule')} className="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                  <button type="button" onClick={() => onGo(t, 'schedule')} className="min-h-[32px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
                     <CalendarDays className="w-4 h-4" /> ตารางแข่ง
                   </button>
-                  <button type="button" onClick={() => onGo(t, 'live')} className="min-h-[44px] rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                  <button type="button" onClick={() => onGo(t, 'live')} className="min-h-[32px] rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap">
                     <Activity className="w-4 h-4" /> ดูคะแนนสด
                   </button>
                 </div>

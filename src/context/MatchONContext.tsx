@@ -918,7 +918,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           const cat = prev.categories.find((c) => c.id === (patch.category_id ?? target.category_id));
           const settled = (patch.pay_status ?? target.pay_status) === 'paid' || catTotal(cat) === 0;
           let msg: [string, string] | null = null;
-          if (status === 'confirmed' && settled && (statusChanged || paidNow)) msg = ['ยืนยันสิทธิ์เข้าแข่งขันแล้ว', 'ผู้จัดอนุมัติใบสมัครของคุณเรียบร้อยแล้ว'];
+          if (status === 'confirmed' && settled && (statusChanged || paidNow)) msg = ['ยืนยันสิทธิ์เข้าแข่งขันแล้ว', catTotal(cat) === 0 ? 'ผู้จัดยืนยันสิทธิ์เข้าแข่งขันแล้วค่ะ' : 'ชำระเงินเรียบร้อย ผู้จัดยืนยันสิทธิ์เข้าแข่งขันแล้วค่ะ'];
           else if (status === 'confirmed' && statusChanged) msg = ['ประเมิน ผ่าน', 'สามารถชำระเงินเพื่อยืนยันสิทธิ์ได้เลยค่ะ'];
           else if (status === 'waitlist' && statusChanged) msg = ['ประเมิน ผ่าน สำรอง', 'รอประกาศเรียกสำรองชำระเงินเพื่อยืนยันสิทธิ์'];
           if (msg) {

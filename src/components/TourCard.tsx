@@ -9,7 +9,7 @@ import type { Tournament, TournamentStatus } from '../types/matchon';
 
 export const STAGE_TONE: Record<TournamentStatus, string> = {
   open: 'bg-emerald-50 text-emerald-700',
-  live: 'bg-red-50 text-red-600',
+  live: 'bg-red-600 text-white',
   announced: 'bg-blue-50 text-blue-700',
   closed: 'bg-amber-50 text-amber-700',
   finished: 'bg-slate-100 text-slate-600',
@@ -83,8 +83,8 @@ export function ModelButton({ t, small = false }: { t: Tournament; small?: boole
   );
 }
 
-const BTN = 'w-full min-h-[44px] px-3.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap';
-const LIVE_BTN = 'w-full min-h-[44px] rounded-xl text-sm font-bold transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap';
+const BTN = 'w-full min-h-[32px] px-3.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap';
+const LIVE_BTN = 'w-full min-h-[32px] rounded-xl text-sm font-bold transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap';
 
 /** ปุ่มทางลัดตามสถานะ: เปิดรับ→สมัคร / ปิดรับ→สาย+ตาราง / ถึงวันแข่ง→คะแนนสด / จบ→ผลการแข่งขัน */
 export function TourButtons({ t, extra }: { t: Tournament; extra?: React.ReactNode }) {
