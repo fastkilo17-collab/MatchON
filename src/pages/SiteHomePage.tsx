@@ -75,17 +75,17 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
 }
 
 /** การ์ดรายการกำลังแข่ง (หลายรายการ = ปัดเลื่อนสไลด์) */
-function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; onGo: (t: Tournament, route: 'schedule' | 'live') => void }) {
+function LiveCards({ open, scrollOnOpen, items, onGo }: { open: boolean; scrollOnOpen: boolean; items: Tournament[]; onGo: (t: Tournament, route: 'schedule' | 'live') => void }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const wasOpen = React.useRef(open);
   React.useEffect(() => {
     const expanded = open && !wasOpen.current;
     wasOpen.current = open;
-    if (!expanded) return;
+    if (!expanded || !scrollOnOpen) return;
     // เลื่อนจอเฉพาะเมื่อผู้ใช้กดกางเอง
     const id = window.setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 520);
     return () => window.clearTimeout(id);
-  }, [open]);
+  }, [open, scrollOnOpen]);
   const many = items.length > 1;
   return (
     <div ref={ref} inert={!open} className={`-mx-4 sm:mx-0 scroll-mb-24 grid transition-[grid-template-rows,opacity,margin] duration-500 ease-in-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 !mt-0'}`}>
@@ -166,7 +166,14 @@ export function SiteHomePage() {
   const recommended = sorted.filter((t) => t.featured && (t.end_date || t.start_date || '9999') >= todayTh).slice(0, 8);
   // รายการที่กำลังแข่งสด (มีแมตช์ live หรืออยู่ในช่วงวันแข่ง)
   const liveTours = sorted.filter((t) => stage(t) === 'live' || t.summary?.live || state.matches.some((m) => m.tournament_id === t.id && m.status === 'live'));
-  const [liveOpen, setLiveOpen] = React.useState(true);
+  const [liveOpen, setLiveOpen] = React.useState(false);
+  const [liveManual, setLiveManual] = React.useState(false);
+  React.useEffect(() => {
+    if (liveManual) return;
+    // App แสดงหน้านี้เมื่อโหลดข้อมูลเสร็จ ให้เห็นสถานะพับก่อนเริ่มแอนิเมชัน
+    const id = window.setTimeout(() => setLiveOpen(true), 200);
+    return () => window.clearTimeout(id);
+  }, [liveManual]);
 
   const openT = (t: Tournament) => {
     setActiveTid(t.id);
@@ -195,7 +202,7 @@ export function SiteHomePage() {
             <Trophy className="w-5 h-5 text-amber-500" /> อันดับนักกีฬา
           </button>
           <div className="relative">
-            <button type="button" onClick={() => setLiveOpen((v) => !v)} aria-expanded={liveOpen} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
+            <button type="button" onClick={() => { setLiveManual(true); setLiveOpen((v) => !v); }} aria-expanded={liveOpen} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
               <Radio className="w-5 h-5 text-red-500" /> ดูคะแนนสด
               {liveTours.length > 0 && (
                 <span aria-label={`${liveTours.length} รายการกำลังแข่ง`} className="absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white tabular-nums shadow">{liveTours.length}</span>
@@ -205,7 +212,7 @@ export function SiteHomePage() {
         </div>
 
         {/* กางทุกครั้งที่เข้าหน้าแรก กด "ดูคะแนนสด" เพื่อพับหรือกาง */}
-        <LiveCards open={liveOpen} items={liveTours} onGo={(t, route) => { setActiveTid(t.id); navigate(route); }} />
+        <LiveCards open={liveOpen} scrollOnOpen={liveManual} items={liveTours} onGo={(t, route) => { setActiveTid(t.id); navigate(route); }} />
       </div>
 
       {/* Stats */}
