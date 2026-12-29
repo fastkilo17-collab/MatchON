@@ -352,7 +352,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       applyLoaded(l);
       // โปสเตอร์ (ไฟล์ใหญ่) โหลดตามหลัง: เติมทั้งในสถานะและตัวเทียบ synced พร้อมกัน เพื่อไม่ให้ถูกมองเป็นการแก้ไข
       const need = l.data.tournaments.filter((t) => t.posters === undefined &&
-        (l.scope === 'all' || l.scope === 'manage' || l.scope === 'catalog' || l.scope === t.id)).map((t) => t.id);
+        (l.scope === 'all' || l.scope === 'manage' || (l.scope === 'catalog' && !t.archived_at) || l.scope === t.id)).map((t) => t.id);
       if (need.length) {
         void loadPosters(need).then((pm) => {
           if (profileRef.current?.id !== p?.id) return;

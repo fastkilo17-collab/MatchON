@@ -41,7 +41,9 @@ export type NavRoute =
   | 'admin';
 
 export interface Tournament {
-  summary?: { total: number; live: number; pending: number; teams: number };
+  archived_at?: string | null;
+  archive_hold?: boolean;
+  summary?: { total: number; live: number; pending: number; teams: number; archived_at?: string | null };
   id: string;
   slug: string;
   short_link?: string;

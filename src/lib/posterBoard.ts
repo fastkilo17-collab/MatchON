@@ -70,7 +70,7 @@ export async function uploadBoardImage(file: File): Promise<string> {
 export function mergeBoard(tours: Tournament[], rows: BoardRow[]): BoardItem[] {
   const today = todayTh();
   const a: BoardItem[] = tours
-    .filter((t) => t.status !== 'draft' && (t.posters?.[0] || t.poster))
+    .filter((t) => !t.archived_at && t.status !== 'draft' && (t.posters?.[0] || t.poster))
     .map((t) => ({
       key: `t:${t.id}`, kind: 'matchon' as const, id: t.id, title: t.name,
       poster: (t.posters?.[0] || t.poster) as string,

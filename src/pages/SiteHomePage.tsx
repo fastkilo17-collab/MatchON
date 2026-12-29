@@ -155,7 +155,7 @@ export function SiteHomePage() {
   const summarized = ts.length > 0 && ts.every((t) => t.summary);
   const liveNow = summarized ? ts.reduce((n, t) => n + t.summary!.live, 0) : matches.filter((m) => m.status === 'live').length;
   const stage = (t: Tournament) => tourStage(t, state.matches);
-  const sorted = [...ts].filter((t) => t.status !== 'draft').sort(byNearestDate);
+  const sorted = ts.filter((t) => !t.archived_at && t.status !== 'draft').sort(byNearestDate);
   const featured = sorted.filter((t) => ['live', 'open', 'closed', 'announced'].includes(stage(t))).slice(0, 6);
   // รายการแนะนำ: เฉพาะรายการที่ผู้ดูแลเว็บติดดาวไว้
   const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);

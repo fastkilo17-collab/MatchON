@@ -11,6 +11,7 @@ const mod = { exports: {} };
 const { createRequire } = await import('node:module');
 const calls = [];
 let legacy = false;
+let archived = false;
 let fail = false;
 const tournaments = [
   { id: 'a', short_link: 'cup', organizer_id: 'owner', status: 'open' },
@@ -23,9 +24,10 @@ globalThis.fetch = async (url, options) => {
   calls.push({ name, q });
   const response = (data, status = 200) => Response.json(data, { status });
   if (name === 'tournaments') return response(tournaments);
+  if (name === 'tournament_archive') return response(archived ? [{ tournament_id: 'b', archived_at: '2026-12-29' }, { tournament_id: 'a', archived_at: null }] : []);
   if (name === 'rpc/tournament_summaries') {
     if (legacy) return response({ code: 'PGRST202' }, 404);
-    return response({ a: { teams: 9, total: 3, live: 1, pending: 2 }, b: { teams: 4, total: 1, live: 0, pending: 0 } });
+    return response({ a: { teams: 9, total: 3, live: 1, pending: 2 }, b: { teams: 4, total: 1, live: 0, pending: 0, archived_at: archived ? '2026-12-29' : null } });
   }
   if (name === 'matches') {
     if (q.status === 'eq.live') return response([{ tournament_id: 'a' }, { tournament_id: 'a' }]);
@@ -63,6 +65,27 @@ test('catalog uses a single summary RPC and no full match, court or roster queri
   assert.equal(scope, 'catalog');
   assert.equal(data.tournaments[0].summary.teams, 9);
   assert.deepEqual(calls.map((c) => c.name).sort(), ['categories', 'rpc/tournament_summaries', 'tournament_rules', 'tournaments']);
+});
+
+test('archived entries keep counts but defer details until opening results', async () => {
+  archived = true;
+  try {
+    calls.length = 0;
+    const { data } = await loadAll(null, 'catalog');
+    assert.equal(data.tournaments[1].archived_at, '2026-12-29');
+    assert.equal(data.tournaments[1].summary.teams, 4);
+    for (const c of calls.filter((c) => ['categories', 'tournament_rules'].includes(c.name))) {
+      assert.equal(c.q.tournament_id, 'in.(a)');
+    }
+    calls.length = 0;
+    const detail = await loadAll(null, { id: 'b' });
+    assert.equal(detail.scope, 'b');
+    assert.ok(calls.some((c) => c.name === 'matches' && c.q.tournament_id === 'eq.b'));
+    const admin = await loadAll({ id: 'admin', role: 'super_admin' }, 'catalog');
+    assert.equal(admin.data.tournaments[0].archive_hold, true);
+    assert.equal(admin.data.tournaments[1].archived_at, '2026-12-29');
+    assert.equal(admin.data.matches.length, 1003);
+  } finally { archived = false; }
 });
 
 test('short link loads only selected tournament and pages beyond 1000 matches', async () => {
