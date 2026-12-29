@@ -252,18 +252,18 @@ export function SiteHomePage() {
         )}
       </section>
 
-      <div className="-mx-4 px-4 py-4 space-y-6 bg-slate-50 sm:mx-0 sm:rounded-3xl">
+      <div className="-mx-4 px-4 pt-5 pb-6 space-y-6 bg-zinc-800 sm:mx-0 sm:rounded-3xl">
       {/* Hero */}
-      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-bl from-teal-100 via-teal-50 to-white px-4 py-7 text-center sm:px-12 sm:py-14">
+      <section className="relative isolate overflow-hidden rounded-3xl border-2 border-blue-300 bg-gradient-to-br from-blue-600 via-blue-700 to-blue-950 text-white shadow-lg px-4 py-7 text-center sm:px-12 sm:py-14">
         <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-5" style={{
-          backgroundImage: 'linear-gradient(#0f766e 1px, transparent 1px), linear-gradient(90deg, #0f766e 1px, transparent 1px)',
+          backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
           backgroundSize: '44px 44px',
         }} />
-        <h2 className="font-display text-[clamp(22px,7.4vw,48px)] font-extrabold leading-[1.35] tracking-tight text-slate-900">
+        <h2 className="font-display text-[clamp(22px,7.4vw,48px)] font-extrabold leading-[1.35] tracking-tight text-white">
           จัดการและติดตามการ<br />แข่งขันแบดมินตัน<br />
-          <span className="text-teal-700">แบบเรียลไทม์</span>
+          <span className="text-blue-100">แบบเรียลไทม์</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-xl text-balance text-[13px] leading-relaxed text-slate-600 sm:text-lg">
+        <p className="mx-auto mt-4 max-w-xl text-balance text-[13px] leading-relaxed text-white/90 sm:text-lg">
           รวมทุกรายการแข่งขัน ตารางลงคอร์ต สายการแข่งขัน และสกอร์บอร์ดสดไว้ในที่เดียว ใช้งานง่ายสบายตาทั้งบนมือถือผู้เล่นและจอทีวีหน้าสนาม
         </p>
       </section>
@@ -271,9 +271,9 @@ export function SiteHomePage() {
       {/* Features */}
       <section className="space-y-5">
         <div className="space-y-2 text-center">
-          <p className="font-display text-xs font-bold tracking-widest text-teal-700 sm:text-sm">WHY MATCHON</p>
-          <h3 className="font-display text-[clamp(17px,5.4vw,32px)] font-extrabold tracking-tight text-slate-900">ออกแบบเพื่อสนามแบดมินตันจริง</h3>
-          <p className="mx-auto max-w-xl text-balance text-[13px] leading-relaxed text-slate-500 sm:text-base">ลดความวุ่นวายหน้าเคาน์เตอร์ เพิ่มความสนุกและชัดเจนให้ผู้เล่นทุกคน</p>
+          <p className="font-display text-xs font-bold tracking-widest text-blue-200 sm:text-sm">WHY MATCHON</p>
+          <h3 className="font-display text-[clamp(17px,5.4vw,32px)] font-extrabold tracking-tight text-white">ออกแบบเพื่อสนามแบดมินตันจริง</h3>
+          <p className="mx-auto max-w-xl text-balance text-[13px] leading-relaxed text-zinc-200 sm:text-base">ลดความวุ่นวายหน้าเคาน์เตอร์ เพิ่มความสนุกและชัดเจนให้ผู้เล่นทุกคน</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           {FEATURES.map((f) => (
@@ -295,7 +295,7 @@ export function SiteHomePage() {
           target={canCreate ? undefined : '_blank'}
           rel="noopener noreferrer"
           onClick={canCreate ? (e) => { e.preventDefault(); navigate('tournaments', { filter: 'create' }); } : undefined}
-          className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-teal-700 px-3 py-3 font-display font-bold text-white transition-colors hover:bg-teal-800"
+          className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#155dfc] px-3 py-3 font-display font-bold text-white transition-colors hover:bg-[#1447e6]"
         >
           สร้างทัวร์นาเมนต์ฟรี <ArrowRight className="h-5 w-5" />
         </a>
@@ -304,7 +304,7 @@ export function SiteHomePage() {
       <section className="py-2">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="hidden sm:block bg-white p-2 rounded-xl shrink-0"><QrCodeSvg value={ADMIN_CONTACT_URL} size={104} /></div>
-          <div className="text-xs text-slate-600">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดไอคอนด้านล่าง</span></div>
+          <div className="text-xs text-zinc-200">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดไอคอนด้านล่าง</span></div>
           <div className="flex items-center gap-3">
             <a href={ADMIN_CONTACT_URL} target="_blank" rel="noopener noreferrer" aria-label="เพิ่มเพื่อนไลน์ admin" title="LINE" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#06C755] shadow active:scale-95 transition">
               <svg viewBox="0 0 24 24" width="28" height="28" fill="#fff" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 3.96 3.55 7.28 8.35 7.92.33.07.77.22.88.5.1.25.07.65.03.9l-.14.85c-.04.25-.2.99.87.54 1.07-.45 5.78-3.4 7.89-5.82C21.3 14.3 22 12.75 22 11c0-4.42-4.48-8-10-8Zm-3.6 10.2H6.3a.5.5 0 0 1-.5-.5V9.1a.5.5 0 0 1 1 0v3.1h1.6a.5.5 0 0 1 0 1Zm2.2-.5a.5.5 0 0 1-1 0V9.1a.5.5 0 0 1 1 0v3.6Zm5.1 0a.5.5 0 0 1-.9.3l-1.9-2.6v2.3a.5.5 0 0 1-1 0V9.1a.5.5 0 0 1 .9-.3l1.9 2.6V9.1a.5.5 0 0 1 1 0v3.6Zm3.2-2.1a.5.5 0 0 1 0 1h-1.1v.6h1.1a.5.5 0 0 1 0 1h-1.6a.5.5 0 0 1-.5-.5V9.1a.5.5 0 0 1 .5-.5h1.6a.5.5 0 0 1 0 1h-1.1v1Z"/></svg>
@@ -315,10 +315,10 @@ export function SiteHomePage() {
           </div>
         </div>
       </section>
-      </div>
-      <div className="text-center text-[11px] leading-relaxed text-slate-400">
+      <footer className="border-t border-white/15 pt-4 text-center text-[11px] leading-relaxed text-zinc-300">
         <div>© {new Date().getFullYear()} MatchON · Badminton Tournament Platform</div>
         <div>สงวนลิขสิทธิ์ · All rights reserved</div>
+      </footer>
       </div>
     </div>
   );
