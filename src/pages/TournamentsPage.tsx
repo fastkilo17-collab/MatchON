@@ -51,6 +51,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     profile,
     isAdmin,
     canCreate,
+    routeParam,
     can,
     isManagerOf,
     toggleFeatured,
@@ -218,6 +219,10 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     });
     setTSheetOpen(true);
   };
+
+  React.useEffect(() => {
+    if (mode === 'list' && canCreate && routeParam === 'create') openCreateT();
+  }, [mode, canCreate, routeParam]);
 
   const openEditT = (t: Tournament) => {
     setEditingT(t);

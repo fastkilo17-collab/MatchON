@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, ArrowRight, CalendarDays, MapPin, Radio, Trophy, QrCode, Network, Search } from 'lucide-react';
+import { Activity, ArrowRight, CalendarDays, MapPin, Radio, Trophy, Smartphone, Network, Search } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { isByeMatch, tourStage, byNearestDate, fmtRange } from '../utils/bracket';
 import type { Tournament } from '../types/matchon';
@@ -141,17 +141,11 @@ const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title
   { icon: Network, title: 'จัดสายอัตโนมัติ', desc: 'แบ่งกลุ่ม น็อคเอาท์ สายบน-สายล่าง พร้อมตัวเลือกจับสายแบบเลี่ยงทีมเดียวกัน' },
   { icon: CalendarDays, title: 'ตารางแข่งและเรียกสนาม', desc: 'จัดเวลา พักผู้เล่น และเรียกทีมลงสนามตามคิวแบบเรียลไทม์' },
   { icon: Radio, title: 'คะแนนสดบนทุกหน้าจอ', desc: 'กรรมการนับคะแนนผ่าน QR แล้วบอร์ดและมือถือผู้ชมอัปเดตทันที' },
-  { icon: QrCode, title: 'สมัครและชำระผ่านมือถือ', desc: 'สมัครรุ่น ชำระ PromptPay และตรวจสถานะการสมัครได้ในที่เดียว' },
-];
-
-const STEPS = [
-  { n: 1, t: 'เลือกรายการ', d: 'ค้นหารายการแข่งขันที่เปิดรับสมัคร' },
-  { n: 2, t: 'สมัครและชำระ', d: 'กรอกข้อมูลทีม ชำระเงิน รอยืนยัน' },
-  { n: 3, t: 'ติดตามผลสด', d: 'ดูสาย ตารางแข่ง และคะแนนสดทุกสนาม' },
+  { icon: Smartphone, title: 'ดูผ่านมือถือลื่นไหล', desc: 'ออกแบบ Mobile-First โหลดไว ประหยัดแบต ตัวเลขคะแนนอ่านง่ายด้วยฟอนต์ Monospace แบบไม่กระตุก' },
 ];
 
 export function SiteHomePage() {
-  const { state, navigate, setActiveTid, can } = useMatchON();
+  const { state, navigate, setActiveTid, can, canCreate } = useMatchON();
   const ts = state.tournaments;
   const regs = state.registrations.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected');
   const matches = state.matches.filter((m) => !isByeMatch(m));
@@ -258,34 +252,33 @@ export function SiteHomePage() {
         )}
       </section>
 
-      {/* พื้นหลังสีเทาตั้งแต่ใต้รายการแข่งขันจนสุดเนื้อหา (ไม่รวมข้อความลิขสิทธิ์ท้ายหน้า) */}
-      <div className="-mx-4 px-4 py-4 space-y-4 bg-slate-300/80 border-y border-slate-400/60 sm:mx-0 sm:rounded-3xl sm:border">
+      <div className="-mx-4 px-4 py-4 space-y-6 bg-slate-50 sm:mx-0 sm:rounded-3xl">
       {/* Hero */}
-      <section className="relative rounded-3xl bg-gradient-to-br from-blue-700 via-blue-800 to-slate-900 text-white px-6 py-10 sm:px-12 sm:py-16">
-        <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none" aria-hidden="true">
-          <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-white/10 blur-3xl" />
-          <div className="absolute -left-16 -bottom-24 w-72 h-72 rounded-full bg-blue-400/20 blur-3xl" />
-        </div>
-        <div className="relative max-w-2xl space-y-5">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
-            <Trophy className="w-3.5 h-3.5" /> แพลตฟอร์มแข่งขันแบดมินตัน
-          </span>
-          <h2 className="font-display text-3xl sm:text-5xl font-extrabold leading-tight tracking-tight">
-            จัดแข่ง สมัคร และดูคะแนนสด<br className="hidden sm:block" />จบในที่เดียว
-          </h2>
-          <p className="text-xs sm:text-base text-white/80 truncate">
-            เปิดรับสมัคร จัดสาย จัดตาราง นับคะแนนผ่านมือถือ
-          </p>
-        </div>
+      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-bl from-teal-100 via-teal-50 to-white px-4 py-7 text-center sm:px-12 sm:py-14">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-5" style={{
+          backgroundImage: 'linear-gradient(#0f766e 1px, transparent 1px), linear-gradient(90deg, #0f766e 1px, transparent 1px)',
+          backgroundSize: '44px 44px',
+        }} />
+        <h2 className="font-display text-[clamp(22px,7.4vw,48px)] font-extrabold leading-[1.35] tracking-tight text-slate-900">
+          จัดการและติดตามการ<br />แข่งขันแบดมินตัน<br />
+          <span className="text-teal-700">แบบเรียลไทม์</span>
+        </h2>
+        <p className="mx-auto mt-4 max-w-xl text-balance text-[13px] leading-relaxed text-slate-600 sm:text-lg">
+          รวมทุกรายการแข่งขัน ตารางลงคอร์ต สายการแข่งขัน และสกอร์บอร์ดสดไว้ในที่เดียว ใช้งานง่ายสบายตาทั้งบนมือถือผู้เล่นและจอทีวีหน้าสนาม
+        </p>
       </section>
 
       {/* Features */}
-      <section className="space-y-4">
-        <h3 className="font-display text-xl font-bold text-slate-900">ทำอะไรได้บ้าง</h3>
+      <section className="space-y-5">
+        <div className="space-y-2 text-center">
+          <p className="font-display text-xs font-bold tracking-widest text-teal-700 sm:text-sm">WHY MATCHON</p>
+          <h3 className="font-display text-[clamp(17px,5.4vw,32px)] font-extrabold tracking-tight text-slate-900">ออกแบบเพื่อสนามแบดมินตันจริง</h3>
+          <p className="mx-auto max-w-xl text-balance text-[13px] leading-relaxed text-slate-500 sm:text-base">ลดความวุ่นวายหน้าเคาน์เตอร์ เพิ่มความสนุกและชัดเจนให้ผู้เล่นทุกคน</p>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           {FEATURES.map((f) => (
-            <div key={f.title} className="rounded-2xl bg-white border border-slate-200/80 p-5 space-y-2.5">
-              <span className="w-10 h-10 grid place-items-center rounded-xl bg-blue-50 text-blue-700"><f.icon className="w-5 h-5" /></span>
+            <div key={f.title} className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 space-y-2.5 [overflow-wrap:anywhere]">
+              <span className="w-10 h-10 grid place-items-center rounded-xl bg-slate-100 text-slate-700"><f.icon className="w-5 h-5" /></span>
               <div className="font-bold text-slate-900 text-sm">{f.title}</div>
               <p className="text-xs text-slate-500 leading-relaxed">{f.desc}</p>
             </div>
@@ -293,36 +286,25 @@ export function SiteHomePage() {
         </div>
       </section>
 
-      {/* Steps */}
-      <section className="space-y-4">
-        <h3 className="font-display text-xl font-bold text-slate-900">สำหรับนักกีฬา เริ่มใน 3 ขั้นตอน</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {STEPS.map((s) => (
-            <div key={s.n} className="flex items-start gap-3 rounded-2xl bg-white border border-slate-200/80 p-4">
-              <span className="w-9 h-9 shrink-0 grid place-items-center rounded-full bg-blue-600 text-white font-bold tabular-nums">{s.n}</span>
-              <div>
-                <div className="font-bold text-sm text-slate-900">{s.t}</div>
-                <div className="text-xs text-slate-500 mt-0.5">{s.d}</div>
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* CTA / footer */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+        <h3 className="font-display text-lg font-bold leading-relaxed text-slate-900 sm:text-2xl">พร้อมจัดทัวร์นาเมนต์ครั้งต่อไปของคุณแล้วหรือยัง?</h3>
+        <p className="mt-2 text-sm leading-relaxed text-slate-500 sm:text-base">เริ่มต้นสร้างรายการแข่ง เปิดรับสมัคร และใช้ระบบสกอร์สดได้ในไม่กี่นาที</p>
+        <a
+          href={canCreate ? '?p=tournaments' : ADMIN_CONTACT_URL}
+          target={canCreate ? undefined : '_blank'}
+          rel="noopener noreferrer"
+          onClick={canCreate ? (e) => { e.preventDefault(); navigate('tournaments', { filter: 'create' }); } : undefined}
+          className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-teal-700 px-3 py-3 font-display font-bold text-white transition-colors hover:bg-teal-800"
+        >
+          สร้างทัวร์นาเมนต์ฟรี <ArrowRight className="h-5 w-5" />
+        </a>
       </section>
 
-      {/* CTA / footer */}
-      <section className="rounded-3xl bg-slate-900 text-white px-5 py-6 sm:px-8 sm:py-7 grid gap-5 sm:grid-cols-[1fr_auto] items-center">
-        <div className="space-y-3 min-w-0">
-          <div className="font-display text-xl font-bold">สำหรับผู้จัด</div>
-          <div className="text-xs font-semibold text-orange-300">ทำอะไรได้บ้าง</div>
-          <ul className="grid gap-1.5 text-sm text-white/85">
-            {['สร้างรายการ ตั้งรุ่น กติกา และเปิดรับสมัครออนไลน์', 'รับสลิป ตรวจสอบ และยืนยันทีม', 'จัดสายแข่ง ตารางแข่ง และคิวสนามอัตโนมัติ', 'กรรมการนับคะแนนผ่านมือถือ พร้อมจอ Live ใหญ่', 'เพิ่มทีมงาน (staff) ช่วยดูแลรายการ'].map((x) => (
-              <li key={x} className="flex items-start gap-2"><span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0" />{x}</li>
-            ))}
-          </ul>
-        </div>
+      <section className="py-2">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="hidden sm:block bg-white p-2 rounded-xl shrink-0"><QrCodeSvg value={ADMIN_CONTACT_URL} size={104} /></div>
-          <div className="text-xs text-white/80">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดไอคอนด้านล่าง</span></div>
+          <div className="text-xs text-slate-600">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดไอคอนด้านล่าง</span></div>
           <div className="flex items-center gap-3">
             <a href={ADMIN_CONTACT_URL} target="_blank" rel="noopener noreferrer" aria-label="เพิ่มเพื่อนไลน์ admin" title="LINE" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#06C755] shadow active:scale-95 transition">
               <svg viewBox="0 0 24 24" width="28" height="28" fill="#fff" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 3.96 3.55 7.28 8.35 7.92.33.07.77.22.88.5.1.25.07.65.03.9l-.14.85c-.04.25-.2.99.87.54 1.07-.45 5.78-3.4 7.89-5.82C21.3 14.3 22 12.75 22 11c0-4.42-4.48-8-10-8Zm-3.6 10.2H6.3a.5.5 0 0 1-.5-.5V9.1a.5.5 0 0 1 1 0v3.1h1.6a.5.5 0 0 1 0 1Zm2.2-.5a.5.5 0 0 1-1 0V9.1a.5.5 0 0 1 1 0v3.6Zm5.1 0a.5.5 0 0 1-.9.3l-1.9-2.6v2.3a.5.5 0 0 1-1 0V9.1a.5.5 0 0 1 .9-.3l1.9 2.6V9.1a.5.5 0 0 1 1 0v3.6Zm3.2-2.1a.5.5 0 0 1 0 1h-1.1v.6h1.1a.5.5 0 0 1 0 1h-1.6a.5.5 0 0 1-.5-.5V9.1a.5.5 0 0 1 .5-.5h1.6a.5.5 0 0 1 0 1h-1.1v1Z"/></svg>
