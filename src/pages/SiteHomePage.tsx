@@ -99,7 +99,7 @@ function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; 
               <article key={t.id} className={`shrink-0 snap-start ${many ? 'w-[88%] sm:w-[360px]' : 'w-full sm:w-[420px]'} rounded-2xl bg-white border border-slate-200 p-2 shadow-sm flex flex-col`}>
                 <div className="relative min-h-[10rem] mb-2 overflow-hidden rounded-xl flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
                   {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 via-55% to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 via-50% to-transparent" />
                   <div className="relative px-3 py-2.5 space-y-1 text-white">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md tabular-nums">

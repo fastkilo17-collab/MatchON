@@ -1,0 +1,1 @@
+-- ใช้จริงผ่าน migration "merge_candidates_partner": merge_candidates() ต่อท้ายแต่ละรายการด้วย " · คู่ <ชื่อคู่>"
