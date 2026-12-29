@@ -1,0 +1,2 @@
+-- applied via Supabase MCP (admin_db_report)
+-- public.admin_db_report(): สรุปข้อมูลรายการ/จำนวนนักกีฬา/พื้นที่ที่ใช้ สำหรับหน้า "ข้อมูลDB" (super_admin เท่านั้น)

@@ -10,6 +10,7 @@ import {
   ListChecks,
   GitBranch,
   LayoutDashboard,
+  Database,
   MapPin,
   Menu,
   Plus,
@@ -68,6 +69,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'results', label: 'ผลการแข่งขัน', shortLabel: 'ผลแข่ง', icon: Trophy, group: 'info', roles: ['organizer', 'player', 'referee'] },
   { id: 'reports', label: 'รายงานและสถิติ', shortLabel: 'รายงาน', icon: BarChart3, group: 'info', roles: ['organizer'] },
   { id: 'perms', label: 'จัดการสิทธิ์', shortLabel: 'สิทธิ์', icon: ShieldCheck, group: 'info', roles: ['organizer', 'player', 'referee'], adminOnly: true },
+  { id: 'dbinfo', label: 'ข้อมูลDB', shortLabel: 'ข้อมูลDB', icon: Database, group: 'info', roles: ['organizer', 'player', 'referee'], adminOnly: true },
   { id: 'settings', label: 'โปรไฟล์ & บัญชี', shortLabel: 'โปรไฟล์', icon: Settings, group: 'info', roles: ['organizer', 'player', 'referee'] },
 ];
 

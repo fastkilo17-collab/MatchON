@@ -153,7 +153,13 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   React.useEffect(() => {
     if (!activeTournament || !myList.some((x) => x.id === activeTournament.id)) return;
     if (mode === 'cats') openCategoryManager(activeTournament.id);
-    else if (mode === 'info') setInfoTid(activeTournament.id);
+    else if (mode === 'info') {
+      // มาจากหน้า "ข้อมูลDB" -> เปิดฟอร์มแก้ไขเลย
+      let editTid = '';
+      try { editTid = sessionStorage.getItem('matchon.editTid') || ''; sessionStorage.removeItem('matchon.editTid'); } catch { /* ignore */ }
+      if (editTid === activeTournament.id) openEditT(activeTournament);
+      else setInfoTid(activeTournament.id);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, activeTournament?.id]);
 

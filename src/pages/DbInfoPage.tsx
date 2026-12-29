@@ -1,0 +1,124 @@
+import React from 'react';
+import { Edit3, RefreshCw } from 'lucide-react';
+import { useMatchON } from '../context/MatchONContext';
+import { sb } from '../lib/supabase';
+import { fmtRange, tourStage } from '../utils/bracket';
+import { StageBadge } from '../components/TourCard';
+
+interface Row {
+  id: string; name: string; status: string; start_date: string | null; end_date: string | null;
+  poster_bytes: number; poster_files: number; teams: number; athletes: number; athlete_file_bytes: number; athlete_row_bytes: number;
+}
+interface Report {
+  tournaments: Row[]; db_bytes: number; storage_bytes: number; storage_files: number; board_bytes: number; board_count: number; players: number;
+}
+
+// แพ็กเกจ Supabase ปัจจุบัน (Free)
+const DB_LIMIT = 500 * 1024 * 1024;
+const STORAGE_LIMIT = 1024 * 1024 * 1024;
+
+const size = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
+
+export function DbInfoPage() {
+  const { state, isAdmin, setActiveTid, navigate, toast } = useMatchON();
+  const [data, setData] = React.useState<Report | null>(null);
+  const [error, setError] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const load = React.useCallback(async () => {
+    setBusy(true);
+    const { data: d, error: e } = await sb.rpc('admin_db_report');
+    setBusy(false);
+    if (e) { setError(e.message); return; }
+    setError('');
+    setData(d as Report);
+  }, []);
+  React.useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
+
+  if (!isAdmin) return <div className="p-8 text-center text-sm text-slate-500">หน้านี้สำหรับผู้ดูแลระบบ</div>;
+
+  const edit = (id: string) => {
+    if (!state.tournaments.some((t) => t.id === id)) { toast('ไม่พบรายการ ลองรีเฟรช'); return; }
+    try { sessionStorage.setItem('matchon.editTid', id); } catch { /* ignore */ }
+    setActiveTid(id);
+    navigate('info');
+  };
+
+  const rows = data?.tournaments || [];
+  const sum = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0);
+  const athleteBytes = (r: Row) => r.athlete_file_bytes + r.athlete_row_bytes;
+  const meter = (label: string, used: number, limit: number, sub: string) => {
+    const pct = Math.min(100, (used / limit) * 100);
+    return (
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5">
+        <div className="text-xs font-semibold text-slate-500">{label}</div>
+        <div className="text-lg font-extrabold text-slate-900 tabular-nums">{size(used)} <span className="text-xs font-semibold text-slate-400">/ {size(limit)}</span></div>
+        <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full rounded-full ${pct > 80 ? 'bg-red-500' : 'bg-blue-600'}`} style={{ width: `${Math.max(1, pct)}%` }} /></div>
+        <div className="text-[11px] text-slate-500">{sub}</div>
+      </div>
+    );
+  };
+  const stat = (label: string, value: React.ReactNode, sub?: string) => (
+    <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1">
+      <div className="text-xs font-semibold text-slate-500">{label}</div>
+      <div className="text-lg font-extrabold text-slate-900 tabular-nums">{value}</div>
+      {sub && <div className="text-[11px] text-slate-500">{sub}</div>}
+    </div>
+  );
+  const th = 'px-3 py-2.5 text-left font-semibold whitespace-nowrap';
+  const td = 'px-3 py-2.5 align-middle';
+
+  return (
+    <div className="space-y-4 pb-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-bold text-slate-900">ข้อมูลDB</h2>
+        <button type="button" onClick={load} disabled={busy} className="min-h-[40px] px-3.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 disabled:opacity-50"><RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} /> โหลดใหม่</button>
+      </div>
+      {error && <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm p-3">โหลดไม่สำเร็จ: {error}</div>}
+      {!data ? (!error && <div className="p-10 text-center text-sm text-slate-500">กำลังโหลด…</div>) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {meter('พื้นที่ไฟล์ (Storage)', data.storage_bytes, STORAGE_LIMIT, `${data.storage_files} ไฟล์`)}
+            {meter('ฐานข้อมูล (Database)', data.db_bytes, DB_LIMIT, 'ตารางข้อมูลทั้งหมด')}
+            {stat('รายการแข่งขัน', `${rows.length} รายการ`, `โปสเตอร์รวม ${size(sum((r) => r.poster_bytes))}`)}
+            {stat('นักกีฬาสมัคร', `${sum((r) => r.athletes)} คน`, `${sum((r) => r.teams)} ใบสมัคร · ${size(sum(athleteBytes))} · ทะเบียน ${data.players} คน`)}
+          </div>
+          <div className="text-xs text-slate-500">กระดานโปสเตอร์ทั่วประเทศ: {data.board_count} รายการ · {size(data.board_bytes)}</div>
+          <div className="rounded-2xl bg-white border border-slate-200 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-xs text-slate-700">
+              <thead className="bg-slate-100 text-slate-600">
+                <tr>
+                  <th className={th}>ชื่อรายการ</th>
+                  <th className={`${th} text-right`}>โปสเตอร์</th>
+                  <th className={`${th} text-right`}>นักกีฬาสมัคร</th>
+                  <th className={`${th} text-right`}>พื้นที่นักกีฬา</th>
+                  <th className={th}>สถานะ</th>
+                  <th className={`${th} text-center`}>แก้ไข</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.map((r) => {
+                  const t = state.tournaments.find((x) => x.id === r.id);
+                  return (
+                    <tr key={r.id}>
+                      <td className={`${td} sticky left-0 bg-white w-40 min-w-[10rem] max-w-[12rem]`}>
+                        <div className="font-bold text-slate-900 line-clamp-2">{r.name}</div>
+                        <div className="text-[11px] text-slate-400 tabular-nums">{fmtRange(r.start_date || '', r.end_date || '')}</div>
+                      </td>
+                      <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{size(r.poster_bytes)}<div className="text-[11px] text-slate-400">{r.poster_files} รูป</div></td>
+                      <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{r.athletes} คน<div className="text-[11px] text-slate-400">{r.teams} ใบสมัคร</div></td>
+                      <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{size(athleteBytes(r))}</td>
+                      <td className={`${td} whitespace-nowrap`}>{t ? <StageBadge t={t} /> : tourStage(r as never, state.matches)}</td>
+                      <td className={`${td} text-center`}>
+                        <button type="button" onClick={() => edit(r.id)} aria-label={`แก้ไข ${r.name}`} className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600"><Edit3 className="w-4 h-4" /></button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
