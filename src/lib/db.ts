@@ -460,9 +460,11 @@ export async function loadAll(profile: Profile | null, scope: LoadScope = 'all')
     catalog ? empty : readPages<any>((a, b) => table('courts').order('no').order('id').range(a, b)),
     catalog ? empty : readPages<any>((a, b) => table('brackets').order('category_id').range(a, b)),
     readPages<any>((a, b) => table('tournament_rules').order('created_at').order('id').range(a, b)),
-    catalog ? loadSummaries(tournaments) : null,
+    catalog ? loadSummaries(tournaments)
+      : tid && tournaments.length > 1 ? loadSummaries(tournaments.filter((t) => t.id !== tid && t.status !== 'draft')) : null,
   ]);
-  if (summaries) tournaments.forEach((t) => { t.summary = summaries[t.id]; });
+  // รายการที่เปิดใช้แมตช์จริงเสมอ ส่วนประวัติผู้จัดใช้ยอดสรุปของรายการอื่น
+  if (summaries) tournaments.forEach((t) => { if (t.id !== tid) t.summary = summaries[t.id]; });
 
   // ขั้นที่ 2: รายชื่อผู้สมัคร — ผู้จัดได้แถวเต็ม คนอื่นได้รายชื่อสาธารณะ (ยิงพร้อมกัน)
   const regs = new Map<string, Registration>();
@@ -587,6 +589,15 @@ function noteFromDb(n: any): NotificationItem {
     created_at: n.created_at,
     read: false,
   };
+}
+
+// ตรวจแมตช์ที่เริ่มก่อนกำหนด โดยขอเฉพาะรหัสรายการของแมตช์สด
+export async function liveTournamentIds(tid?: string): Promise<string[]> {
+  const { data } = await readPages<{ tournament_id: string }>((a, b) => {
+    const q = sb.from('matches').select('tournament_id').eq('status', 'live');
+    return (tid ? q.eq('tournament_id', tid) : q).order('id').range(a, b);
+  });
+  return [...new Set(data.map((m) => m.tournament_id))];
 }
 
 // Light refresh used while watching live scores.

@@ -48,6 +48,7 @@ import {
   loadAll,
   loadPosters,
   loadLive,
+  liveTournamentIds,
   cachePosters,
   posterCache,
   loadProfile,
@@ -271,14 +272,24 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const registerTid = route === 'register' && !state.tournaments.some((t) => t.id === state.activeTid && t.status === 'open')
     ? state.tournaments.find((t) => t.status === 'open')?.id : undefined;
-  const wanted = route === 'site' || route === 'tournaments' ? 'catalog'
+  const wanted = ['site', 'tournaments', 'posters', 'ranking'].includes(route) ? 'catalog'
     : ['home', 'athletes', 'roster', 'register', 'brackets', 'schedule', 'courts', 'live', 'results', 'rules'].includes(route)
       ? registerTid || state.activeTid || (loading && SHARED_TID) || 'all' : 'all';
   const scopeRef = useRef(wanted);
   scopeRef.current = wanted;
   const switching = loadedScope !== 'manage' && loadedScope !== wanted;
 
+  // เก็บหน้ารวมและรายละเอียดล่าสุดในหน่วยความจำเฉพาะผู้ชมของเซสชันนี้
+  const viewerCache = useRef(new Map<string, { data: Data; at: number }>());
   const applyLoaded = useCallback((l: Awaited<ReturnType<typeof loadAll>>) => {
+    const cache = viewerCache.current;
+    if (l.scope === 'manage' || l.profile?.id !== profileRef.current?.id) cache.clear();
+    if (l.scope !== 'manage' && l.scope !== 'all') {
+      if (l.scope !== 'catalog') {
+        for (const key of cache.keys()) if (key !== 'catalog') cache.delete(key);
+      }
+      cache.set(l.scope, { data: l.data, at: Date.now() });
+    }
     setLoadedScope(l.scope);
     viewerTick.current = 0;
     manageable.current = l.manageable;
@@ -349,6 +360,8 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
             ...d,
             tournaments: d.tournaments.map((t) => (t.posters === undefined && pm[t.id] ? { ...t, ...pm[t.id] } : t)),
           });
+          const cached = viewerCache.current.get(l.scope);
+          if (cached) cached.data = fill(cached.data);
           if (synced.current) synced.current = fill(synced.current);
           if (latest.current) latest.current = fill(latest.current);
           setState((prev) => fill(prev));
@@ -398,6 +411,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         setStaffOf(new Set());
         setPerms({});
         setPermsReady(false);
+        viewerCache.current.clear();
         setLoadedScope('');
         setState((prev) => ({ ...prev, ...EMPTY_DATA }));
       }
@@ -449,10 +463,17 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   }, [state, flush]);
 
   // เปลี่ยนจากหน้ารวมไปหน้ารายการ โหลดรายละเอียดเฉพาะรายการที่เปิด
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     if (loading || !switching || !loadedScope) return;
+    const cached = viewerCache.current.get(wanted);
+    if (cached && Date.now() - cached.at < 60000 && (wanted === 'catalog' ||
+      ['home', 'schedule', 'live', 'results', 'brackets', 'rules'].includes(route))) {
+      synced.current = latest.current = cached.data;
+      setState((prev) => ({ ...prev, ...cached.data }));
+      setLoadedScope(wanted);
+    }
     void reload();
-  }, [loading, switching, wanted, loadedScope, reload]);
+  }, [loading, switching, wanted, loadedScope, route, reload]);
 
   useEffect(() => {
     let active = true;
@@ -470,14 +491,24 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           await reload();
           return;
         }
+        if (loadedScope === 'catalog' && (route === 'ranking' || route === 'posters')) return;
         const ids = snapshot.tournaments.filter((t) =>
           (loadedScope === 'catalog' || loadedScope === 'manage' || loadedScope === 'all' || t.id === loadedScope) &&
-          (t.summary?.live || tourStage(t, snapshot.matches) === 'live' ||
-            snapshot.matches.some((m) => m.tournament_id === t.id && m.status === 'live'))
+          tourStage(t, snapshot.matches) === 'live'
         ).map((t) => t.id);
+        const single = !['catalog', 'manage', 'all'].includes(loadedScope);
+        if (!single || !ids.length) {
+          const live = new Set(await liveTournamentIds(single ? loadedScope : undefined));
+          if (!active || version !== request.current || snapshot !== latest.current) return;
+          for (const t of snapshot.tournaments) {
+            if (live.has(t.id) && !ids.includes(t.id)) ids.push(t.id);
+          }
+        }
         if (!ids.length) return;
         const patch = await loadLive(snapshot, ids, loadedScope === 'catalog');
         if (!active || version !== request.current || snapshot !== latest.current || busy.current || timer.current) return;
+        const cached = viewerCache.current.get(loadedScope);
+        if (cached) cached.data = { ...cached.data, ...patch };
         synced.current = { ...synced.current, ...patch };
         latest.current = { ...snapshot, ...patch };
         setState((prev) => ({ ...prev, ...patch }));
@@ -488,7 +519,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       }
     }, 20000);
     return () => { active = false; window.clearInterval(iv); };
-  }, [reload, loading, switching, loadedScope]);
+  }, [reload, loading, switching, loadedScope, route]);
 
   const signOut = useCallback(async () => {
     await sb.auth.signOut();

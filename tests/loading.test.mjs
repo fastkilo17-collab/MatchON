@@ -28,6 +28,7 @@ globalThis.fetch = async (url, options) => {
     return response({ a: { teams: 9, total: 3, live: 1, pending: 2 }, b: { teams: 4, total: 1, live: 0, pending: 0 } });
   }
   if (name === 'matches') {
+    if (q.status === 'eq.live') return response([{ tournament_id: 'a' }, { tournament_id: 'a' }]);
     if (fail) return response({ message: 'failed' }, 400);
     if (q.select !== '*') return response([
       { tournament_id: 'a', status: 'finished', reg_a: 'r', reg_b: null },
@@ -47,7 +48,13 @@ globalThis.fetch = async (url, options) => {
   throw Error('Unexpected request: ' + name);
 };
 new Function('module', 'exports', 'require', compiled.outputFiles[0].text)(mod, mod.exports, createRequire(import.meta.url));
-const { loadAll, loadLive } = mod.exports;
+const { loadAll, loadLive, liveTournamentIds } = mod.exports;
+const bracket = await build({
+  entryPoints: ['src/utils/bracket.ts'], bundle: true, write: false, platform: 'node', format: 'cjs',
+});
+const utils = { exports: {} };
+new Function('module', 'exports', 'require', bracket.outputFiles[0].text)(utils, utils.exports, createRequire(import.meta.url));
+const { tourStage } = utils.exports;
 
 test('catalog uses a single summary RPC and no full match, court or roster queries', async () => {
   calls.length = 0;
@@ -67,6 +74,31 @@ test('short link loads only selected tournament and pages beyond 1000 matches', 
   for (const { name, q } of calls) {
     if (['matches', 'categories', 'courts', 'brackets', 'tournament_rules'].includes(name)) assert.equal(q.tournament_id, 'eq.a');
   }
+});
+
+test('organizer history uses summaries for other events without overriding selected matches', async () => {
+  const { data } = await loadAll(null, { id: 'a' });
+  const [a, b] = data.tournaments;
+  assert.equal(a.summary, undefined);
+  assert.equal(tourStage(a, data.matches), 'open');
+  assert.equal(tourStage(b, data.matches), 'finished');
+});
+
+test('early live discovery requests only live tournament IDs and respects detail scope', async () => {
+  calls.length = 0;
+  assert.deepEqual(await liveTournamentIds(), ['a']);
+  assert.deepEqual(await liveTournamentIds('a'), ['a']);
+  assert.equal(calls[0].q.tournament_id, undefined);
+  assert.equal(calls[1].q.tournament_id, 'eq.a');
+  for (const { name, q } of calls) {
+    assert.equal(name, 'matches');
+    assert.equal(q.select, 'tournament_id');
+    assert.equal(q.status, 'eq.live');
+  }
+  const t = { id: 'a', status: 'closed', start_date: '2099-01-01', end_date: '2099-01-01' };
+  assert.equal(tourStage(t, []), 'closed');
+  assert.equal(tourStage(t, [{ tournament_id: 'a', status: 'live' }]), 'live');
+  assert.equal(tourStage({ ...t, summary: { live: 1, total: 1, pending: 1 } }, []), 'live');
 });
 
 test('owner, staff and admin retain complete editable data', async () => {

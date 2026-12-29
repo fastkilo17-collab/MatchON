@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCatalogState, useCatalogView } from '../lib/catalogView';
 import { useMatchON } from '../context/MatchONContext';
 import { photoUrl, sb } from '../lib/supabase';
 import PlayerProfile, { type ProfileRef } from '../components/PlayerProfile';
@@ -12,9 +13,10 @@ export function RankingPage() {
   const { isAdmin } = useMatchON();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState(false);
-  const [level, setLevel] = useState('BG');
-  const [kind, setKind] = useState<'singles' | 'doubles'>('doubles');
-  const [q, setQ] = useState('');
+  const { values } = useCatalogView('ranking', rows !== null);
+  const [level, setLevel] = useCatalogState(values, 'level', 'BG');
+  const [kind, setKind] = useCatalogState<'singles' | 'doubles'>(values, 'kind', 'doubles');
+  const [q, setQ] = useCatalogState(values, 'q', '');
   const [open, setOpen] = useState<ProfileRef | null>(null);
   const [tick, setTick] = useState(0);
 

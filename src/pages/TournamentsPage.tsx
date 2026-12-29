@@ -11,6 +11,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { useCatalogState, useCatalogView } from '../lib/catalogView';
 import { useMatchON } from '../context/MatchONContext';
 import type { BracketFormat, Category, CategoryGender, CategoryKind, Tournament, TournamentStatus } from '../types/matchon';
 import {
@@ -65,15 +66,15 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   } = useMatchON();
 
   const isOrganizer = state.role === 'organizer';
-  const [q, setQ] = useState('');
+  const { values, stripRef } = useCatalogView(mode === 'list' ? 'tournaments' : null);
+  const [q, setQ] = useCatalogState(values, 'q', '');
   const [ruleCat, setRuleCat] = useState<Category | null>(null);
   const [ruleForm, setRuleForm] = useState({ best_of: 3, points: 21, cap: 30, deuce: true });
-  const [mon, setMon] = useState('');
-  const [stFilter, setStFilter] = useState<'all' | TournamentStatus>('all');
-  const [prov, setProv] = useState('');
-  const [page, setPage] = useState(0);
+  const [mon, setMon] = useCatalogState(values, 'mon', '');
+  const [stFilter, setStFilter] = useCatalogState<'all' | TournamentStatus>(values, 'stFilter', 'all');
+  const [prov, setProv] = useCatalogState(values, 'prov', '');
+  const [page, setPage] = useCatalogState(values, 'page', 0);
   const gridRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => setPage(0), [mode, q, mon, stFilter, prov]);
 
   // Tournament modal state
   const [tSheetOpen, setTSheetOpen] = useState(false);
@@ -459,22 +460,22 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           <div className="flex flex-col sm:flex-row gap-2">
           <label className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อรายการ สนาม จังหวัด ผู้จัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
+            <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="ค้นหาชื่อรายการ สนาม จังหวัด ผู้จัด" className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 bg-white text-sm" />
           </label>
           <div className="flex gap-2">
-            <select aria-label="จังหวัด" value={prov} onChange={(e) => setProv(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
+            <select aria-label="จังหวัด" value={prov} onChange={(e) => { setProv(e.target.value); setPage(0); }} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-48">
               <option value="">ทุกจังหวัด</option>
               {provs.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
-            <select aria-label="เดือน" value={mon} onChange={(e) => setMon(e.target.value)} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-40">
+            <select aria-label="เดือน" value={mon} onChange={(e) => { setMon(e.target.value); setPage(0); }} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm sm:w-40">
               <option value="">ทุกเดือน</option>
               {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
             </select>
           </div>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             {([['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']] as Array<['all' | TournamentStatus, string]>).map(([k, l]) => (
-              <button key={k} type="button" onClick={() => setStFilter(k)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${stFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
+              <button key={k} type="button" onClick={() => { setStFilter(k); setPage(0); }} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${stFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
                 {l} <span className="opacity-60 tabular-nums">{k === 'all' ? baseList.length : baseList.filter((t) => tourStage(t, state.matches) === k).length}</span>
               </button>
             ))}

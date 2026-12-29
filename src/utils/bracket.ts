@@ -158,7 +158,7 @@ export function tourStage(t: Tournament, matches: Match[]): TournamentStatus {
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   const mine = t.summary ? [] : matches.filter((m) => m.tournament_id === t.id && !isByeMatch(m));
   const total = t.summary?.total ?? mine.length;
-  if (t.status === 'live') return 'live';
+  if (t.status === 'live' || t.summary?.live || mine.some((m) => m.status === 'live')) return 'live';
   if (t.end_date && today > t.end_date.slice(0, 10) && t.status !== 'open') return 'finished';
   if (total && (t.summary ? !t.summary.pending : mine.every((m) => m.status === 'finished'))) return 'finished';
   if (t.status === 'open') return 'open';
