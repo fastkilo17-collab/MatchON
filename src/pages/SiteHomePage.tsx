@@ -77,9 +77,12 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
 /** การ์ดรายการกำลังแข่ง (หลายรายการ = ปัดเลื่อนสไลด์) */
 function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; onGo: (t: Tournament, route: 'schedule' | 'live') => void }) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const wasOpen = React.useRef(open);
   React.useEffect(() => {
-    if (!open) return;
-    // เลื่อนจอตามหลังการ์ดกางเสร็จ
+    const expanded = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!expanded) return;
+    // เลื่อนจอเฉพาะเมื่อผู้ใช้กดกางเอง
     const id = window.setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 520);
     return () => window.clearTimeout(id);
   }, [open]);
@@ -126,7 +129,7 @@ function LiveCards({ open, items, onGo }: { open: boolean; items: Tournament[]; 
           })}
         </div>
       ) : (
-        <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-sm text-slate-500">ยังไม่มีรายการที่แข่งสดอยู่</div>
+        <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-sm text-slate-500">วันนี้ไม่มีรายการแข่ง</div>
       )}
     </section>
     </div>
@@ -163,7 +166,7 @@ export function SiteHomePage() {
   const recommended = sorted.filter((t) => t.featured && (t.end_date || t.start_date || '9999') >= todayTh).slice(0, 8);
   // รายการที่กำลังแข่งสด (มีแมตช์ live หรืออยู่ในช่วงวันแข่ง)
   const liveTours = sorted.filter((t) => stage(t) === 'live' || t.summary?.live || state.matches.some((m) => m.tournament_id === t.id && m.status === 'live'));
-  const [liveOpen, setLiveOpen] = React.useState(false);
+  const [liveOpen, setLiveOpen] = React.useState(true);
 
   const openT = (t: Tournament) => {
     setActiveTid(t.id);
@@ -201,7 +204,7 @@ export function SiteHomePage() {
           </div>
         </div>
 
-        {/* รายการกำลังแข่ง: พับซ่อนไว้ กางเมื่อกด "ดูคะแนนสด" */}
+        {/* กางทุกครั้งที่เข้าหน้าแรก กด "ดูคะแนนสด" เพื่อพับหรือกาง */}
         <LiveCards open={liveOpen} items={liveTours} onGo={(t, route) => { setActiveTid(t.id); navigate(route); }} />
       </div>
 
