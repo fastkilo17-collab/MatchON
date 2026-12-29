@@ -36,6 +36,7 @@ import {
   matchWinner,
   planAutoSchedule,
   ruleForMatch,
+  tourStage,
   setWinner,
   shuffle,
   uuid, catTotal } from '../utils/bracket';
@@ -68,6 +69,7 @@ interface ToastMessage {
 interface MatchONContextValue {
   state: MatchONState;
   loading: boolean;
+  loadFailed: boolean;
   /** โหลดสิทธิ์/ทีมงานเสร็จแล้ว (ใช้กันการเด้งออกจากหน้าตอนรีเฟรชก่อนรู้สิทธิ์) */
   permsReady: boolean;
   profile: Profile | null;
@@ -225,11 +227,14 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const [perms, setPerms] = useState<Record<string, boolean>>({});
   const [staffOf, setStaffOf] = useState<Set<string>>(new Set());
   const [permsReady, setPermsReady] = useState(false);
+  const sessionVersion = useRef(0);
   const reloadPerms = useCallback(async () => {
+    const session = sessionVersion.current;
     const [pr, sr] = await Promise.all([
       sb.from('role_permissions').select('perm,role,allowed'),
       profileRef.current ? sb.from('tournament_staff').select('tournament_id').eq('user_id', profileRef.current.id).eq('role', 'staff') : Promise.resolve({ data: [] as any[] }),
     ]);
+    if (session !== sessionVersion.current) return;
     const m: Record<string, boolean> = {};
     (pr.data || []).forEach((x: any) => { m[`${x.perm}|${x.role}`] = !!x.allowed; });
     setPerms(m);
@@ -260,7 +265,22 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const posterMigrated = useRef(false);
   const firstLoad = useRef(true);
   const viewerTick = useRef(0);
+  const request = useRef(0);
+  const editVersion = useRef(0);
+  const [loadedScope, setLoadedScope] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const registerTid = route === 'register' && !state.tournaments.some((t) => t.id === state.activeTid && t.status === 'open')
+    ? state.tournaments.find((t) => t.status === 'open')?.id : undefined;
+  const wanted = route === 'site' || route === 'tournaments' ? 'catalog'
+    : ['home', 'athletes', 'roster', 'register', 'brackets', 'schedule', 'courts', 'live', 'results', 'rules'].includes(route)
+      ? registerTid || state.activeTid || (loading && SHARED_TID) || 'all' : 'all';
+  const scopeRef = useRef(wanted);
+  scopeRef.current = wanted;
+  const switching = loadedScope !== 'manage' && loadedScope !== wanted;
+
   const applyLoaded = useCallback((l: Awaited<ReturnType<typeof loadAll>>) => {
+    setLoadedScope(l.scope);
+    viewerTick.current = 0;
     manageable.current = l.manageable;
     profileRef.current = l.profile;
     // every court gets a referee automatically (managers only)
@@ -300,15 +320,31 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (recover = false) => {
+    const version = ++request.current;
+    const scope = scopeRef.current;
+    const before = editVersion.current;
+    setLoadFailed(false);
     try {
       const p = await loadProfile();
-      const l = await loadAll(p);
+      if (version !== request.current) return;
+      if (!recover && (busy.current || timer.current) && profileRef.current?.id === p?.id) return;
+      const l = await loadAll(p, firstLoad.current && SHARED_SLUG && scope !== 'catalog'
+        ? { id: '', slug: SHARED_SLUG }
+        : scope === 'all' || scope === 'catalog' ? scope : { id: scope });
+      if (version !== request.current) return;
+      if (!firstLoad.current && scopeRef.current !== scope && l.scope !== 'manage') {
+        void reload();
+        return;
+      }
+      if (before !== editVersion.current && profileRef.current?.id === p?.id) return;
       applyLoaded(l);
       // โปสเตอร์ (ไฟล์ใหญ่) โหลดตามหลัง: เติมทั้งในสถานะและตัวเทียบ synced พร้อมกัน เพื่อไม่ให้ถูกมองเป็นการแก้ไข
-      const need = l.data.tournaments.filter((t) => t.posters === undefined).map((t) => t.id);
+      const need = l.data.tournaments.filter((t) => t.posters === undefined &&
+        (l.scope === 'all' || l.scope === 'manage' || l.scope === 'catalog' || l.scope === t.id)).map((t) => t.id);
       if (need.length) {
         void loadPosters(need).then((pm) => {
+          if (profileRef.current?.id !== p?.id) return;
           const fill = <T extends { tournaments: typeof l.data.tournaments }>(d: T): T => ({
             ...d,
             tournaments: d.tournaments.map((t) => (t.posters === undefined && pm[t.id] ? { ...t, ...pm[t.id] } : t)),
@@ -331,7 +367,9 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
           .catch(() => {});
       }
     } catch (e) {
+      if (version !== request.current) return;
       console.error(e);
+      setLoadFailed(true);
     }
   }, [applyLoaded, toast]);
 
@@ -346,7 +384,23 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
       }
     })();
-    const { data: sub } = sb.auth.onAuthStateChange((ev) => {
+    const { data: sub } = sb.auth.onAuthStateChange((ev, session) => {
+      if (ev === 'SIGNED_OUT' || (ev === 'SIGNED_IN' && session?.user.id !== profileRef.current?.id)) {
+        sessionVersion.current++;
+        request.current++;
+        if (timer.current) window.clearTimeout(timer.current);
+        timer.current = null;
+        again.current = false;
+        manageable.current = new Set();
+        synced.current = latest.current = EMPTY_DATA;
+        profileRef.current = null;
+        setProfile(null);
+        setStaffOf(new Set());
+        setPerms({});
+        setPermsReady(false);
+        setLoadedScope('');
+        setState((prev) => ({ ...prev, ...EMPTY_DATA }));
+      }
       if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') {
         setTimeout(() => void reload(), 0);
       }
@@ -365,18 +419,21 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     }
     const p = profileRef.current;
     if (!p) return;
+    const session = sessionVersion.current;
     busy.current = true;
     try {
       do {
         again.current = false;
         const cur = latest.current;
         await pushDiff(synced.current, cur, p.id, manageable.current);
+        if (session !== sessionVersion.current) return;
         synced.current = cur;
       } while (again.current);
     } catch (e: any) {
+      if (session !== sessionVersion.current) return;
       console.error(e);
       toast(`บันทึกไม่สำเร็จ: ${e?.message || 'ไม่ทราบสาเหตุ'}`, 'err');
-      await reload();
+      await reload(true);
     } finally {
       busy.current = false;
     }
@@ -384,32 +441,54 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     latest.current = dataOf(state);
-    if (!ready.current || !profileRef.current) return;
-    if (latest.current === synced.current) return;
+    if (!ready.current || !profileRef.current || (!manageable.current.size && profileRef.current.role !== 'super_admin')) return;
+    if (Object.keys(latest.current).every((k) => latest.current[k as keyof Data] === synced.current[k as keyof Data])) return;
+    editVersion.current++;
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void flush(), 500);
+    timer.current = window.setTimeout(() => { timer.current = null; void flush(); }, 500);
   }, [state, flush]);
 
-  // keep scores fresh for everyone (skip while there are unsaved local edits)
+  // เปลี่ยนจากหน้ารวมไปหน้ารายการ โหลดรายละเอียดเฉพาะรายการที่เปิด
   useEffect(() => {
-    const iv = window.setInterval(() => {
-      if (document.hidden || busy.current || timer.current) return;
-      // ผู้ชม (ไม่ได้จัดการรายการใด): โหลดเฉพาะแมตช์+สนามทุก 20 วิ และโหลดเต็มทุก ~3 นาที เพื่อลดภาระเซิร์ฟเวอร์เวลาคนดูเยอะ
-      if (manageable.current.size === 0) {
+    if (loading || !switching || !loadedScope) return;
+    void reload();
+  }, [loading, switching, wanted, loadedScope, reload]);
+
+  useEffect(() => {
+    let active = true;
+    let pending = false;
+    const iv = window.setInterval(async () => {
+      if (loading || switching || document.hidden || pending || busy.current || timer.current) return;
+      const snapshot = latest.current;
+      if (manageable.current.size && (Object.keys(snapshot) as (keyof Data)[]).some((k) =>
+        snapshot[k] !== synced.current[k] && JSON.stringify(snapshot[k]) !== JSON.stringify(synced.current[k]))) return;
+      const version = request.current;
+      pending = true;
+      try {
         viewerTick.current++;
-        if (viewerTick.current % 9 === 0) { void reload(); return; }
-        void loadLive().then((l) => {
-          synced.current = { ...synced.current, matches: l.matches, courts: l.courts };
-          latest.current = { ...latest.current, matches: l.matches, courts: l.courts };
-          setState((prev) => ({ ...prev, matches: l.matches, courts: l.courts }));
-        }).catch(() => {});
-        return;
+        if (viewerTick.current % 9 === 0 || (loadedScope === 'manage' && scopeRef.current !== 'catalog')) {
+          await reload();
+          return;
+        }
+        const ids = snapshot.tournaments.filter((t) =>
+          (loadedScope === 'catalog' || loadedScope === 'manage' || loadedScope === 'all' || t.id === loadedScope) &&
+          (t.summary?.live || tourStage(t, snapshot.matches) === 'live' ||
+            snapshot.matches.some((m) => m.tournament_id === t.id && m.status === 'live'))
+        ).map((t) => t.id);
+        if (!ids.length) return;
+        const patch = await loadLive(snapshot, ids, loadedScope === 'catalog');
+        if (!active || version !== request.current || snapshot !== latest.current || busy.current || timer.current) return;
+        synced.current = { ...synced.current, ...patch };
+        latest.current = { ...snapshot, ...patch };
+        setState((prev) => ({ ...prev, ...patch }));
+      } catch (e) {
+        console.warn('โหลดคะแนนสดไม่สำเร็จ', e);
+      } finally {
+        pending = false;
       }
-      if (latest.current !== synced.current && JSON.stringify(latest.current) !== JSON.stringify(synced.current)) return;
-      void reload();
     }, 20000);
-    return () => window.clearInterval(iv);
-  }, [reload]);
+    return () => { active = false; window.clearInterval(iv); };
+  }, [reload, loading, switching, loadedScope]);
 
   const signOut = useCallback(async () => {
     await sb.auth.signOut();
@@ -462,7 +541,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
 
   // ให้ URL ในแถบที่อยู่ตรงกับหน้าที่เปิดอยู่ (คัดลอกส่งต่อแล้วเปิดหน้าเดิมได้)
   useEffect(() => {
-    if (loading) return;
+    if (loading || firstLoad.current) return;
     try {
       const noTid = route === 'site' || route === 'tournaments' || route === 'me' || route === 'posters' || route === 'perms' || route === 'models' || route === 'sponsors' || route === 'ranking' || route === 'dbinfo';
       const qs = new URLSearchParams();
@@ -1749,7 +1828,8 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
 
   const value: MatchONContextValue = {
     state: { ...state, role: (permRole === 'player' ? 'player' : 'organizer') as MatchONState['role'] },
-    loading,
+    loading: loading || switching,
+    loadFailed,
     permsReady,
     profile,
     canCreate,
