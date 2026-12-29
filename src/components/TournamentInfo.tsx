@@ -19,8 +19,8 @@ function InfoCard({ icon: Icon, title, onEdit, children }: {
   const [open, setOpen] = useState(true);
   const id = useId();
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center gap-1 px-3 py-1">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center gap-1 bg-gray-100 px-3 py-1">
         <h3 className="min-w-0 flex-1">
           <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
             className="flex w-full min-h-12 items-center gap-2 text-left text-sm font-bold text-slate-900">

@@ -95,11 +95,11 @@ function RouteSwitch() {
     case 'settings':
       return <SettingsPage />;
     case 'mine':
-      return <TournamentsPage mode="mine" />;
+      return <TournamentsPage key={route} mode="mine" />;
     case 'cats':
-      return <TournamentsPage mode="cats" />;
+      return <TournamentsPage key={route} mode="cats" />;
     case 'info':
-      return <TournamentsPage mode="info" />;
+      return <TournamentsPage key={route} mode="info" />;
     case 'home':
       return <TournamentHomePage />;
     case 'me':
