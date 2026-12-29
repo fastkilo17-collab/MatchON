@@ -12,6 +12,7 @@ import { AccountBox, LineLoginCard } from '../components/AuthDialog';
 import { rpcUpdateProfile, type StaffRow } from '../lib/db';
 import { downloadBackup } from '../utils/backup';
 import { sb } from '../lib/supabase';
+import { ProfilePhoto } from '../components/ProfilePhoto';
 import { useMatchON } from '../context/MatchONContext';
 import { MatchNo, ResponsiveSheet } from '../components/UiKit';
 import { UserPicker } from '../components/UserPicker';
@@ -825,7 +826,7 @@ export function SettingsPage() {
       setBusy(false);
     }
   };
-  if (!profile) return <LineLoginCard why="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ รูปโปรไฟล์จะดึงมาจาก LINE อัตโนมัติ" />;
+  if (!profile) return <LineLoginCard why="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" />;
   const inp = 'w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm';
   const setTheme = (t: Theme) => {
     if (t !== 'green') document.documentElement.setAttribute('data-theme', t);
@@ -837,15 +838,11 @@ export function SettingsPage() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
         <h2 className="font-display text-xl font-bold text-slate-900">โปรไฟล์ & บัญชี</h2>
-        <p className="text-xs text-slate-500 mt-0.5">ข้อมูลผูกกับบัญชีที่ล็อกอิน รูปโปรไฟล์ดึงจาก LINE</p>
+        <p className="text-xs text-slate-500 mt-0.5">แตะรูปโปรไฟล์เพื่อเปลี่ยนหรือนำรูปหลักออก</p>
       </div>
       <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
         <div className="flex items-center gap-4">
-          {profile.avatar_url ? (
-            <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" className="w-20 h-20 rounded-full object-cover bg-slate-100" />
-          ) : (
-            <div className="w-20 h-20 rounded-full bg-slate-100 grid place-items-center text-2xl text-slate-400">👤</div>
-          )}
+          <ProfilePhoto key={profile.id} large />
           <div className="min-w-0">
             <div className="text-base font-bold text-slate-900 truncate">{profile.display_name || 'ผู้ใช้'}</div>
             <div className="text-xs text-slate-500 truncate">{profile.email || 'เข้าสู่ระบบด้วย LINE'}</div>

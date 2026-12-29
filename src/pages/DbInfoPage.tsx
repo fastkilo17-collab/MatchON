@@ -1,4 +1,5 @@
 import React from 'react';
+import { AthletePhotoAdmin } from '../components/AthletePhotoAdmin';
 import { Edit3, RefreshCw } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { sb } from '../lib/supabase';
@@ -126,6 +127,7 @@ export function DbInfoPage() {
             {stat('นักกีฬาสมัคร', `${sum((r) => r.athletes)} คน`, `${sum((r) => r.teams)} ใบสมัคร · ${size(sum(athleteBytes))} · ทะเบียน ${data.players} คน`)}
           </div>
           <StorageAudit />
+          <AthletePhotoAdmin />
           <div className="text-xs text-slate-500">กระดานโปสเตอร์ทั่วประเทศ: {data.board_count} รายการ · {size(data.board_bytes)}</div>
           <div className="rounded-2xl bg-white border border-slate-200 overflow-x-auto">
             <table className="w-full min-w-[640px] text-xs text-slate-700">

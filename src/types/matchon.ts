@@ -111,6 +111,7 @@ export interface Registration {
   p1_phone: string;
   p1_year?: number | null;
   p1_photo?: string | null;
+  p1_display_photo?: string | null;
   p1_history?: string;
   p1_video?: string;
   p2_name?: string;
@@ -118,6 +119,7 @@ export interface Registration {
   p2_phone?: string;
   p2_year?: number | null;
   p2_photo?: string | null;
+  p2_display_photo?: string | null;
   p2_history?: string;
   p2_video?: string;
   edit_token?: string;

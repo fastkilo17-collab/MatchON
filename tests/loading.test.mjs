@@ -38,6 +38,7 @@ globalThis.fetch = async (url, options) => {
     return response(Array.from({ length: Math.min(500, 1003 - start) }, (_, i) =>
       ({ id: String(start + i), tournament_id: 'a', status: 'scheduled' })));
   }
+  if (name === 'rpc/athlete_display_photos') return response({ 'a0:1': 'avatars/demo.jpg' });
   if (name === 'rpc/public_entries') {
     const { p_tournament } = JSON.parse(options.body);
     return response(['confirmed', 'rejected', 'cancelled', 'pending'].map((status, i) =>
@@ -68,6 +69,8 @@ test('short link loads only selected tournament and pages beyond 1000 matches', 
   calls.length = 0;
   const { data, scope } = await loadAll(null, { slug: 'cup', id: '' });
   assert.equal(scope, 'a');
+  assert.equal(data.registrations.find((r) => r.id === 'a0').p1_display_photo, 'avatars/demo.jpg');
+  assert.equal(data.registrations.find((r) => r.id === 'a0').p1_photo, null);
   assert.equal(data.matches.length, 1003);
   assert.equal(new Set(data.matches.map((m) => m.id)).size, 1003);
   assert.equal(calls.filter((c) => c.name === 'rpc/public_entries').length, 1);

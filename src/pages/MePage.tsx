@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarDays, ChevronDown, History, MapPin, Settings, Ticket } from 'lucide-react';
+import { ProfilePhoto } from '../components/ProfilePhoto';
 import { useMatchON } from '../context/MatchONContext';
 import { AthleteCard, AthleteSheet } from '../components/AthleteSheet';
 import { LineLoginCard } from '../components/AuthDialog';
@@ -45,11 +46,7 @@ export function MePage() {
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <section className="bg-white border border-slate-200/80 rounded-2xl p-5 flex items-center gap-4">
-        {profile?.avatar_url ? (
-          <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" className="w-16 h-16 rounded-full object-cover bg-slate-100" />
-        ) : (
-          <div className="w-16 h-16 rounded-full bg-slate-100 grid place-items-center text-xl text-slate-400">👤</div>
-        )}
+        <ProfilePhoto key={profile?.id} />
         <div className="min-w-0 flex-1">
           <div className="text-lg font-extrabold text-slate-900 truncate">{profile?.display_name || 'ผู้ใช้'}</div>
           <div className="text-xs text-slate-500">{role}{profile?.phone ? ` · ${profile.phone}` : ''}</div>
@@ -58,6 +55,8 @@ export function MePage() {
           <Settings className="w-4 h-4" /> โปรไฟล์
         </button>
       </section>
+
+      {profile && <p className="text-xs text-slate-600 px-1">{profile.photo_link === 'approved' ? 'ผูกรูปกับทะเบียนนักกีฬาแล้ว' : profile.photo_link === 'pending' ? 'รอผู้ดูแลยืนยันการผูกรูปนักกีฬา' : 'เปิดใบสมัครที่ยืนยันแล้ว เลือกโปรไฟล์ข้างชื่อตัวเอง แล้วกด “นี่คือฉัน” เพื่อผูกรูปกับทะเบียนนักกีฬา'}</p>}
 
       <section className="space-y-2">
         <h3 className="font-display text-base font-bold text-slate-900 px-1">แมตช์ที่กำลังจะแข่ง</h3>

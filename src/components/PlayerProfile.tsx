@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ScrollLock } from '../lib/scrollLock';
+import { athletePhotos } from '../lib/athletePhotos';
 import { photoUrl, sb } from '../lib/supabase';
 import { useMatchON } from '../context/MatchONContext';
 
@@ -20,7 +21,7 @@ const RESULT = {
 const thDate = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '');
 
 export default function PlayerProfile({ target, onClose }: { target: ProfileRef; onClose: () => void }) {
-  const { isAdmin, toast } = useMatchON();
+  const { isAdmin, toast, profile, reload } = useMatchON();
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<'load' | 'ok' | 'err'>('load');
   const [tick, setTick] = useState(0);
@@ -28,13 +29,24 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
 
   useEffect(() => {
     let alive = true;
-    void sb.rpc('player_profile', { p_reg: target.reg, p_slot: target.slot }).then(({ data: d, error }) => {
+    void Promise.all([
+      sb.rpc('player_profile', { p_reg: target.reg, p_slot: target.slot }),
+      athletePhotos([target.reg]),
+    ]).then(([{ data: d, error }, photos]) => {
       if (!alive) return;
-      setData((d as Data) || null);
+      setData(d ? { ...d, photo: photos[target.reg + ':' + target.slot] || d.photo } : null);
       setState(error || !d ? 'err' : 'ok');
     });
     return () => { alive = false; };
   }, [target.reg, target.slot, tick]);
+
+  const requestLink = async () => {
+    if (!data || !window.confirm('ยืนยันว่าคุณคือ ' + data.name + ' และต้องการผูกบัญชีนี้กับรูปนักกีฬา?')) return;
+    const { error } = await sb.rpc('request_photo_link', { p_reg: target.reg, p_slot: target.slot });
+    if (error) { toast(error.message, 'err'); return; }
+    await reload();
+    toast('ส่งคำขอให้ผู้ดูแลตรวจสอบแล้ว');
+  };
 
   const saveLevel = async (v: string) => {
     const { error } = await sb.rpc('set_player_level', { p_reg: target.reg, p_slot: target.slot, p_level: v });
@@ -80,6 +92,10 @@ export default function PlayerProfile({ target, onClose }: { target: ProfileRef;
                 </div>
               </div>
             </div>
+            {profile && !profile.photo_link && (
+              <button type="button" onClick={requestLink} className="min-h-[40px] rounded-xl bg-blue-50 text-blue-700 text-xs font-bold px-3">นี่คือฉัน · ขอผูกรูปโปรไฟล์</button>
+            )}
+            {profile?.photo_link === 'pending' && <p className="text-xs text-amber-700">บัญชีนี้มีคำขอผูกรูปรอผู้ดูแลตรวจสอบ</p>}
             {isAdmin && (
               <label className="flex items-center gap-2 text-xs text-slate-500">
                 แก้ระดับมือ (ผู้ดูแล)

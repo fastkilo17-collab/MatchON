@@ -257,7 +257,7 @@ export function AthleteSheet({ reg, onClose, seq, startEdit }: { reg: Registrati
     const nk = n === 1 ? live.p1_nick : live.p2_nick;
     const ph = n === 1 ? live.p1_phone : live.p2_phone;
     const yr = n === 1 ? live.p1_year : live.p2_year;
-    const photo = n === 1 ? live.p1_photo : live.p2_photo;
+    const photo = n === 1 ? live.p1_display_photo || live.p1_photo : live.p2_display_photo || live.p2_photo;
     const hist = n === 1 ? live.p1_history : live.p2_history;
     const vid = (n === 1 ? live.p1_video : live.p2_video) || '';
     const vidHref = /^https?:\/\//i.test(vid) ? vid : '';
