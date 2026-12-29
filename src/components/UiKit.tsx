@@ -305,8 +305,8 @@ export function PhotoThumb({ photo, name, nick, size = 44, className = '', prof 
 export function TeamAvatars({ reg, size = 36, flat = false }: { reg?: Registration | null; size?: number; flat?: boolean }) {
   if (!reg) return null;
   const people = [
-    { n: reg.p1_name, k: reg.p1_nick, ph: reg.p1_photo },
-    ...(reg.p2_name ? [{ n: reg.p2_name, k: reg.p2_nick, ph: reg.p2_photo }] : []),
+    { n: reg.p1_name, k: reg.p1_nick, ph: reg.p1_display_photo || reg.p1_photo },
+    ...(reg.p2_name ? [{ n: reg.p2_name, k: reg.p2_nick, ph: reg.p2_display_photo || reg.p2_photo }] : []),
   ];
   return (
     <span className={`inline-flex shrink-0 align-middle ${flat ? "gap-1" : "-space-x-2"}`}>

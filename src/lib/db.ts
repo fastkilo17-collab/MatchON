@@ -9,7 +9,8 @@ import type {
   RulePreset,
   Tournament,
 } from '../types/matchon';
-import { sb } from './supabase';
+import { athletePhotos } from './athletePhotos';
+import { photoUrl, sb } from './supabase';
 
 export interface Data {
   tournaments: Tournament[];
@@ -40,6 +41,9 @@ export interface Profile {
   email: string;
   display_name: string | null;
   avatar_url: string | null;
+  photo_link?: 'pending' | 'approved' | null;
+  primary_photo?: string | null;
+  secondary_photo?: string | null;
   phone: string | null;
   role: 'player' | 'organizer' | 'staff' | 'referee' | 'super_admin' | null;
 }
@@ -337,7 +341,12 @@ export async function loadProfile(): Promise<Profile | null> {
   const { data: s } = await sb.auth.getSession();
   const u = s.session?.user;
   if (!u) return null;
-  const { data } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+  const [{ data }, photos] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', u.id).maybeSingle(),
+    sb.rpc('my_athlete_photos'),
+  ]);
+  const primary_photo = photos.data?.primary_photo || null;
+  const secondary_photo = photos.data?.secondary_photo || null;
   const meta: any = u.user_metadata || {};
   const pic: string | null = meta.picture || meta.avatar_url || null;
   let avatar: string | null = data?.avatar_url || null;
@@ -350,7 +359,8 @@ export async function loadProfile(): Promise<Profile | null> {
     id: u.id,
     email: u.email || '',
     display_name: data?.display_name || meta.name || null,
-    avatar_url: avatar,
+    avatar_url: photoUrl(primary_photo || secondary_photo) || avatar,
+    primary_photo, secondary_photo, photo_link: photos.data?.link || null,
     phone: data?.phone || null,
     role: (data?.role as Profile['role']) || 'player',
   };
@@ -523,6 +533,14 @@ export async function loadAll(profile: Profile | null, scope: LoadScope = 'all')
     }
   });
   const registrations = [...regs.values()].map((r) => (mine.has(r.id) ? { ...r, is_mine: true } : r));
+  if (!catalog) {
+    const confirmed = registrations.filter((r) => r.status === 'confirmed');
+    const photos = await athletePhotos(confirmed.map((r) => r.id), true);
+    for (const r of confirmed) {
+      if (photos[r.id + ':1']) r.p1_display_photo = photos[r.id + ':1'];
+      if (photos[r.id + ':2']) r.p2_display_photo = photos[r.id + ':2'];
+    }
+  }
   // attach tokens to my own rows (needed for the edit/slip RPCs)
   registrations.forEach((r: any) => {
     if (r.is_mine && !r.edit_token && tokens[r.id]) r.edit_token = tokens[r.id];

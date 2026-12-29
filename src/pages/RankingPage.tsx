@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCatalogState, useCatalogView } from '../lib/catalogView';
 import { useMatchON } from '../context/MatchONContext';
+import { athletePhotos } from '../lib/athletePhotos';
 import { photoUrl, sb } from '../lib/supabase';
 import PlayerProfile, { type ProfileRef } from '../components/PlayerProfile';
 import MergePlayers from '../components/MergePlayers';
@@ -22,10 +23,12 @@ export function RankingPage() {
 
   useEffect(() => {
     let alive = true;
-    void sb.rpc('leaderboard').then(({ data, error }) => {
+    void sb.rpc('leaderboard').then(async ({ data, error }) => {
+      const items = (data as Row[]) || [];
+      const photos = await athletePhotos(items.map((r) => r.reg));
       if (!alive) return;
       setErr(!!error);
-      setRows((data as Row[]) || []);
+      setRows(items.map((r) => ({ ...r, photo: photos[r.reg + ':' + r.slot] || r.photo })));
     });
     return () => { alive = false; };
   }, [tick]);
