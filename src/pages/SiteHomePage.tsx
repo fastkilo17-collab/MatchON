@@ -169,11 +169,11 @@ export function SiteHomePage() {
   const [liveOpen, setLiveOpen] = React.useState(false);
   const [liveManual, setLiveManual] = React.useState(false);
   React.useEffect(() => {
-    if (liveManual) return;
+    if (liveManual || !liveTours.length) return;
     // App แสดงหน้านี้เมื่อโหลดข้อมูลเสร็จ ให้เห็นสถานะพับก่อนเริ่มแอนิเมชัน
     const id = window.setTimeout(() => setLiveOpen(true), 200);
     return () => window.clearTimeout(id);
-  }, [liveManual]);
+  }, [liveManual, liveTours.length]);
 
   const openT = (t: Tournament) => {
     setActiveTid(t.id);
@@ -211,7 +211,7 @@ export function SiteHomePage() {
           </div>
         </div>
 
-        {/* กางทุกครั้งที่เข้าหน้าแรก กด "ดูคะแนนสด" เพื่อพับหรือกาง */}
+        {/* กางอัตโนมัติเฉพาะเมื่อมีรายการกำลังแข่ง กด "ดูคะแนนสด" เพื่อพับหรือกาง */}
         <LiveCards open={liveOpen} scrollOnOpen={liveManual} items={liveTours} onGo={(t, route) => { setActiveTid(t.id); navigate(route); }} />
       </div>
 
