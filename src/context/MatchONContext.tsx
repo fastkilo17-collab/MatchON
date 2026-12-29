@@ -1,3 +1,4 @@
+import { mergeLegacy, type BackupItem } from '../utils/backup';
 import { featureDefault, type PermRole } from '../lib/perms';
 import { finishLineLogin } from '../lib/line';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -144,7 +145,7 @@ interface MatchONContextValue {
   deleteCourt: (courtId: string) => void;
   setCourtQueue: (courtId: string, ids: string[]) => void;
   setCourtLive: (courtId: string, url: string) => void;
-  restoreBackup: (bk: any) => { ok: boolean; msg: string };
+  restoreBackup: (bk: BackupItem, expected: string | null) => Promise<{ ok: boolean; msg: string }>;
   addRulePreset: (rule: Omit<RulePreset, 'id'>) => void;
   deleteRulePreset: (id: string) => void;
   updateRulePreset: (id: string, patch: Partial<RulePreset>) => void;
@@ -1617,44 +1618,47 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     [toast],
   );
 
-  // กู้คืนจากไฟล์สำรอง: รวมเข้ากับข้อมูลปัจจุบันตาม id (แถวเดิมถูกแทนที่ แถวใหม่ถูกเพิ่ม) แล้วระบบซิงก์ขึ้นฐานข้อมูลเอง
+  // รอให้ฐานข้อมูลยืนยันก่อนโหลดใหม่ ห้ามใช้ไฟล์แทน state ระหว่างรอ
   const restoreBackup = useCallback(
-    (bk: any) => {
+    async (bk: BackupItem, expected: string | null) => {
       const uid = profileRef.current?.id;
-      if (!uid) return { ok: false, msg: 'ต้องเข้าสู่ระบบก่อน' };
-      if (!bk || bk.app !== 'MatchON' || !Array.isArray(bk.tournaments)) return { ok: false, msg: 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของ MatchON' };
-      const okT = new Set<string>();
-      const tours: any[] = [];
-      for (const t of bk.tournaments) {
-        const ex = state.tournaments.find((x) => x.id === t.id) as any;
-        if (ex && ex.organizer_id !== uid && !state.tournaments.some((x) => x.id === t.id && isManagerOf(x.id))) continue;
-        okT.add(t.id);
-        tours.push(ex ? { ...t, organizer_id: ex.organizer_id } : { ...t, organizer_id: uid });
+      if (!uid || busy.current || timer.current) return { ok: false, msg: 'รอให้ระบบบันทึกงานเดิมเสร็จแล้วลองใหม่' };
+      const session = sessionVersion.current;
+      const tid = bk.id;
+      const ex = latest.current.tournaments.find((t) => t.id === tid);
+      const admin = profileRef.current?.role === 'super_admin';
+      if (!admin && ex?.organizer_id !== uid) return { ok: false, msg: 'เฉพาะเจ้าของรายการหรือผู้ดูแลระบบ' };
+      if (bk.live || latest.current.matches.some((m) => m.tournament_id === tid && m.status === 'live')) {
+        return { ok: false, msg: 'พบแมตช์ที่กำลังแข่ง ไม่สามารถกู้คืนได้' };
       }
-      if (!okT.size) return { ok: false, msg: 'ไม่มีรายการที่คุณมีสิทธิ์กู้คืน' };
-      const keep = (a: any) => (Array.isArray(a) ? a.filter((x) => okT.has(x.tournament_id)) : []);
-      const merge = (cur: any[], inc: any[]) => {
-        const ids = new Set(inc.map((x) => x.id));
-        return [...cur.filter((x) => !ids.has(x.id)), ...inc];
-      };
-      const inc = {
-        categories: keep(bk.categories), registrations: keep(bk.registrations), matches: keep(bk.matches),
-        courts: keep(bk.courts), brackets: keep(bk.brackets), rules: keep(bk.rules), referees: keep(bk.referees),
-      };
-      setState((prev: any) => ({
-        ...prev,
-        tournaments: merge(prev.tournaments, tours),
-        categories: merge(prev.categories, inc.categories),
-        registrations: merge(prev.registrations, inc.registrations),
-        matches: merge(prev.matches, inc.matches),
-        courts: merge(prev.courts, inc.courts),
-        brackets: merge(prev.brackets, inc.brackets),
-        rules: merge(prev.rules, inc.rules),
-        referees: merge(prev.referees, inc.referees),
-      }));
-      return { ok: true, msg: `กู้คืนแล้ว: ${tours.length} รายการ, ${inc.registrations.length} ใบสมัคร, ${inc.matches.length} แมตช์` };
+      busy.current = true;
+      request.current++;
+      try {
+        if (bk.snapshot) {
+          const { error } = await sb.rpc('restore_tournament_backup', {
+            p_tid: tid, p_payload: bk.snapshot.payload, p_expected: expected,
+          });
+          if (error) throw error;
+        } else {
+          if (!ex || !expected || !isManagerOf(tid)) throw new Error('ต้องสำรองรายการเดิมก่อน');
+          const cur = synced.current;
+          const next = mergeLegacy(cur, bk.legacy);
+          const { data, error } = await sb.rpc('export_tournament_backup', { p_tid: tid });
+          if (error || data?.digest !== expected) throw new Error('ข้อมูลเปลี่ยนไป กรุณาสำรองอีกครั้ง');
+          await pushDiff(cur, next, uid, new Set([tid]));
+        }
+        if (session !== sessionVersion.current) return { ok: false, msg: 'บัญชีเปลี่ยน กรุณาตรวจสอบผลอีกครั้ง' };
+        viewerCache.current.clear();
+        await reload(true);
+        return { ok: true, msg: bk.snapshot ? 'กู้คืนข้อมูลแล้ว' : 'ส่งข้อมูลรุ่น 1 แล้ว กรุณาตรวจสอบผลหลังโหลดใหม่' };
+      } catch (e: any) {
+        if (session === sessionVersion.current) await reload(true);
+        return { ok: false, msg: e?.message || 'กู้คืนไม่สำเร็จ' };
+      } finally {
+        busy.current = false;
+      }
     },
-    [state.tournaments, isManagerOf],
+    [isManagerOf, reload],
   );
 
   const setCourtLive = useCallback((courtId: string, url: string) => {

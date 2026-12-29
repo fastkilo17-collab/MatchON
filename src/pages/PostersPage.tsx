@@ -161,9 +161,9 @@ export function PostersPage() {
           </div>
         </div>
         {cats.length > 0 && (
-          <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <div ref={stripRef} className="flex flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pb-1">
             {['', ...cats].map((c) => (
-              <button key={c || 'all'} type="button" onClick={() => setCat(c)} className={`shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${cat === c ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
+              <button key={c || 'all'} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={`shrink-0 min-h-[32px] px-2.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 whitespace-nowrap ${cat === c ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
                 {c ? <><span aria-hidden>{catStyle(c).icon}</span>{c} <span className="opacity-60 tabular-nums">{all.filter((x) => x.category === c).length}</span></> : <>ทุกประเภท <span className="opacity-60 tabular-nums">{all.length}</span></>}
               </button>
             ))}
