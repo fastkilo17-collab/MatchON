@@ -87,7 +87,7 @@ const GROUP_TITLES: Record<NavItem['group'], string> = {
 };
 
 /** กระดิ่งแจ้งเตือน: จำเวลาที่เปิดอ่านล่าสุดไว้ในเครื่อง */
-function NotificationBell() {
+function NotificationBell({ dark = false }: { dark?: boolean }) {
   const { state, isAdmin, isManagerOf, activeTournament } = useMatchON();
   const [open, setOpen] = useState(false);
   const KEY = 'matchon.notifSeen';
@@ -132,7 +132,7 @@ function NotificationBell() {
   };
   return (
     <>
-      <button type="button" onClick={openIt} aria-label="การแจ้งเตือน" title="การแจ้งเตือน" className="relative shrink-0 w-10 h-10 rounded-full grid place-items-center bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-700 transition-colors">
+      <button type="button" onClick={openIt} aria-label="การแจ้งเตือน" title="การแจ้งเตือน" className={`relative shrink-0 w-10 h-10 rounded-full grid place-items-center transition-colors ${dark ? 'text-white hover:bg-white/10' : 'bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-700'}`}>
         <Bell className="w-5 h-5" />
         {unread > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold grid place-items-center tabular-nums">{unread > 9 ? '9+' : unread}</span>
@@ -173,6 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('matchon.side') === '1'; } catch { return false; } });
   const toggleSide = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem('matchon.side', n ? '1' : '0'); } catch { /* ignore */ } return n; });
 
+  const courtView = (route === 'courts' || route === 'live') && !!activeTournament;
   const role = state.role;
   const visibleItems = NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (item.id === 'ranking' || isAdmin || (item.roles.includes(role) && menuAllowed(item.id, item.roles.includes('organizer'), item.roles.includes('player')))));
   const currentMeta = NAV_ITEMS.find((item) => item.id === route);
@@ -200,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col md:flex-row">
+    <div className={`min-h-dvh text-slate-900 flex flex-col md:flex-row ${courtView ? 'court-view bg-[#edf2fa]' : 'bg-slate-50'}`}>
       {/* Desktop Bright Light Sidebar */}
       <aside className={`hidden md:flex md:flex-col ${collapsed ? 'md:w-[68px]' : 'md:w-56 xl:w-64'} transition-[width] duration-200 md:shrink-0 side-dark bg-white border-r border-slate-200 sticky top-0 h-dvh noprint overflow-hidden`}>
         <div className={`h-16 flex items-center border-b border-slate-100 shrink-0 ${collapsed ? 'justify-center px-0' : 'justify-between px-4 gap-2'}`}>
@@ -253,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Sticky Top Header (56px mobile, 64px desktop) */}
-        <header className="sticky top-0 z-30 h-14 md:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 md:px-8 flex items-center justify-between gap-3 noprint">
+        <header className={`sticky top-0 z-30 h-14 md:h-16 backdrop-blur-md px-4 md:px-8 flex items-center justify-between gap-3 noprint ${courtView ? 'bg-[#061d39]' : 'bg-white/95 border-b border-slate-200/80'}`}>
           {/* Left: Mobile Brand or Desktop Page Title */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -261,24 +262,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => handleNav('site')}
               className="md:hidden flex items-center gap-2 shrink-0 min-h-[40px]"
             >
-              <img src={`${import.meta.env.BASE_URL}img/app-icon-192.png`} alt="" className="w-9 h-9 rounded-xl object-cover" />
-              <img src={`${import.meta.env.BASE_URL}img/matchon-wordmark.png`} alt="MatchON" className="h-8 w-auto object-contain" />
+              {courtView ? (
+                <span className="relative -skew-x-12 font-display text-[25px] font-extrabold leading-none text-white">
+                  <svg aria-hidden="true" viewBox="0 0 56 17" className="absolute -right-2 -top-3 w-12">
+                    <path d="M0 16Q17 2 40 5L40 7Q18 5 0 16M11 16Q25 9 41 10L41 13Q26 10 11 16" fill="#f5cc72" />
+                    <path d="M42 1L51 8L43 12ZM52 8a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5" fill="white" />
+                  </svg>
+                  Match<span className="text-[#f5cc72]">ON</span>
+                </span>
+              ) : (
+                <>
+                  <img src={`${import.meta.env.BASE_URL}img/app-icon-192.png`} alt="" className="w-9 h-9 rounded-xl object-cover" />
+                  <img src={`${import.meta.env.BASE_URL}img/matchon-wordmark.png`} alt="MatchON" className="h-8 w-auto object-contain" />
+                </>
+              )}
             </button>
 
-            <h1 className="hidden md:block font-display font-bold text-lg text-slate-900 truncate">
+            <h1 className={`hidden md:block font-display font-bold text-lg truncate ${courtView ? 'text-white' : 'text-slate-900'}`}>
               {currentMeta?.label || 'MatchON'}
             </h1>
           </div>
 
           {/* Center/Right: Tournament Picker + Primary Action / Role Switch */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            {activeTournament && (
+            {activeTournament && !courtView && (
               <button type="button" onClick={() => handleNav('home')} title="ไปหน้าหลักรายการ" className="min-w-0 max-w-[150px] sm:max-w-[300px] truncate text-xs sm:text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-xl px-3 min-h-[40px]">
                 {activeTournament.name}
               </button>
             )}
 
-            {profile && <NotificationBell />}
+            {profile && <NotificationBell dark={courtView} />}
             {profile && (
               <button type="button" onClick={() => { if (window.matchMedia('(min-width: 768px)').matches) setAcctOpen(true); else handleNav('settings'); }} aria-label="บัญชีของฉัน" title={profile.display_name || 'โปรไฟล์'} className="shrink-0 w-10 h-10 rounded-full overflow-hidden ring-2 ring-white shadow bg-blue-100 grid place-items-center text-sm font-bold text-blue-700">
                 {profile.avatar_url ? (
@@ -327,7 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Container */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-24 md:pb-10">
+        <main className={`flex-1 w-full max-w-7xl mx-auto md:px-8 pb-24 md:pb-10 ${courtView ? 'bg-[#edf2fa] px-2.5 md:pt-6' : 'px-4 sm:px-6 pt-4 sm:pt-6'}`}>
           {children}
         </main>
       </div>
@@ -347,7 +360,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => handleNav(item.id)}
                 className={`flex flex-col items-center justify-center min-h-[48px] px-1 rounded-xl transition-colors ${
-                  active ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
+                  active ? (courtView ? 'bg-blue-50 text-blue-700' : 'text-blue-600') : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />

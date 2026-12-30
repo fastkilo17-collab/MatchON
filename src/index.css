@@ -104,7 +104,8 @@
 }
 
 /* ธีมเดิม (น้ำเงิน) — ค่าเดิมของ Tailwind เก็บไว้เผื่อสลับกลับ */
-html[data-theme="classic"] {
+html[data-theme="classic"],
+.court-view {
   --color-blue-50: oklch(97% 0.014 254.604);
   --color-blue-100: oklch(93.2% 0.032 255.585);
   --color-blue-200: oklch(88.2% 0.059 254.128);

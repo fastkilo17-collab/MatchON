@@ -230,14 +230,14 @@ export function clipEmbed(url: string): { kind: 'iframe' | 'video' | 'none'; src
 }
 
 /** ปุ่ม "ดูไลฟ์": ไม่มีลิงก์ = ไม่แสดง, โหลดวิดีโอเมื่อกดเท่านั้น */
-export function LiveButton({ url, title, label = 'ดูไลฟ์', className = '' }: { url?: string | null; title?: string; label?: string; className?: string }) {
+export function LiveButton({ url, title, label = 'ดูไลฟ์', className = '', icon: Icon = Radio }: { icon?: typeof Radio; url?: string | null; title?: string; label?: string; className?: string }) {
   const [open, setOpen] = React.useState(false);
   const u = cleanLiveUrl(url || '');
   if (!u) return null;
   return (
     <>
       <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-red-600 text-white text-xs font-bold shrink-0 ${className}`}>
-        <Radio className="w-4 h-4" /> {label}
+        <Icon className="w-4 h-4" /> {label}
       </button>
       <ClipModal url={open ? u : null} title={title || 'ไลฟ์สด'} onClose={() => setOpen(false)} />
     </>
@@ -353,8 +353,8 @@ export function PosterSlider({ images, onZoom, maxH = 420 }: { images: string[];
 
 export function NextMatch({ match }: { match?: Match }) {
   return (
-    <p role="status" className="mt-1 text-sm font-semibold text-slate-700">
-      แมตช์ถัดไป <span className="font-extrabold tabular-nums text-blue-600">{match ? (match.match_no ? `#${match.match_no}` : 'ยังไม่กำหนดเลข') : '—'}</span>
+    <p role="status" className="flex flex-wrap items-center gap-x-2 text-xs font-bold">
+      แมตช์ถัดไป <span className={`font-display font-extrabold tabular-nums ${match?.match_no ? 'text-[22px]' : 'text-xs'}`}>{match ? (match.match_no ? `#${match.match_no}` : 'ยังไม่กำหนดเลข') : '—'}</span>
     </p>
   );
 }

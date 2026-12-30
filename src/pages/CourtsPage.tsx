@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import {
   Activity,
+  Link2,
+  List,
+  Pencil,
   Megaphone,
   PauseCircle,
   Play,
   Plus,
   RotateCcw,
-  MoreVertical,
+  MoreHorizontal,
   ArrowUp,
   ArrowDown,
   ChevronDown,
@@ -16,24 +19,27 @@ import {
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import { matchQueue } from '../utils/matchQueue';
-import { fmtTime, playersNick, scoreText, teamName } from '../utils/bracket';
+import { fmtTime, playersNick, teamName } from '../utils/bracket';
 import { cleanLiveUrl } from '../lib/liveUrl';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
-import { LiveButton, MatchNo, NextMatch, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
+import { CourtHero, CourtHeader } from '../components/CourtDesign';
+import { MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 
-function CourtMenu({ name, maintenance, canCancelCall, onCancelCall, onToggle, onDelete }: { name: string; maintenance: boolean; canCancelCall: boolean; onCancelCall: () => void; onToggle: () => void; onDelete: () => void }) {
+function CourtMenu({ name, maintenance, onQueue, onEditLive, hasLiveUrl, canCancelCall, onCancelCall, onToggle, onDelete }: { name: string; maintenance: boolean; onQueue?: () => void; onEditLive?: () => void; hasLiveUrl: boolean; canCancelCall: boolean; onCancelCall: () => void; onToggle: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const item = 'w-full flex items-center gap-2 min-h-[40px] px-3 text-left text-xs font-semibold hover:bg-slate-50';
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
   return (
-    <div className="relative ml-auto">
-      <button type="button" aria-label={`เมนู ${name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex items-center justify-center min-h-[42px] min-w-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
-        <MoreVertical className="w-5 h-5" />
+    <div className="relative shrink-0">
+      <button type="button" aria-label={`เมนู ${name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex items-center justify-center min-h-10 min-w-10 rounded-xl hover:bg-slate-100 text-slate-900">
+        <MoreHorizontal className="w-5 h-5" />
       </button>
       {open && (
         <>
           <button type="button" aria-label="ปิดเมนู" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
-          <div role="menu" className={`absolute right-0 ${maintenance ? 'top-full mt-1' : 'bottom-full mb-1'} z-40 min-w-[180px] rounded-xl border border-slate-200 bg-white shadow-lg py-1`}>
+          <div role="menu" className="absolute right-0 top-full mt-1 z-40 min-w-[180px] rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+            {onQueue && <button type="button" role="menuitem" onClick={run(onQueue)} className={`${item} text-slate-700`}><List className="w-3.5 h-3.5" /> คิวแมตช์ถัดไป</button>}
+            {onEditLive && <button type="button" role="menuitem" onClick={run(onEditLive)} className={`${item} text-slate-700`}><Link2 className="w-3.5 h-3.5" /> {hasLiveUrl ? 'แก้ลิงก์ไลฟ์' : 'เพิ่มลิงก์ไลฟ์'}</button>}
             {canCancelCall && <button type="button" role="menuitem" onClick={run(onCancelCall)} className={`${item} text-slate-700`}><RotateCcw className="w-3.5 h-3.5" /> ยกเลิกการเรียก</button>}
             <button type="button" role="menuitem" onClick={run(onToggle)} className={`${item} text-slate-700`}>{maintenance ? <Play className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />} {maintenance ? 'เปิดใช้สนาม' : 'งดใช้สนาม'}</button>
             <button type="button" role="menuitem" onClick={run(onDelete)} className={`${item} text-red-600`}><Trash2 className="w-3.5 h-3.5" /> ลบสนาม</button>
@@ -71,6 +77,7 @@ export function CourtsPage() {
 
   const [callCourtNo, setCallCourtNo] = useState<number | null>(null);
   const [scoreMatch, setScoreMatch] = useState<Match | null>(null);
+  const [openCourt, setOpenCourt] = useState<Record<string, boolean>>({});
   const [openQ, setOpenQ] = useState<Record<string, boolean>>({});
   const [addSel, setAddSel] = useState<Record<string, string>>({});
 
@@ -87,42 +94,34 @@ export function CourtsPage() {
     (c) => c.status === 'available' && !liveMatches.some((m) => m.court === c.no),
   ).length;
 
+  const firstLiveCourt = tCourts.find((c) => c.status !== 'maintenance' && liveMatches.some((m) => m.court === c.no));
+
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">จัดการสนามแข่งขัน</h2>
-          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-            ทั้งหมด {tCourts.length} สนาม · กำลังแข่ง {liveMatches.length} · ว่าง {freeCount} · รอเรียก{' '}
-            {readyQueue.length} คู่
-          </p>
-          <NextMatch match={nextMatch} />
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-3">
+      <CourtHero title="จัดการสนามแข่งขัน" name={activeTournament.name} nextMatch={nextMatch} readyQueue={readyQueue} stats={[tCourts.length, liveMatches.length, freeCount, readyQueue.length]} />
+      <div className="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => navigate('live')}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold whitespace-nowrap"
+        >
+          <Activity className="w-4 h-4 text-red-600" />
+          Live Score
+        </button>
+        {state.role === 'organizer' && can('court') && (
           <button
             type="button"
-            onClick={() => navigate('live')}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold whitespace-nowrap"
+            onClick={addCourt}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap"
           >
-            <Activity className="w-4 h-4 text-red-600" />
-            ไปหน้า Live Score
+            <Plus className="w-4 h-4" />
+            เพิ่มสนาม
           </button>
-          {state.role === 'organizer' && can('court') && (
-            <button
-              type="button"
-              onClick={addCourt}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" />
-              เพิ่มสนาม
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Courts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
         {tCourts.map((court) => {
           const liveM = liveMatches.find((m) => m.court === court.no);
           const waitM = !liveM
@@ -140,12 +139,8 @@ export function CourtsPage() {
                   ? 'wait'
                   : 'free';
 
-          const statusMeta = {
-            live: { label: 'กำลังแข่ง', textCls: 'text-red-600', cardCls: 'border-red-200 bg-white' },
-            wait: { label: 'รอเริ่มแข่ง', textCls: 'text-amber-700', cardCls: 'border-amber-200 bg-white' },
-            free: { label: 'สนามว่าง', textCls: 'text-emerald-700', cardCls: 'border-slate-200/80 bg-white' },
-            off: { label: 'งดใช้งาน', textCls: 'text-slate-400', cardCls: 'border-slate-300 bg-slate-100' },
-          }[kind];
+          const statusMeta = { live: 'กำลังแข่ง', wait: 'รอเริ่มแข่ง', free: 'สนามว่าง', off: 'งดใช้งาน' }[kind];
+          const expanded = kind !== 'live' || (openCourt[court.id] ?? court.id === firstLiveCourt?.id);
 
           const courtRefs = tReferees
             .filter((r) => r.court_no === court.no)
@@ -155,176 +150,176 @@ export function CourtsPage() {
           return (
             <div
               key={court.id}
-              className={`rounded-2xl border p-3 flex flex-col justify-between gap-2 ${statusMeta.cardCls} ${kind === 'off' ? 'py-2' : ''}`}
+              className="min-w-0 rounded-2xl border border-slate-200 p-3 bg-white shadow-sm text-[#071f3e] space-y-2"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center flex-wrap gap-2 min-w-0">
-                    <h3 className={`font-display text-lg font-bold truncate ${kind === 'off' ? 'text-slate-500' : 'text-slate-900'}`}>{court.name}</h3>
-                    {kind !== 'off' && <LiveButton url={court.live_url} title={`ไลฟ์ ${court.name}`} className="min-h-[30px]! px-2.5! rounded-lg!" />}
-                    {kind !== 'off' && state.role === 'organizer' && can('court') && (
-                      <button type="button" onClick={() => setLiveEdit({ id: court.id, name: court.name, url: court.live_url || '' })} className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 whitespace-nowrap">
-                        {court.live_url ? 'แก้ลิงก์ไลฟ์' : '+ ลิงก์ไลฟ์'}
-                      </button>
-                    )}
-                  </div>
-                  <span className={`text-xs font-bold shrink-0 ${statusMeta.textCls}`}>{statusMeta.label}{kind === 'off' ? ' · พับการ์ด' : ''}</span>
-                </div>
-
-                {kind === 'off' ? null : m ? (
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        <MatchNo n={m.match_no} />
-                        <span className="truncate">{catMap[m.category_id]?.name || ''} · {m.round_label}</span>
-                      </span>
-                      {m.scheduled_at && <span className="tabular-nums text-[13px] font-light text-slate-600">{fmtTime(m.scheduled_at)}</span>}
-                    </div>
-                    <div className="space-y-1.5">
-                      {(['a', 'b'] as const).map((side) => {
-                        const rid = side === 'a' ? m.reg_a : m.reg_b;
-                        const r = rid ? regMap[rid] : null;
-                        const k = side === 'a' ? 0 : 1;
-                        return (
-                          <div key={side} className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-2 min-w-0">
-                              <TeamAvatars reg={r} />
-                              <span className="min-w-0 leading-tight">
-                                <span className="block text-sm font-normal text-slate-900 truncate">{r?.club || teamName(r)}</span>
-                                {r && <span className="block text-xs font-light text-slate-500 truncate">{playersNick(r)}</span>}
-                              </span>
-                            </span>
-                            <span className="flex items-center gap-2 shrink-0 tabular-nums">
-                              {m.sets.map((st, i) => (
-                                <span key={i} className={`w-6 text-center text-xs ${st[k] > st[1 - k] ? 'font-bold text-emerald-600' : 'font-medium text-slate-400'}`}>{st[k]}</span>
-                              ))}
-                              {kind === 'live' && <span className="w-10 text-center font-mono text-xl font-bold text-blue-700">{k === 0 ? m.cur_a : m.cur_b}</span>}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="py-6 text-center text-xs text-slate-400">
-                    พร้อมเรียกแมตช์ลงสนาม
-                  </div>
-                )}
-
-                {courtRefs && kind !== 'off' && (
-                  <div className="text-xs text-slate-500">กรรมการประจำสนาม: {courtRefs}</div>
-                )}
-              </div>
-
-              {isManager && kind !== 'off' && (() => {
-                const q = (court.queue || []).filter((id) => matchById.get(id)?.status === 'scheduled');
-                const open = !!openQ[court.id];
-                const move = (i: number, d: number) => {
-                  const a = [...q];
-                  const j = i + d;
-                  if (j < 0 || j >= a.length) return;
-                  [a[i], a[j]] = [a[j], a[i]];
-                  setCourtQueue(court.id, a);
-                };
-                return (
-                  <div className="rounded-xl border border-slate-200">
-                    <button type="button" aria-expanded={open} onClick={() => setOpenQ((o) => ({ ...o, [court.id]: !o[court.id] }))} className="w-full flex items-center gap-2 min-h-[40px] px-3 text-xs font-bold text-slate-700">
-                      คิวแมตช์ถัดไป
-                      {q.length > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] grid place-items-center tabular-nums">{q.length}</span>}
-                      <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
-                    </button>
-                    {open && (
-                      <div className="px-3 pb-3 space-y-2">
-                        <p className="text-[11px] text-slate-400">แมตช์ในคิวจะถูกเรียกลงสนามนี้อัตโนมัติเมื่อสนามว่าง (ตามลำดับ)</p>
-                        {q.map((id, i) => {
-                          const qm = matchById.get(id)!;
-                          const ra = qm.reg_a ? regMap[qm.reg_a] : null;
-                          const rb = qm.reg_b ? regMap[qm.reg_b] : null;
-                          return (
-                            <div key={id} className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2 py-1.5">
-                              <span className="w-5 text-center text-xs font-bold text-slate-400 tabular-nums">{i + 1}</span>
-                              <div className="min-w-0 flex-1 leading-tight">
-                                <div className="text-xs font-semibold text-slate-800 truncate">{qm.match_no ? `แมตช์ #${qm.match_no} · ` : ''}{ra ? playersNick(ra) : '-'} vs {rb ? playersNick(rb) : '-'}</div>
-                                <div className="text-[11px] text-slate-500 truncate">{qm.round_label}</div>
-                              </div>
-                              <button type="button" aria-label="เลื่อนขึ้น" disabled={i === 0} onClick={() => move(i, -1)} className="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
-                              <button type="button" aria-label="เลื่อนลง" disabled={i === q.length - 1} onClick={() => move(i, 1)} className="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
-                              <button type="button" aria-label="เอาออกจากคิว" onClick={() => setCourtQueue(court.id, q.filter((x) => x !== id))} className="w-8 h-8 grid place-items-center rounded-lg hover:bg-red-50 text-red-600"><X className="w-4 h-4" /></button>
-                            </div>
-                          );
-                        })}
-                        {!q.length && <div className="text-xs text-slate-400 text-center py-1">ยังไม่มีแมตช์ในคิว</div>}
-                        <div className="flex gap-2">
-                          <select value={addSel[court.id] || ''} onChange={(e) => setAddSel((o) => ({ ...o, [court.id]: e.target.value }))} className="flex-1 min-w-0 min-h-[38px] px-2 rounded-lg border border-slate-200 bg-white text-xs">
-                            <option value="">เพิ่มแมตช์เข้าคิว…</option>
-                            {addable.map((am) => (
-                              <option key={am.id} value={am.id}>{am.match_no ? `#${am.match_no} ` : ''}{am.reg_a && regMap[am.reg_a] ? playersNick(regMap[am.reg_a]) : '-'} vs {am.reg_b && regMap[am.reg_b] ? playersNick(regMap[am.reg_b]) : '-'}</option>
-                            ))}
-                          </select>
-                          <button type="button" disabled={!addSel[court.id]} onClick={() => { setCourtQueue(court.id, [...q, addSel[court.id]]); setAddSel((o) => ({ ...o, [court.id]: '' })); }} className="min-h-[38px] px-3 rounded-lg bg-blue-600 disabled:bg-slate-300 text-white text-xs font-semibold">เพิ่ม</button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-              {isManager && (
-                <div className={`flex flex-wrap items-center gap-2 ${kind === 'off' ? '' : 'pt-2 border-t border-slate-100'}`}>
-                  {kind !== 'off' && (<>
-                  {kind === 'wait' && m && (
-                    <button
-                      type="button"
-                      onClick={() => updateMatchMeta(m.id, { status: 'live' })}
-                      className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
-                    >
-                      <Play className="w-3.5 h-3.5" />
-                      เริ่มแข่ง
-                    </button>
-                  )}
-                  {kind === 'live' && m && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setScoreMatch(m)}
-                        className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
-                      >
-                        บันทึกคะแนน
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const label = m.match_no ? `แมตช์ #${m.match_no}` : 'แมตช์นี้';
-                          if (window.confirm(`ส่ง${label} จาก${court.name} กลับคิวหรือไม่?\nระบบจะล้างคะแนนของแมตช์นี้ และนำแมตช์นี้กับคู่ที่รอเริ่มออกจาก${court.name}`)) {
-                            returnMatchToQueue(m.id);
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        ส่งกลับคิว
-                      </button>
-                    </>
-                  )}
-                  {(kind === 'free' || kind === 'wait') && (
-                    <button
-                      type="button"
-                      onClick={() => setCallCourtNo(court.no)}
-                      className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold"
-                    >
-                      <Megaphone className="w-3.5 h-3.5 text-blue-600" />
-                      เรียกแมตช์
-                    </button>
-                  )}
-                  </>)}
+              <CourtHeader no={court.no} name={court.name} live={kind === 'live'} status={statusMeta} url={kind === 'off' ? undefined : court.live_url}>
+                {isManager && (
                   <CourtMenu
                     name={court.name}
                     maintenance={court.status === 'maintenance'}
+                    onQueue={kind !== 'off' ? () => {
+                      setOpenCourt((o) => ({ ...o, [court.id]: true }));
+                      setOpenQ((o) => ({ ...o, [court.id]: true }));
+                    } : undefined}
+                    hasLiveUrl={!!court.live_url}
+                    onEditLive={kind !== 'off' && state.role === 'organizer' && can('court') ? () => setLiveEdit({ id: court.id, name: court.name, url: court.live_url || '' }) : undefined}
                     canCancelCall={kind === 'wait' && !!m}
                     onCancelCall={() => m && cancelCourtCall(m.id)}
                     onToggle={() => toggleCourtMaintenance(court.id)}
                     onDelete={() => { if (window.confirm(`ลบ ${court.name} ? แมตช์ที่ยังไม่แข่งในสนามนี้จะกลับเป็นไม่กำหนดสนาม`)) deleteCourt(court.id); }}
                   />
-                </div>
+                )}
+              </CourtHeader>
+
+              {kind !== 'off' && m && (
+                <button
+                  type="button"
+                  disabled={kind !== 'live'}
+                  aria-expanded={kind === 'live' ? expanded : undefined}
+                  onClick={() => setOpenCourt((o) => ({ ...o, [court.id]: !expanded }))}
+                  className="w-full flex items-center gap-2 min-h-8 border-t border-slate-100 pt-1 text-left text-xs enabled:hover:text-blue-700"
+                >
+                  {!!m.match_no && <span className="shrink-0 font-bold">แมตช์ #{m.match_no}</span>}
+                  <span className="flex-1 min-w-0 truncate">{[catMap[m.category_id]?.name, m.round_label].filter(Boolean).join(' • ')}</span>
+                  {m.scheduled_at && <span className="tabular-nums">{fmtTime(m.scheduled_at)}</span>}
+                  {kind === 'live' && <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />}
+                </button>
+              )}
+              {expanded && kind !== 'off' && (
+                <>
+                  {m ? (
+                    <div className="divide-y divide-slate-100">
+                      {(['a', 'b'] as const).map((side) => {
+                        const rid = side === 'a' ? m.reg_a : m.reg_b;
+                        const r = rid ? regMap[rid] : null;
+                        const k = side === 'a' ? 0 : 1;
+                        return (
+                          <div key={side} className="flex items-center justify-between gap-2 py-2">
+                            <span className="flex items-center gap-2 min-w-0">
+                              <TeamAvatars reg={r} size={38} />
+                              <span className="min-w-0 leading-tight">
+                                <span className="block text-sm font-bold [overflow-wrap:anywhere]">{r ? playersNick(r) || teamName(r) : teamName(r)}</span>
+                                {r?.club && <span className="block text-[11px] text-slate-500 truncate">{r.club}</span>}
+                              </span>
+                            </span>
+                            <span className="flex items-center gap-1 shrink-0 tabular-nums">
+                              {m.sets.map((st, i) => (
+                                <span key={i} className={`w-5 text-center text-xs ${st[k] > st[1 - k] ? 'font-bold text-emerald-600' : 'font-medium text-slate-400'}`}>{st[k]}</span>
+                              ))}
+                              {kind === 'live' && <span className="w-10 text-center font-display text-2xl font-extrabold">{k === 0 ? m.cur_a : m.cur_b}</span>}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="py-2 text-center text-xs text-slate-500">พร้อมเรียกแมตช์ลงสนาม</div>
+                  )}
+                  {courtRefs && <div className="text-xs text-slate-500">กรรมการประจำสนาม: {courtRefs}</div>}
+
+                  {isManager && (() => {
+                    const q = (court.queue || []).filter((id) => matchById.get(id)?.status === 'scheduled');
+                    const open = !!openQ[court.id];
+                    if (kind === 'live' && !open && !q.length) return null;
+                    const move = (i: number, d: number) => {
+                      const a = [...q];
+                      const j = i + d;
+                      if (j < 0 || j >= a.length) return;
+                      [a[i], a[j]] = [a[j], a[i]];
+                      setCourtQueue(court.id, a);
+                    };
+                    return (
+                      <div className="rounded-xl border border-slate-200">
+                        <button type="button" aria-expanded={open} onClick={() => setOpenQ((o) => ({ ...o, [court.id]: !o[court.id] }))} className="w-full flex items-center gap-2 min-h-[40px] px-3 text-xs font-bold text-slate-700">
+                          คิวแมตช์ถัดไป
+                          {q.length > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] grid place-items-center tabular-nums">{q.length}</span>}
+                          <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+                        </button>
+                        {open && (
+                          <div className="px-3 pb-3 space-y-2">
+                            <p className="text-[11px] text-slate-400">แมตช์ในคิวจะถูกเรียกลงสนามนี้อัตโนมัติเมื่อสนามว่าง (ตามลำดับ)</p>
+                            {q.map((id, i) => {
+                              const qm = matchById.get(id)!;
+                              const ra = qm.reg_a ? regMap[qm.reg_a] : null;
+                              const rb = qm.reg_b ? regMap[qm.reg_b] : null;
+                              return (
+                                <div key={id} className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2 py-1.5">
+                                  <span className="w-5 text-center text-xs font-bold text-slate-400 tabular-nums">{i + 1}</span>
+                                  <div className="min-w-0 flex-1 leading-tight">
+                                    <div className="text-xs font-semibold text-slate-800 truncate">{qm.match_no ? `แมตช์ #${qm.match_no} · ` : ''}{ra ? playersNick(ra) : '-'} vs {rb ? playersNick(rb) : '-'}</div>
+                                    <div className="text-[11px] text-slate-500 truncate">{qm.round_label}</div>
+                                  </div>
+                                  <button type="button" aria-label="เลื่อนขึ้น" disabled={i === 0} onClick={() => move(i, -1)} className="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
+                                  <button type="button" aria-label="เลื่อนลง" disabled={i === q.length - 1} onClick={() => move(i, 1)} className="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
+                                  <button type="button" aria-label="เอาออกจากคิว" onClick={() => setCourtQueue(court.id, q.filter((x) => x !== id))} className="w-8 h-8 grid place-items-center rounded-lg hover:bg-red-50 text-red-600"><X className="w-4 h-4" /></button>
+                                </div>
+                              );
+                            })}
+                            {!q.length && <div className="text-xs text-slate-400 text-center py-1">ยังไม่มีแมตช์ในคิว</div>}
+                            <div className="flex gap-2">
+                              <select value={addSel[court.id] || ''} onChange={(e) => setAddSel((o) => ({ ...o, [court.id]: e.target.value }))} className="flex-1 min-w-0 min-h-[38px] px-2 rounded-lg border border-slate-200 bg-white text-xs">
+                                <option value="">เพิ่มแมตช์เข้าคิว…</option>
+                                {addable.map((am) => (
+                                  <option key={am.id} value={am.id}>{am.match_no ? `#${am.match_no} ` : ''}{am.reg_a && regMap[am.reg_a] ? playersNick(regMap[am.reg_a]) : '-'} vs {am.reg_b && regMap[am.reg_b] ? playersNick(regMap[am.reg_b]) : '-'}</option>
+                                ))}
+                              </select>
+                              <button type="button" disabled={!addSel[court.id]} onClick={() => { setCourtQueue(court.id, [...q, addSel[court.id]]); setAddSel((o) => ({ ...o, [court.id]: '' })); }} className="min-h-[38px] px-3 rounded-lg bg-blue-600 disabled:bg-slate-300 text-white text-xs font-semibold">เพิ่ม</button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  {isManager && (
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                      {kind === 'wait' && m && (
+                        <button
+                          type="button"
+                          onClick={() => updateMatchMeta(m.id, { status: 'live' })}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                        >
+                          <Play className="w-3.5 h-3.5" />
+                          เริ่มแข่ง
+                        </button>
+                      )}
+                      {kind === 'live' && m && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setScoreMatch(m)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            บันทึกคะแนน
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const label = m.match_no ? `แมตช์ #${m.match_no}` : 'แมตช์นี้';
+                              if (window.confirm(`ส่ง${label} จาก${court.name} กลับคิวหรือไม่?\nระบบจะล้างคะแนนของแมตช์นี้ และนำแมตช์นี้กับคู่ที่รอเริ่มออกจาก${court.name}`)) {
+                                returnMatchToQueue(m.id);
+                              }
+                            }}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            ส่งกลับคิว
+                          </button>
+                        </>
+                      )}
+                      {(kind === 'free' || kind === 'wait') && (
+                        <button
+                          type="button"
+                          onClick={() => setCallCourtNo(court.no)}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold"
+                        >
+                          <Megaphone className="w-3.5 h-3.5 text-blue-600" />
+                          เรียกแมตช์
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           );
