@@ -152,7 +152,7 @@ export function LiveScorePage() {
 
   return (
     <div className="space-y-3">
-      <CourtHero title="Live Score" name={activeTournament.name} nextMatch={nextMatch} readyQueue={readyQueue} />
+      <CourtHero title="Live Score" nextMatch={nextMatch} readyQueue={readyQueue} />
       {canOperate && (
         <>
           <div className="flex gap-1 rounded-xl bg-[#e0e7f2] p-1 text-xs font-semibold text-slate-600">

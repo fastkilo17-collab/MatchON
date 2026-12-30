@@ -98,7 +98,7 @@ export function CourtsPage() {
 
   return (
     <div className="space-y-3">
-      <CourtHero title="จัดการสนามแข่งขัน" name={activeTournament.name} nextMatch={nextMatch} readyQueue={readyQueue} stats={[tCourts.length, liveMatches.length, freeCount, readyQueue.length]} />
+      <CourtHero title="จัดการสนามแข่งขัน" nextMatch={nextMatch} readyQueue={readyQueue} stats={[tCourts.length, liveMatches.length, freeCount, readyQueue.length]} />
       <div className="flex items-center justify-end gap-2">
         <button
           type="button"

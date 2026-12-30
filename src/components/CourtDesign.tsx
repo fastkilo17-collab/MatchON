@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Users, Video } from 'lucide-react';
+import { ChevronRight, Users, Video } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import { fmtTime, playersNick } from '../utils/bracket';
@@ -41,20 +41,17 @@ function CourtArt() {
   );
 }
 
-export function CourtHero({ title, name, nextMatch, readyQueue, stats }: {
-  title: string; name: string; nextMatch?: Match; readyQueue: Match[]; stats?: number[];
+export function CourtHero({ title, nextMatch, readyQueue, stats }: {
+  title: string; nextMatch?: Match; readyQueue: Match[]; stats?: number[];
 }) {
-  const { navigate, regMap, catMap } = useMatchON();
+  const { regMap, catMap } = useMatchON();
   const [open, setOpen] = useState(false);
   return (
     <div className="mb-4">
       <div className="-mx-2.5 bg-[#061d39] px-2.5 pb-9 text-white md:mx-0 md:rounded-3xl md:px-6">
-        <div className="relative -mx-2.5 flex min-h-[112px] flex-col justify-center overflow-hidden pl-5 md:min-h-36">
+        <div className="relative -mx-2.5 flex min-h-[68px] flex-col justify-center overflow-hidden pl-5 md:min-h-24">
           <CourtArt />
           <div className="relative w-[70%] md:w-[62%]">
-            <button type="button" onClick={() => navigate('home')} className="flex min-h-9 max-w-full items-center gap-1 text-sm font-medium" title="ไปหน้าหลักรายการ">
-              <span className="truncate">{name}</span><ChevronDown className="h-4 w-4 shrink-0" />
-            </button>
             <h2 className={`font-display font-bold leading-tight md:text-3xl ${stats ? 'text-[clamp(18px,5.6vw,24px)]' : 'text-[26px]'}`}>{title}</h2>
             {!stats && <p className="text-xs font-semibold">คะแนนสดรายสนาม</p>}
           </div>
@@ -102,8 +99,9 @@ export function CourtHeader({ no, name, live, status, url, children }: {
 }) {
   return (
     <div className="flex min-h-9 items-center gap-1.5 text-[#071f3e]">
-      <span className="rounded-lg bg-[#061d39] px-2 py-1 font-display text-base font-bold leading-6 text-[#f6d27f] tabular-nums">{String(no).padStart(2, '0')}</span>
-      <h3 className="min-w-0 truncate font-display text-base font-bold" title={name}>{name}</h3>
+      <h3 className="min-w-0 rounded-lg bg-[#061d39] px-2.5 py-1 font-display text-sm font-bold leading-6 text-[#f6d27f] [overflow-wrap:anywhere]">
+        {name?.trim() || `สนาม ${no}`}
+      </h3>
       {live ? <span className="flex shrink-0 items-center gap-1 rounded-md bg-[#d70925] px-2 py-0.5 text-[10px] font-bold text-white"><span className="h-1.5 w-1.5 rounded-full bg-white" />LIVE</span>
         : <span className="shrink-0 text-[11px] font-semibold text-slate-500">{status}</span>}
       <div className="ml-auto flex shrink-0 items-center gap-1">

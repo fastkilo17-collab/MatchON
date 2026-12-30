@@ -254,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Sticky Top Header (56px mobile, 64px desktop) */}
-        <header className={`sticky top-0 z-30 h-14 md:h-16 backdrop-blur-md px-4 md:px-8 flex items-center justify-between gap-3 noprint ${courtView ? 'bg-[#061d39]' : 'bg-white/95 border-b border-slate-200/80'}`}>
+        <header className={`sticky top-0 z-30 h-14 md:h-16 backdrop-blur-md px-4 md:px-8 flex items-center justify-between gap-3 noprint ${courtView ? 'bg-[#061d39] max-sm:px-3 max-sm:gap-2' : 'bg-white/95 border-b border-slate-200/80'}`}>
           {/* Left: Mobile Brand or Desktop Page Title */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -263,7 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="md:hidden flex items-center gap-2 shrink-0 min-h-[40px]"
             >
               {courtView ? (
-                <span className="relative -skew-x-12 font-display text-[25px] font-extrabold leading-none text-white">
+                <span className="relative mr-1.5 -skew-x-12 font-display text-[23px] max-[360px]:text-[20px] font-extrabold leading-none text-white">
                   <svg aria-hidden="true" viewBox="0 0 56 17" className="absolute -right-2 -top-3 w-12">
                     <path d="M0 16Q17 2 40 5L40 7Q18 5 0 16M11 16Q25 9 41 10L41 13Q26 10 11 16" fill="#f5cc72" />
                     <path d="M42 1L51 8L43 12ZM52 8a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5" fill="white" />
@@ -284,10 +284,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Center/Right: Tournament Picker + Primary Action / Role Switch */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            {activeTournament && !courtView && (
-              <button type="button" onClick={() => handleNav('home')} title="ไปหน้าหลักรายการ" className="min-w-0 max-w-[150px] sm:max-w-[300px] truncate text-xs sm:text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-xl px-3 min-h-[40px]">
-                {activeTournament.name}
+          <div className={`flex items-center gap-2 sm:gap-3 min-w-0 ${courtView ? 'flex-1 justify-end' : ''}`}>
+            {activeTournament && (
+              <button type="button" onClick={() => handleNav('home')} title={courtView ? activeTournament.name : 'ไปหน้าหลักรายการ'}
+                className={`min-w-0 text-xs sm:text-sm font-semibold rounded-xl min-h-[40px] ${courtView
+                  ? 'flex-1 max-w-[300px] bg-white/10 px-1.5 text-white hover:bg-white/20'
+                  : 'truncate max-w-[150px] sm:max-w-[300px] text-slate-800 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 px-3'}`}>
+                {courtView ? <span className="line-clamp-2 leading-tight [overflow-wrap:anywhere]">{activeTournament.name}</span> : activeTournament.name}
               </button>
             )}
 
