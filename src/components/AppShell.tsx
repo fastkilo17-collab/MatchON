@@ -63,7 +63,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'courts', label: 'จัดการสนาม', shortLabel: 'สนาม', icon: MapPin, group: 'arena', roles: ['organizer', 'referee'] },
   { id: 'live', label: 'Live Score', shortLabel: 'คะแนนสด', icon: Activity, group: 'arena', roles: ['organizer', 'player', 'referee'] },
   { id: 'staff', label: 'จัดการ Staff', shortLabel: 'Staff', icon: ShieldCheck, group: 'arena', roles: ['organizer'] },
-  { id: 'rules', label: 'กติกา & กรรมการ', shortLabel: 'กติกา', icon: Scale, group: 'arena', roles: ['organizer', 'referee'] },
+  { id: 'rules', label: 'จัดการกติกา', shortLabel: 'กติกา', icon: Scale, group: 'arena', roles: ['organizer', 'referee'] },
 
   { id: 'ranking', label: 'อันดับ MatchON', shortLabel: 'อันดับ', icon: Award, group: 'info', roles: ['organizer', 'player', 'referee'] },
   { id: 'results', label: 'ผลการแข่งขัน', shortLabel: 'ผลแข่ง', icon: Trophy, group: 'info', roles: ['organizer', 'player', 'referee'] },

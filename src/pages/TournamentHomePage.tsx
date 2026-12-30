@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Activity, ArrowRight, ChevronDown, Clock3, Maximize2, CalendarDays, ClipboardCheck, Edit3, GitBranch, ListChecks, MapPin, Trophy, Users,
+  Activity, ArrowRight, ChevronDown, Clock3, Maximize2, CalendarDays, ClipboardCheck, Edit3, GitBranch, ListChecks, MapPin, Scale, Trophy, Users,
 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import { PosterSlider, PosterZoom, ShareButton, Linkify, LiveButton } from '../components/UiKit';
@@ -8,6 +8,7 @@ import type { NavRoute } from '../types/matchon';
 import { isByeMatch, fmtRange, tourStage } from '../utils/bracket';
 import { OrganizerLink } from '../components/Organizer';
 import { StageBadge, ModelButton } from '../components/TourCard';
+import { CategoryCard, EntrySummary } from '../components/CategoryBoard';
 
 function Kpi({ label, value, tone = 'slate' }: { label: string; value: number; tone?: 'slate' | 'blue' }) {
   const c = { slate: 'text-slate-900', blue: 'text-blue-600' }[tone];
@@ -26,7 +27,6 @@ export function TournamentHomePage() {
     return <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>;
   }
   const live = tRegistrations.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected');
-  const by = (s: string) => tRegistrations.filter((r) => r.status === s).length;
   const done = tMatches.filter((m) => m.status === 'finished' && !isByeMatch(m)).length;
   const total = tMatches.filter((m) => !isByeMatch(m)).length;
   const liveNow = tMatches.filter((m) => m.status === 'live').length;
@@ -41,7 +41,7 @@ export function TournamentHomePage() {
     { id: 'results', label: 'ผลการแข่งขัน', icon: Trophy },
     { id: 'info', label: 'ข้อมูลรายการ', icon: Edit3, show: isMgr },
     { id: 'cats', label: 'จัดการรุ่นการแข่งขัน', icon: ListChecks, show: isMgr },
-    { id: 'mine', label: 'รายการของฉัน', icon: Trophy, show: isMgr },
+    { id: 'rules', label: 'จัดการกติกา', icon: Scale, show: isMgr },
     { id: 'courts', label: 'จัดการสนาม', icon: MapPin, show: isMgr },
   ];
 
@@ -51,7 +51,7 @@ export function TournamentHomePage() {
   const primary = stage === 'live' ? 'live' : stage === 'finished' ? 'results' : stage === 'open' ? 'register' : stage === 'draft' && isMgr ? 'info' : 'schedule';
   const action = menu.find((m) => m.id === primary)!;
   const ActionIcon = action.icon;
-  const management = menu.filter((m) => ['info', 'cats', 'mine', 'courts'].includes(m.id) && m.id !== primary);
+  const management = menu.filter((m) => ['info', 'cats', 'rules', 'courts'].includes(m.id) && m.id !== primary);
   const shortcuts = menu.filter((m) => m.show !== false && m.id !== primary && !management.includes(m));
   const progress = total ? Math.round((done / total) * 100) : 0;
 
@@ -133,37 +133,9 @@ export function TournamentHomePage() {
           <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900"><span className="h-5 w-1 rounded-full bg-blue-600" />รุ่นการแข่งขัน</h3>
           <ModelButton t={t} small />
         </div>
-        <details className="rounded-xl border border-slate-200 bg-white text-xs text-slate-600">
-          <summary className="cursor-pointer px-4 py-3 font-semibold">ทั้งหมด {tRegistrations.length} ใบสมัคร · ผ่าน {by('confirmed')} · รอประเมิน {by('pending')}</summary>
-          <div className="px-4 pb-3">สำรอง {by('waitlist')} · ไม่ผ่าน / ยกเลิก {by('rejected') + by('cancelled')}</div>
-        </details>
+        <EntrySummary regs={tRegistrations} />
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {tCategories.map((c) => {
-            const mine = tRegistrations.filter((r) => r.category_id === c.id && r.status !== 'cancelled');
-            const n = mine.filter((r) => r.status !== 'rejected').length;
-            const pass = mine.filter((r) => r.status === 'confirmed').length;
-            const paid = mine.filter((r) => r.pay_status === 'paid').length;
-            const secured = mine.filter((r) => r.status === 'confirmed' && r.pay_status === 'paid').length; // ที่นั่งที่ถือว่าเต็ม = ผ่าน และ ชำระแล้ว
-            const pctApply = c.max_teams ? Math.min(100, Math.round((n / c.max_teams) * 100)) : 0; // แถบสมัคร
-            const pct = c.max_teams ? Math.min(100, Math.round((secured / c.max_teams) * 100)) : 0; // แถบสิทธิ์ (ผ่าน+ชำระ)
-            const free = c.max_teams ? Math.max(0, c.max_teams - secured) : null; // ว่าง = จำนวนสูงสุด − ทีมที่ผ่านและชำระแล้ว
-            return (
-              <div key={c.id} className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-                <div className="text-sm font-bold text-slate-900 min-w-0">{c.name}{c.max_teams ? <span className="font-semibold text-slate-500"> ({c.max_teams})</span> : null}</div>
-                <div className="grid grid-cols-4 gap-1 text-center tabular-nums">
-                  <div><div className="text-2xl font-extrabold text-slate-900 leading-none">{n}</div><div className="text-[11px] leading-tight text-slate-500">สมัคร</div></div>
-                  <div><div className="text-2xl font-extrabold text-emerald-700 leading-none">{pass}</div><div className="text-[11px] leading-tight text-emerald-700">ผ่าน</div></div>
-                  <div><div className="text-2xl font-extrabold text-blue-700 leading-none">{paid}</div><div className="text-[11px] leading-tight text-blue-700">ชำระ</div></div>
-                  <div><div className={`text-2xl font-extrabold leading-none ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>{free ?? '-'}</div><div className={`text-[11px] leading-tight ${free === 0 ? 'text-red-600' : 'text-amber-600'}`}>สิทธิ์เหลือ</div></div>
-                </div>
-                {c.max_teams ? <div className="space-y-1.5 text-[11px] text-slate-500">
-                  <div className="flex justify-between"><span>สมัคร {pctApply}%</span><span>ผ่านและชำระ {pct}%</span></div>
-                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-blue-600" style={{ width: pctApply + '%' }} /></div>
-                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full ${pct >= 100 ? 'bg-red-500' : 'bg-amber-500'}`} style={{ width: pct + '%' }} /></div>
-                </div> : null}
-              </div>
-            );
-          })}
+          {tCategories.map((c) => <CategoryCard key={c.id} c={c} regs={tRegistrations} />)}
           {!tCategories.length && <div className="text-sm text-slate-500">ยังไม่มีรุ่นการแข่งขัน</div>}
         </div>
       </section>

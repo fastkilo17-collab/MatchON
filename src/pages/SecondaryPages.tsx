@@ -276,14 +276,10 @@ export function RulesStaffPage() {
     tRules,
     tCategories,
     tBrackets,
-    tReferees,
     addRulePreset,
     deleteRulePreset,
     updateRulePreset,
     assignCategoryRule,
-    addReferee,
-    updateReferee,
-    deleteReferee,
     addStandardRules,
   } = useMatchON();
 
@@ -297,12 +293,8 @@ export function RulesStaffPage() {
   const [lossPts, setLossPts] = useState(0);
   const [ptsMap, setPtsMap] = useState<Record<string, number>>({});
 
-  const [refName, setRefName] = useState('');
-  const [refPhone, setRefPhone] = useState('');
-  const [tab, setTab] = useState<'rules' | 'refs'>('rules');
   const [ruleOpen, setRuleOpen] = useState(false);
   const [editRuleId, setEditRuleId] = useState<string | null>(null);
-  const [refOpen, setRefOpen] = useState(false);
   const [delRuleId, setDelRuleId] = useState<string | null>(null);
 
   if (!activeTournament) {
@@ -352,39 +344,18 @@ export function RulesStaffPage() {
     setRuleOpen(false);
   };
 
-  const handleAddRef = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!refName.trim()) return;
-    addReferee({
-      tournament_id: activeTournament.id,
-      name: refName.trim(),
-      phone: refPhone.trim(),
-      court_no: null,
-    });
-    setRefName('');
-    setRefPhone('');
-    setRefOpen(false);
-  };
-
   return (
     <div className="space-y-6">
       <div>
         <h2 className="font-display text-xl font-bold text-slate-900">
-          กติกาและกรรมการ · {activeTournament.name}
+          จัดการกติกา · {activeTournament.name}
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          ตั้งค่ากติกาการนับคะแนนแต่ละรุ่นและมอบหมายกรรมการประจำสนาม
+          ตั้งค่ากติกาการนับคะแนนแต่ละรุ่น
         </p>
       </div>
 
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl w-fit">
-        {([['rules', 'กติกา'], ['refs', 'กรรมการ']] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setTab(k)} className={`min-h-[40px] px-5 rounded-lg text-sm font-semibold ${tab === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}>{l}</button>
-        ))}
-      </div>
-
       {/* Rules Section */}
-      {tab === 'rules' && (<>
       <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
         <h3 className="font-display text-base font-bold text-slate-900">ชุดกติกาการแข่งขัน ({tRules.length})</h3>
         <div className="divide-y divide-slate-100">
@@ -479,7 +450,6 @@ export function RulesStaffPage() {
         </section>
       )}
 
-      </>)}
 
       {/* Rule popup */}
       <ResponsiveSheet open={ruleOpen} onClose={() => setRuleOpen(false)} title={editRuleId ? 'แก้ไขชุดกติกา' : 'เพิ่มชุดกติกา'}>
@@ -528,99 +498,6 @@ export function RulesStaffPage() {
         </form>
       </ResponsiveSheet>
 
-      {/* Referees */}
-      {tab === 'refs' && (
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
-        <h3 className="font-display text-base font-bold text-slate-900">รายชื่อกรรมการ ({tReferees.length})</h3>
-        <p className="text-xs text-slate-500">
-          เพิ่มสนามแล้วระบบสร้างกรรมการให้ตามจำนวนสนามอัตโนมัติ แก้ชื่อ/เบอร์โทรได้ภายหลัง · กรรมการถูกเลือกประจำสนามเมื่อกด QR กรรมการในหน้า Live Score
-        </p>
-        <div className="overflow-x-auto rounded-xl border border-slate-200 w-fit max-w-full">
-          <table className="w-max min-w-0 text-sm border-collapse">
-            <thead>
-              <tr className="bg-slate-50 text-xs text-slate-500 text-left whitespace-nowrap">
-                <th className="px-3 py-2 font-semibold border-b border-slate-200">#</th>
-                <th className="px-3 py-2 font-semibold border-b border-l border-slate-200">ชื่อกรรมการ</th>
-                <th className="px-3 py-2 font-semibold border-b border-l border-slate-200">เบอร์โทร</th>
-                <th className="px-3 py-2 font-semibold border-b border-l border-slate-200">สนาม</th>
-                {isOrganizer && <th className="px-3 py-2 font-semibold border-b border-l border-slate-200 text-right">จัดการ</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {tReferees.map((rf, i) => (
-                <tr key={rf.id} className="align-middle border-b border-slate-100 last:border-b-0 whitespace-nowrap">
-                  <td className="px-3 py-1.5 text-xs font-bold text-slate-500 tabular-nums">{i + 1}</td>
-                  <td className="px-2 py-1.5 border-l border-slate-100">
-                    {isOrganizer ? (
-                      <FitInput
-                        value={rf.name}
-                        onCommit={(v) => v.trim() && v !== rf.name && updateReferee(rf.id, { name: v.trim() })}
-                        className="font-semibold"
-                      />
-                    ) : (
-                      <span className="px-1 font-bold text-slate-900">{rf.name}</span>
-                    )}
-                  </td>
-                  <td className="px-2 py-1.5 border-l border-slate-100">
-                    {isOrganizer ? (
-                      <FitInput
-                        type="tel"
-                        value={rf.phone || ''}
-                        placeholder="เบอร์โทร"
-                        onCommit={(v) => v !== (rf.phone || '') && updateReferee(rf.id, { phone: v.trim() })}
-                        className="tabular-nums"
-                      />
-                    ) : (
-                      <span className="px-1 tabular-nums text-slate-600">{rf.phone || '-'}</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-1.5 border-l border-slate-100">
-                    {rf.court_no ? (
-                      <span className="text-xs font-semibold text-blue-700 bg-blue-50 rounded-lg px-2.5 py-1">สนาม {rf.court_no}</span>
-                    ) : (
-                      <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1">ว่าง</span>
-                    )}
-                  </td>
-                  {isOrganizer && (
-                    <td className="px-2 py-1.5 border-l border-slate-100 text-right">
-                      {rf.court_no ? (
-                        <button type="button" onClick={() => updateReferee(rf.id, { court_no: null })} className="min-h-[34px] px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 mr-1">
-                          ปล่อยว่าง
-                        </button>
-                      ) : null}
-                      <button type="button" onClick={() => { if (window.confirm(`ลบกรรมการ "${rf.name}" ?`)) deleteReferee(rf.id); }} aria-label="ลบกรรมการ" className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-red-50 text-red-600">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {isOrganizer && (
-          <button type="button" onClick={() => setRefOpen(true)} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
-            <Plus className="w-4 h-4" />
-            เพิ่มกรรมการ
-          </button>
-        )}
-      </section>
-      )}
-
-      <ResponsiveSheet open={refOpen} onClose={() => setRefOpen(false)} title="เพิ่มกรรมการ">
-        <form onSubmit={handleAddRef} className="space-y-3">
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">ชื่อกรรมการ</span>
-            <input required value={refName} onChange={(e) => setRefName(e.target.value)} placeholder="ชื่อกรรมการ" className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">เบอร์โทร</span>
-            <input type="tel" value={refPhone} onChange={(e) => setRefPhone(e.target.value)} placeholder="เบอร์โทร" className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm" />
-          </label>
-          <button type="submit" className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">เพิ่มกรรมการ</button>
-        </form>
-      </ResponsiveSheet>
     </div>
   );
 }
@@ -880,6 +757,125 @@ export function SettingsPage() {
   );
 }
 
+/** รายชื่อกรรมการ (อยู่ในหน้าจัดการ Staff) */
+function RefereeSection() {
+  const { state, activeTournament, tReferees, addReferee, updateReferee, deleteReferee } = useMatchON();
+  const [refName, setRefName] = useState('');
+  const [refPhone, setRefPhone] = useState('');
+  const [refOpen, setRefOpen] = useState(false);
+  if (!activeTournament) return null;
+  const isOrganizer = state.role === 'organizer';
+
+  const handleAddRef = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!refName.trim()) return;
+    addReferee({
+      tournament_id: activeTournament.id,
+      name: refName.trim(),
+      phone: refPhone.trim(),
+      court_no: null,
+    });
+    setRefName('');
+    setRefPhone('');
+    setRefOpen(false);
+  };
+
+  return (
+    <>
+      <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
+        <h3 className="font-display text-base font-bold text-slate-900">รายชื่อกรรมการ ({tReferees.length})</h3>
+        <p className="text-xs text-slate-500">
+          เพิ่มสนามแล้วระบบสร้างกรรมการให้ตามจำนวนสนามอัตโนมัติ แก้ชื่อ/เบอร์โทรได้ภายหลัง · กรรมการถูกเลือกประจำสนามเมื่อกด QR กรรมการในหน้า Live Score
+        </p>
+        <div className="overflow-x-auto rounded-xl border border-slate-200 w-fit max-w-full">
+          <table className="w-max min-w-0 text-sm border-collapse">
+            <thead>
+              <tr className="bg-slate-50 text-xs text-slate-500 text-left whitespace-nowrap">
+                <th className="px-3 py-2 font-semibold border-b border-slate-200">#</th>
+                <th className="px-3 py-2 font-semibold border-b border-l border-slate-200">ชื่อกรรมการ</th>
+                <th className="px-3 py-2 font-semibold border-b border-l border-slate-200">เบอร์โทร</th>
+                <th className="px-3 py-2 font-semibold border-b border-l border-slate-200">สนาม</th>
+                {isOrganizer && <th className="px-3 py-2 font-semibold border-b border-l border-slate-200 text-right">จัดการ</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {tReferees.map((rf, i) => (
+                <tr key={rf.id} className="align-middle border-b border-slate-100 last:border-b-0 whitespace-nowrap">
+                  <td className="px-3 py-1.5 text-xs font-bold text-slate-500 tabular-nums">{i + 1}</td>
+                  <td className="px-2 py-1.5 border-l border-slate-100">
+                    {isOrganizer ? (
+                      <FitInput
+                        value={rf.name}
+                        onCommit={(v) => v.trim() && v !== rf.name && updateReferee(rf.id, { name: v.trim() })}
+                        className="font-semibold"
+                      />
+                    ) : (
+                      <span className="px-1 font-bold text-slate-900">{rf.name}</span>
+                    )}
+                  </td>
+                  <td className="px-2 py-1.5 border-l border-slate-100">
+                    {isOrganizer ? (
+                      <FitInput
+                        type="tel"
+                        value={rf.phone || ''}
+                        placeholder="เบอร์โทร"
+                        onCommit={(v) => v !== (rf.phone || '') && updateReferee(rf.id, { phone: v.trim() })}
+                        className="tabular-nums"
+                      />
+                    ) : (
+                      <span className="px-1 tabular-nums text-slate-600">{rf.phone || '-'}</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-1.5 border-l border-slate-100">
+                    {rf.court_no ? (
+                      <span className="text-xs font-semibold text-blue-700 bg-blue-50 rounded-lg px-2.5 py-1">สนาม {rf.court_no}</span>
+                    ) : (
+                      <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1">ว่าง</span>
+                    )}
+                  </td>
+                  {isOrganizer && (
+                    <td className="px-2 py-1.5 border-l border-slate-100 text-right">
+                      {rf.court_no ? (
+                        <button type="button" onClick={() => updateReferee(rf.id, { court_no: null })} className="min-h-[34px] px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 mr-1">
+                          ปล่อยว่าง
+                        </button>
+                      ) : null}
+                      <button type="button" onClick={() => { if (window.confirm(`ลบกรรมการ "${rf.name}" ?`)) deleteReferee(rf.id); }} aria-label="ลบกรรมการ" className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-red-50 text-red-600">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {isOrganizer && (
+          <button type="button" onClick={() => setRefOpen(true)} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+            <Plus className="w-4 h-4" />
+            เพิ่มกรรมการ
+          </button>
+        )}
+      </section>
+
+      <ResponsiveSheet open={refOpen} onClose={() => setRefOpen(false)} title="เพิ่มกรรมการ">
+        <form onSubmit={handleAddRef} className="space-y-3">
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-700">ชื่อกรรมการ</span>
+            <input required value={refName} onChange={(e) => setRefName(e.target.value)} placeholder="ชื่อกรรมการ" className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm" />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-700">เบอร์โทร</span>
+            <input type="tel" value={refPhone} onChange={(e) => setRefPhone(e.target.value)} placeholder="เบอร์โทร" className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm" />
+          </label>
+          <button type="submit" className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">เพิ่มกรรมการ</button>
+        </form>
+      </ResponsiveSheet>
+    </>
+  );
+}
+
 export function StaffPage() {
   const { activeTournament, isManagerOf, state, toast, can, isAdmin, reload } = useMatchON();
   const [rows, setRows] = useState<StaffRow[]>([]);
@@ -973,6 +969,7 @@ export function StaffPage() {
         )}
         <p className="text-[11px] text-slate-400">พิมพ์อย่างน้อย 2 ตัวอักษรแล้วเลือกจากรายการ ค้นเจอเฉพาะคนที่ล็อกอินเข้าเว็บ (LINE หรืออีเมล) มาแล้วอย่างน้อยหนึ่งครั้ง</p>
       </section>
+      <RefereeSection />
     </div>
   );
 }
