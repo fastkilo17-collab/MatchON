@@ -41,6 +41,18 @@ function CourtArt() {
   );
 }
 
+export function CourtTitle({ title, live = false }: { title: string; live?: boolean }) {
+  return (
+    <div className="relative -mx-2.5 flex min-h-[68px] flex-col justify-center overflow-hidden bg-[#061d39] pl-5 text-white md:min-h-24">
+      <CourtArt />
+      <div className="relative w-[70%] py-2 md:w-[62%]">
+        <h2 className={`font-display font-bold leading-tight md:text-3xl ${live ? 'text-[26px]' : 'text-[clamp(18px,5.6vw,24px)]'}`}>{title}</h2>
+        {live && <p className="text-xs font-semibold">คะแนนสดรายสนาม</p>}
+      </div>
+    </div>
+  );
+}
+
 export function CourtHero({ title, nextMatch, readyQueue, stats }: {
   title: string; nextMatch?: Match; readyQueue: Match[]; stats?: number[];
 }) {
@@ -49,13 +61,7 @@ export function CourtHero({ title, nextMatch, readyQueue, stats }: {
   return (
     <div className="mb-4">
       <div className="-mx-2.5 bg-[#061d39] px-2.5 pb-9 text-white md:mx-0 md:rounded-3xl md:px-6">
-        <div className="relative -mx-2.5 flex min-h-[68px] flex-col justify-center overflow-hidden pl-5 md:min-h-24">
-          <CourtArt />
-          <div className="relative w-[70%] md:w-[62%]">
-            <h2 className={`font-display font-bold leading-tight md:text-3xl ${stats ? 'text-[clamp(18px,5.6vw,24px)]' : 'text-[26px]'}`}>{title}</h2>
-            {!stats && <p className="text-xs font-semibold">คะแนนสดรายสนาม</p>}
-          </div>
-        </div>
+        <CourtTitle title={title} live={!stats} />
         {stats && (
           <div className="grid grid-cols-4 divide-x divide-white/40 py-2 text-center">
             {['สนามทั้งหมด', 'กำลังแข่ง', 'สนามว่าง', 'คู่รอเรียก'].map((label, i) => (

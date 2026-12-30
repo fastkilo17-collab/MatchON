@@ -463,7 +463,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     <div className="space-y-6">
       {!inlineOpen && mode !== 'list' && (
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
+          <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">
             {mode === 'mine' ? 'รายการของฉัน' : mode === 'cats' ? 'จัดการรุ่นการแข่งขัน' : 'ข้อมูลรายการ'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -613,7 +613,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
             <div className="flex items-center gap-3">
               <button type="button" aria-label="ย้อนกลับ" onClick={closeSheets} className="w-11 h-11 shrink-0 grid place-items-center bg-white rounded-xl border border-slate-200"><ArrowLeft size={20} /></button>
               <div className="min-w-0">
-                <h2 className="font-display font-bold text-xl">ข้อมูลรายการ</h2>
+                <h2 className="hidden print:block font-display font-bold text-xl">ข้อมูลรายการ</h2>
                 <p className="text-sm text-slate-600 truncate">{it.name}</p>
               </div>
             </div>
@@ -907,8 +907,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         inline={pageMode}
         open={Boolean(catManagerTid) && !(pageMode && catFormOpen)}
         onClose={closeSheets}
-        title="จัดการรุ่นการแข่งขัน"
-        subtitle={state.tournaments.find((t) => t.id === catManagerTid)?.name}
+        title={pageMode ? state.tournaments.find((t) => t.id === catManagerTid)?.name || 'จัดการรุ่นการแข่งขัน' : 'จัดการรุ่นการแข่งขัน'}
+        subtitle={pageMode ? undefined : state.tournaments.find((t) => t.id === catManagerTid)?.name}
       >
         {/* Existing Categories */}
         <div className="space-y-3">

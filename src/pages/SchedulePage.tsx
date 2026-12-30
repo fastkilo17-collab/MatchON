@@ -177,11 +177,11 @@ export function SchedulePage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-bold text-slate-900">ตารางการแข่งขัน</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
+        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">ตารางการแข่งขัน</h2>
 
         {isManager && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {confirmClear ? (
               <>
                 <span className="text-xs font-semibold text-red-700">ล้างเวลา/สนาม/เลขแมตช์ของแมตช์ที่ยังไม่แข่ง?</span>

@@ -38,7 +38,7 @@ export function SponsorsPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold text-slate-900">สปอนเซอร์</h2>
+          <h2 className="hidden print:block font-display text-2xl font-bold text-slate-900">สปอนเซอร์</h2>
           <p className="text-sm text-slate-500 mt-1">{t.name} — ป้ายสปอนเซอร์จะวิ่งในแถบด้านล่างของหน้าคะแนนสดจอใหญ่ (ถ้าไม่มี จะใช้รูปโปสเตอร์รายการแทน)</p>
         </div>
         {canEdit && (

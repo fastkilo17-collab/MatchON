@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMatchON } from '../context/MatchONContext';
+import { CourtTitle } from './CourtDesign';
 import { AccountBox } from './AuthDialog';
 import { ScrollLock } from '../lib/scrollLock';
 import type { NavRoute, UserRole } from '../types/matchon';
@@ -166,14 +167,36 @@ function NotificationBell({ dark = false }: { dark?: boolean }) {
   );
 }
 
+const pageTitles: Partial<Record<NavRoute, string>> = {
+  home: 'หน้าหลักรายการ',
+  mine: 'รายการของฉัน',
+  info: 'ข้อมูลรายการ',
+  cats: 'จัดการรุ่นการแข่งขัน',
+  athletes: 'จัดการนักกีฬาและใบสมัคร',
+  roster: 'จัดการนักกีฬาและใบสมัคร',
+  models: 'โมเดลนักกีฬา',
+  sponsors: 'สปอนเซอร์',
+  brackets: 'สายการแข่งขัน',
+  schedule: 'ตารางการแข่งขัน',
+  staff: 'จัดการทีมงานและกรรมการ',
+  rules: 'จัดการกติกา',
+  results: 'ผลการแข่งขัน',
+  reports: 'รายงานและสถิติ',
+  settings: 'โปรไฟล์ & บัญชี',
+};
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { state, route, navigate, activeTournament, toasts, profile, isAdmin, menuAllowed, loading, permsReady } = useMatchON();
+  const { state, route, navigate, activeTournament, toasts, profile, isAdmin, isManagerOf, menuAllowed, loading, permsReady } = useMatchON();
   const [menuOpen, setMenuOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('matchon.side') === '1'; } catch { return false; } });
   const toggleSide = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem('matchon.side', n ? '1' : '0'); } catch { /* ignore */ } return n; });
 
   const courtView = (route === 'courts' || route === 'live') && !!activeTournament;
+  const pageTitle = (route === 'athletes' || route === 'roster') && !(activeTournament && isManagerOf(activeTournament.id))
+    ? 'รายชื่อนักกีฬาที่สมัคร'
+    : pageTitles[route];
+  const darkHeader = courtView || !!pageTitle;
   const role = state.role;
   const visibleItems = NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (item.id === 'ranking' || isAdmin || (item.roles.includes(role) && menuAllowed(item.id, item.roles.includes('organizer'), item.roles.includes('player')))));
   const currentMeta = NAV_ITEMS.find((item) => item.id === route);
@@ -207,7 +230,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className={`h-16 flex items-center border-b border-slate-100 shrink-0 ${collapsed ? 'justify-center px-0' : 'justify-between px-4 gap-2'}`}>
           {!collapsed && (
             <button type="button" onClick={() => handleNav('site')} className="flex items-center gap-2.5 min-w-0" aria-label="MatchON">
-              <img src={`${import.meta.env.BASE_URL}img/app-icon-192.png`} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" />
               <img src={`${import.meta.env.BASE_URL}img/matchon-wordmark.png`} alt="MatchON Badminton Platform" className="h-9 w-auto object-contain" />
             </button>
           )}
@@ -254,15 +276,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Sticky Top Header (56px mobile, 64px desktop) */}
-        <header className={`sticky top-0 z-30 h-14 md:h-16 backdrop-blur-md px-4 md:px-8 flex items-center justify-between gap-3 noprint ${courtView ? 'bg-[#061d39] max-sm:px-3 max-sm:gap-2' : 'bg-white/95 border-b border-slate-200/80'}`}>
+        <header className={`sticky top-0 z-30 h-14 md:h-16 backdrop-blur-md px-4 md:px-8 flex items-center justify-between gap-3 noprint ${darkHeader ? 'bg-[#061d39] max-sm:px-3 max-sm:gap-2' : 'bg-white/95 border-b border-slate-200/80'}`}>
           {/* Left: Mobile Brand or Desktop Page Title */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => handleNav('site')}
-              className="md:hidden flex items-center gap-2 shrink-0 min-h-[40px]"
+              className={`flex items-center gap-2 shrink-0 min-h-[40px] ${pageTitle ? '' : 'md:hidden'}`}
             >
-              {courtView ? (
+              {darkHeader ? (
                 <span className="relative mr-1.5 -skew-x-12 font-display text-[23px] max-[360px]:text-[20px] font-extrabold leading-none text-white">
                   <svg aria-hidden="true" viewBox="0 0 56 17" className="absolute -right-2 -top-3 w-12">
                     <path d="M0 16Q17 2 40 5L40 7Q18 5 0 16M11 16Q25 9 41 10L41 13Q26 10 11 16" fill="#f5cc72" />
@@ -271,30 +293,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Match<span className="text-[#f5cc72]">ON</span>
                 </span>
               ) : (
-                <>
-                  <img src={`${import.meta.env.BASE_URL}img/app-icon-192.png`} alt="" className="w-9 h-9 rounded-xl object-cover" />
-                  <img src={`${import.meta.env.BASE_URL}img/matchon-wordmark.png`} alt="MatchON" className="h-8 w-auto object-contain" />
-                </>
+                <img src={`${import.meta.env.BASE_URL}img/matchon-wordmark.png`} alt="MatchON" className="h-8 w-auto object-contain" />
               )}
             </button>
 
-            <h1 className={`hidden md:block font-display font-bold text-lg truncate ${courtView ? 'text-white' : 'text-slate-900'}`}>
+            {!pageTitle && <h1 className={`hidden md:block font-display font-bold text-lg truncate ${darkHeader ? 'text-white' : 'text-slate-900'}`}>
               {currentMeta?.label || 'MatchON'}
-            </h1>
+            </h1>}
           </div>
 
           {/* Center/Right: Tournament Picker + Primary Action / Role Switch */}
-          <div className={`flex items-center gap-2 sm:gap-3 min-w-0 ${courtView ? 'flex-1 justify-end' : ''}`}>
+          <div className={`flex items-center gap-2 sm:gap-3 min-w-0 ${darkHeader ? 'flex-1 justify-end' : ''}`}>
             {activeTournament && (
-              <button type="button" onClick={() => handleNav('home')} title={courtView ? activeTournament.name : 'ไปหน้าหลักรายการ'}
-                className={`min-w-0 text-xs sm:text-sm font-semibold rounded-xl min-h-[40px] ${courtView
+              <button type="button" onClick={() => handleNav('home')} title={darkHeader ? activeTournament.name : 'ไปหน้าหลักรายการ'}
+                className={`min-w-0 text-xs sm:text-sm font-semibold rounded-xl min-h-[40px] ${darkHeader
                   ? 'flex-1 max-w-[300px] bg-white/10 px-1.5 text-white hover:bg-white/20'
                   : 'truncate max-w-[150px] sm:max-w-[300px] text-slate-800 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 px-3'}`}>
-                {courtView ? <span className="line-clamp-2 leading-tight [overflow-wrap:anywhere]">{activeTournament.name}</span> : activeTournament.name}
+                {darkHeader ? <span className="line-clamp-2 leading-tight [overflow-wrap:anywhere]">{activeTournament.name}</span> : activeTournament.name}
               </button>
             )}
 
-            {profile && <NotificationBell dark={courtView} />}
+            {profile && <NotificationBell dark={darkHeader} />}
             {profile && (
               <button type="button" onClick={() => { if (window.matchMedia('(min-width: 768px)').matches) setAcctOpen(true); else handleNav('settings'); }} aria-label="บัญชีของฉัน" title={profile.display_name || 'โปรไฟล์'} className="shrink-0 w-10 h-10 rounded-full overflow-hidden ring-2 ring-white shadow bg-blue-100 grid place-items-center text-sm font-bold text-blue-700">
                 {profile.avatar_url ? (
@@ -344,6 +363,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Page Container */}
         <main className={`flex-1 w-full max-w-7xl mx-auto md:px-8 pb-24 md:pb-10 ${courtView ? 'bg-[#edf2fa] px-2.5 md:pt-6' : 'px-4 sm:px-6 pt-4 sm:pt-6'}`}>
+          {pageTitle && (
+            <div className="-mx-4 -mt-4 mb-4 overflow-hidden px-2.5 sm:-mx-6 sm:-mt-6 md:mx-0 md:mt-0 md:rounded-2xl noprint">
+              <CourtTitle title={pageTitle} />
+            </div>
+          )}
           {children}
         </main>
       </div>

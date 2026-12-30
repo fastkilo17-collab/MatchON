@@ -93,7 +93,6 @@ export function LineLoginCard({ why }: { why: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="max-w-md mx-auto bg-white border border-slate-200/80 rounded-2xl p-6 text-center space-y-3">
-      <img src={`${import.meta.env.BASE_URL}img/app-icon-192.png`} alt="MatchON" className="w-20 h-20 rounded-2xl mx-auto shadow" />
       <h2 className="font-display text-lg font-bold text-slate-900">เข้าสู่ระบบด้วย LINE ก่อน</h2>
       <p className="text-sm text-slate-500">{why}</p>
       <button type="button" onClick={() => setOpen(true)} className="w-full min-h-[48px] rounded-xl bg-[#06C755] text-white text-sm font-semibold">

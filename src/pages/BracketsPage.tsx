@@ -208,7 +208,7 @@ export function BracketsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 noprint">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">สายการแข่งขัน</h2>
+          <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">สายการแข่งขัน</h2>
           <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
             {activeCat.name} · ทีมยืนยันแล้ว {confirmedTeams.length} ทีม
           </p>

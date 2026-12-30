@@ -140,7 +140,7 @@ export function ResultsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-xl font-bold text-slate-900">
+        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">
           ผลการแข่งขัน · {activeTournament.name}
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">สรุปทำเนียบแชมป์และผลคะแนนทุกคู่ที่จบแล้ว</p>
@@ -347,7 +347,7 @@ export function RulesStaffPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-xl font-bold text-slate-900">
+        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">
           จัดการกติกา · {activeTournament.name}
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
@@ -566,7 +566,7 @@ export function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 noprint">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
+          <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">
             รายงานและสถิติ · {activeTournament.name}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">สรุปยอดผู้สมัคร รายรับค่าสมัคร และส่งออก Excel/CSV</p>
@@ -714,7 +714,7 @@ export function SettingsPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h2 className="font-display text-xl font-bold text-slate-900">โปรไฟล์ & บัญชี</h2>
+        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">โปรไฟล์ & บัญชี</h2>
         <p className="text-xs text-slate-500 mt-0.5">แตะรูปโปรไฟล์เพื่อเปลี่ยนหรือนำรูปหลักออก</p>
       </div>
       <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
@@ -926,7 +926,7 @@ export function StaffPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h2 className="font-display text-xl font-bold text-slate-900">จัดการ Staff · {activeTournament.name}</h2>
+        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">จัดการ Staff · {activeTournament.name}</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           ผู้จัดและ staff จัดการได้เฉพาะรายการนี้ · เพิ่ม staff ได้ทั้งผู้จัดและ staff แต่ลบ staff ได้เฉพาะผู้จัดหรือผู้ดูแลระบบ
         </p>
