@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Minus, Plus, QrCode, Radio, SlidersHorizontal } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
+import { matchQueue } from '../utils/matchQueue';
 import { fmtTime, ruleForMatch, playersNick, ruleShort, teamName } from '../utils/bracket';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
-import { LiveButton, MatchNo, QrCodeSvg, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
+import { LiveButton, MatchNo, NextMatch, QrCodeSvg, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 import { useLiveBridge } from '../lib/liveBridge';
 
 export function LiveScorePage() {
@@ -145,6 +146,8 @@ export function LiveScorePage() {
     );
   }
 
+  const { nextMatch } = matchQueue(tMatches);
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -157,6 +160,7 @@ export function LiveScorePage() {
           <h2 className="font-display text-xl font-bold text-slate-900 mt-0.5">
             Live Score · {activeTournament.name}
           </h2>
+          <NextMatch match={nextMatch} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">

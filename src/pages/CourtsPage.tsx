@@ -15,10 +15,11 @@ import {
 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
+import { matchQueue } from '../utils/matchQueue';
 import { fmtTime, playersNick, scoreText, teamName } from '../utils/bracket';
 import { cleanLiveUrl } from '../lib/liveUrl';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
-import { LiveButton, MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
+import { LiveButton, MatchNo, NextMatch, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 
 function CourtMenu({ name, maintenance, canCancelCall, onCancelCall, onToggle, onDelete }: { name: string; maintenance: boolean; canCancelCall: boolean; onCancelCall: () => void; onToggle: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
@@ -78,25 +79,7 @@ export function CourtsPage() {
   }
 
   const isManager = (state.role === 'organizer' && can('court')) || state.role === 'referee';
-  const liveMatches = tMatches.filter((m) => m.status === 'live');
-  // ทีมที่กำลังแข่งอยู่ในสนาม -> สนามที่ลง
-  const busyAt = new Map<string, number>();
-  liveMatches.forEach((m) => {
-    [m.reg_a, m.reg_b].forEach((r) => { if (r) busyAt.set(r, m.court || 0); });
-  });
-  const busyOf = (m: Match) => {
-    const hit = [m.reg_a, m.reg_b].find((r) => r && busyAt.has(r));
-    return hit ? busyAt.get(hit)! : null;
-  };
-
-  const readyQueue = tMatches
-    .filter((m) => m.status === 'scheduled' && m.reg_a && m.reg_b)
-    .sort((a, b) => {
-      const ta = a.scheduled_at ? +new Date(a.scheduled_at) : Number.MAX_SAFE_INTEGER;
-      const tb = b.scheduled_at ? +new Date(b.scheduled_at) : Number.MAX_SAFE_INTEGER;
-      return ta - tb || (a.match_no || 9999) - (b.match_no || 9999) || a.round - b.round;
-    });
-
+  const { liveMatches, readyQueue, busyOf, nextMatch } = matchQueue(tMatches);
   const queuedIds = new Set(tCourts.flatMap((c) => c.queue || []));
   const addable = readyQueue.filter((m) => !queuedIds.has(m.id));
   const matchById = new Map(tMatches.map((m) => [m.id, m]));
@@ -114,6 +97,7 @@ export function CourtsPage() {
             ทั้งหมด {tCourts.length} สนาม · กำลังแข่ง {liveMatches.length} · ว่าง {freeCount} · รอเรียก{' '}
             {readyQueue.length} คู่
           </p>
+          <NextMatch match={nextMatch} />
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -308,7 +292,12 @@ export function CourtsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => returnMatchToQueue(m.id)}
+                        onClick={() => {
+                          const label = m.match_no ? `แมตช์ #${m.match_no}` : 'แมตช์นี้';
+                          if (window.confirm(`ส่ง${label} จาก${court.name} กลับคิวหรือไม่?\nระบบจะล้างคะแนนของแมตช์นี้ และนำแมตช์นี้กับคู่ที่รอเริ่มออกจาก${court.name}`)) {
+                            returnMatchToQueue(m.id);
+                          }
+                        }}
                         className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />

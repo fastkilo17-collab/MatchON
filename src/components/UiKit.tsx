@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import QRCode from 'qrcode';
 import { photoUrl } from '../lib/supabase';
 import PlayerProfile, { type ProfileRef } from './PlayerProfile';
-import type { Registration } from '../types/matchon';
+import type { Match, Registration } from '../types/matchon';
 import { cleanLiveUrl } from '../lib/liveUrl';
 
 /**
@@ -348,6 +348,14 @@ export function PosterSlider({ images, onZoom, maxH = 420 }: { images: string[];
         </div>
       )}
     </div>
+  );
+}
+
+export function NextMatch({ match }: { match?: Match }) {
+  return (
+    <p role="status" className="mt-1 text-sm font-semibold text-slate-700">
+      แมตช์ถัดไป <span className="font-extrabold tabular-nums text-blue-600">{match ? (match.match_no ? `#${match.match_no}` : 'ยังไม่กำหนดเลข') : '—'}</span>
+    </p>
   );
 }
 
