@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Eye, List, Maximize, Minus, Plus, QrCode, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronRight, Link2, List, Maximize, Minus, PanelsTopLeft, Pencil, Plus, QrCode, Users } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import { CourtHero, CourtHeader } from '../components/CourtDesign';
@@ -8,6 +8,17 @@ import { fmtTime, ruleForMatch, playersNick, ruleShort, teamName } from '../util
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
 import { LiveButton, QrCodeSvg, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 import { useLiveBridge } from '../lib/liveBridge';
+
+function Whistle() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 10 21 7v4l-8 3a5.5 5.5 0 1 1-6-4Z M10 6 8 4m6 1V2m4 3 2-2" />
+      <circle cx="7.5" cy="15.5" r="1" />
+    </svg>
+  );
+}
+
+type QrAction = 'show' | 'change' | 'copy';
 
 export function LiveScorePage() {
   const {
@@ -39,7 +50,8 @@ export function LiveScorePage() {
     try { localStorage.setItem('matchon.liveCompact', v ? '1' : '0'); } catch { /* ignore */ }
   };
   const [details, setDetails] = useState<Record<string, boolean>>({});
-  const [refMode, setRefMode] = useState(false);
+  const [refMode, setRefMode] = useState<string | null>(null);
+  const [menuKey, setMenuKey] = useState<string | null>(null);
 
   const canOperate = !!activeTournament && isManagerOf(activeTournament.id) && can('score');
   const { fb, bridgeOn, error: bridgeError, refereeUrl, liveId } = useLiveBridge({
@@ -56,46 +68,81 @@ export function LiveScorePage() {
   const [picking, setPicking] = useState(false);
   const [pickId, setPickId] = useState('');
   const [refLabel, setRefLabel] = useState('');
-  const openQr = (no: number) => {
+  const qrRequest = useRef(0);
+  const [qrAction, setQrAction] = useState<QrAction>('show');
+  const closeQr = () => {
+    qrRequest.current++;
+    setQrCourtNo(null);
+    setPicking(false);
+    setRefUrl('');
+  };
+  useEffect(() => {
+    closeQr();
+    setMenuKey(null);
+    setRefMode(null);
+    setEditMatch(null);
+    return () => { qrRequest.current++; };
+  }, [activeTournament?.id, canOperate]);
+
+  const copyUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('คัดลอกลิงก์กรรมการแล้ว');
+      return true;
+    } catch {
+      window.prompt('คัดลอกลิงก์กรรมการสำหรับสนามนี้', url);
+      return false;
+    }
+  };
+  const loadQr = async (no: number, label: string, action: QrAction, rotate = false) => {
+    const request = ++qrRequest.current;
+    setPicking(false);
+    setRefLabel(label);
+    setRefUrl('');
+    try {
+      const url = await refereeUrl(no, label, rotate);
+      if (request !== qrRequest.current) return;
+      if (action === 'copy' && await copyUrl(url)) {
+        if (request === qrRequest.current) closeQr();
+        return;
+      }
+      if (request !== qrRequest.current) return;
+      setRefUrl(url);
+      if (rotate) toast('เปลี่ยน QR code แล้ว ลิงก์เดิมใช้ไม่ได้');
+    } catch (e: any) {
+      if (request !== qrRequest.current) return;
+      toast(e?.message || 'สร้างลิงก์กรรมการไม่สำเร็จ', 'err');
+      setPicking(true);
+    }
+  };
+  const openQr = (no: number, action: QrAction) => {
+    if (!canOperate) return;
+    qrRequest.current++;
     const cur = tReferees.find((r) => r.court_no === no);
-    setPickId(cur ? cur.id : '');
+    setPickId(cur?.id || '');
+    setQrAction(action);
     setQrCourtNo(no);
     setRefUrl('');
     setRefLabel('');
-    if (cur) {
-      // already has a referee -> show the QR straight away
-      setPicking(false);
-      setRefLabel(cur.name);
-      refereeUrl(no, cur.name).then(setRefUrl, (e: any) => {
-        toast(e?.message || 'สร้างลิงก์กรรมการไม่สำเร็จ', 'err');
-        setPicking(true);
-      });
-    } else setPicking(true);
+    if (cur && action !== 'change') void loadQr(no, cur.name, action);
+    else setPicking(true);
   };
   const [rotating, setRotating] = useState(false);
   const rotateQr = async () => {
     if (qrCourtNo === null || rotating) return;
     if (!window.confirm('เปลี่ยน QR code ใหม่? ลิงก์/QR เดิมจะใช้ไม่ได้ทันที (กรรมการต้องสแกนใหม่)')) return;
     setRotating(true);
-    try {
-      setRefUrl('');
-      setRefUrl(await refereeUrl(qrCourtNo, refLabel || undefined, true));
-      toast('เปลี่ยน QR code แล้ว ลิงก์เดิมใช้ไม่ได้');
-    } catch (e: any) {
-      toast(e?.message || 'เปลี่ยน QR ไม่สำเร็จ', 'err');
-    } finally {
-      setRotating(false);
-    }
+    await loadQr(qrCourtNo, refLabel, 'show', true);
+    setRotating(false);
   };
   // ยกเลิก QR กรรมการ: เปลี่ยนคีย์ให้ลิงก์เดิมใช้ไม่ได้ + เอากรรมการออกจากสนาม
   const revokeQr = async (no: number) => {
     if (!window.confirm(`ยกเลิก QR กรรมการสนาม ${no}? ลิงก์/QR เดิมจะใช้ไม่ได้ทันที และเอากรรมการออกจากสนามนี้`)) return;
     try {
+      const request = ++qrRequest.current;
       await refereeUrl(no, undefined, true);
       assignReferee(null, no);
-      setQrCourtNo(null);
-      setPicking(false);
-      setRefUrl('');
+      if (request === qrRequest.current) closeQr();
       toast(`ยกเลิก QR กรรมการสนาม ${no} แล้ว`);
     } catch (e: any) {
       toast(e?.message || 'ยกเลิก QR ไม่สำเร็จ', 'err');
@@ -130,15 +177,25 @@ export function LiveScorePage() {
   const chooseReferee = async (refId: string | null, label: string) => {
     if (qrCourtNo === null) return;
     assignReferee(refId, qrCourtNo);
-    setRefLabel(label);
-    setPicking(false);
-    try {
-      setRefUrl(await refereeUrl(qrCourtNo, label));
-    } catch (e: any) {
-      toast(e?.message || 'สร้างลิงก์กรรมการไม่สำเร็จ', 'err');
-      setPicking(true);
-    }
+    await loadQr(qrCourtNo, label, qrAction);
   };
+
+  const courts = tCourts.filter((c) => c.status !== 'maintenance').map((court) => {
+    // Hide stale scores when the referee finishes before the local match updates.
+    const ready = !canOperate && fb[court.no]?.status === 'READY';
+    const liveM = !ready && tMatches.find((m) => m.court === court.no && m.status === 'live');
+    const nextM = !ready && !liveM && tMatches.find((m) => m.court === court.no && m.status === 'scheduled' && m.reg_a && m.reg_b);
+    const m = liveM || nextM || undefined;
+    return { court, liveM, nextM, m, key: `${court.id}:${m?.id ?? ''}` };
+  });
+  const selected = canOperate ? courts.find((c) => c.key === menuKey) : undefined;
+  const editCurrent = canOperate && editMatch && courts.some(({ m }) => m?.id === editMatch.id && m.court === editMatch.court);
+  const manualKey = canOperate ? courts.find((c) => c.key === refMode)?.key : undefined;
+  useEffect(() => {
+    if (!editCurrent) setEditMatch(null);
+    if (!manualKey) setRefMode(null);
+    if (!selected) setMenuKey(null);
+  }, [manualKey, selected?.key, editCurrent]);
 
   if (!activeTournament) {
     return (
@@ -152,50 +209,34 @@ export function LiveScorePage() {
 
   return (
     <div className="space-y-3">
-      <CourtHero title="Live Score" nextMatch={nextMatch} readyQueue={readyQueue} />
-      {canOperate && (
-        <>
-          <div className="flex gap-1 rounded-xl bg-[#e0e7f2] p-1 text-xs font-semibold text-slate-600">
-            <button type="button" aria-pressed={!refMode} onClick={() => setRefMode(false)}
-              className={`flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg ${!refMode ? 'bg-white text-[#071f3e] shadow-sm' : ''}`}>
-              <Eye className="h-4 w-4 text-blue-700" /> มุมมองผู้ชม
-            </button>
-            <button type="button" aria-pressed={refMode} onClick={() => setRefMode(true)}
-              className={`min-h-9 flex-1 rounded-lg ${refMode ? 'bg-white text-blue-700 shadow-sm' : ''}`}>
-              โหมดกรรมการ (+1/-1)
-            </button>
-          </div>
-          <p className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-slate-700">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${bridgeOn ? 'bg-green-500' : bridgeError ? 'bg-red-500' : 'bg-amber-500'}`} />
-            {bridgeOn ? 'เชื่อมต่อกับกรรมการแล้ว · เปิดหน้านี้ไว้เพื่อรับคะแนน' : bridgeError ? `เชื่อม Firebase ไม่สำเร็จ: ${bridgeError}` : 'กำลังเชื่อมหน้ากรรมการ…'}
-          </p>
-        </>
-      )}
-      <div className="flex gap-1.5 text-xs font-semibold text-[#071f3e]">
-        <button type="button" onClick={() => setSize(!compact)} aria-label="สลับรูปแบบการ์ด" aria-pressed={compact}
-          className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-white shadow-sm">
-          <List className="h-4 w-4" />{compact ? 'แบบขยาย' : 'แบบย่อ'}
+      <CourtHero title="Live Score" nextMatch={nextMatch} readyQueue={readyQueue} action={
+        <button type="button" onClick={() => setSize(!compact)} aria-label="การ์ดแบบย่อ" aria-pressed={compact}
+          title={compact ? 'ขยายการ์ด' : 'ย่อการ์ด'}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 hover:bg-white/25">
+          {compact ? <PanelsTopLeft size={18} /> : <List size={18} />}
         </button>
+      } />
+      {canOperate && (
+        <p className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-slate-700">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${bridgeOn ? 'bg-green-500' : bridgeError ? 'bg-red-500' : 'bg-amber-500'}`} />
+          {bridgeOn ? 'เชื่อมต่อกรรมการแล้ว' : bridgeError ? `เชื่อม Firebase ไม่สำเร็จ: ${bridgeError}` : 'กำลังเชื่อมหน้ากรรมการ…'}
+        </p>
+      )}
+      <div className="flex gap-2 text-xs font-semibold text-[#071f3e] empty:hidden">
         {(liveId || activeTournament.live_id) && (
           <a href={`${import.meta.env.BASE_URL}board.html?live=${liveId || activeTournament.live_id}`} target="_blank" rel="noreferrer"
             className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-white shadow-sm">
             <Maximize className="h-4 w-4" /> จอใหญ่
           </a>
         )}
-        <LiveButton url={activeTournament.live_url} title={activeTournament.name} label="ดูไลฟ์รายการ" className="flex-[1.35] bg-blue-700! px-1! shadow-sm" />
+        <LiveButton url={activeTournament.live_url} title={activeTournament.name} label="ดูไลฟ์รายการ" className="flex-1 min-h-[42px]! bg-blue-700! px-1! shadow-sm" />
       </div>
 
       {/* Live Courts Grid */}
       <div className={`grid grid-cols-1 items-start gap-3 lg:grid-cols-2 ${compact ? "xl:grid-cols-3" : ""}`}>
-        {tCourts.filter((c) => c.status !== 'maintenance').map((court) => {
+        {courts.map(({ court, liveM, nextM, m, key }) => {
           const f = fb[court.no];
-          // ผู้ชม: กรรมการกดจบเกมแล้ว (สนามใน Firebase กลับเป็นว่าง) แต่ข้อมูลในระบบยังไม่อัปเดต -> แสดงเป็นสนามว่าง ไม่โชว์คะแนนค้าง
-          const refFinished = !canOperate && !!f && f.status === 'READY';
-          const liveM = refFinished ? undefined : tMatches.find((m) => m.court === court.no && m.status === 'live');
-          const nextM = !liveM && !refFinished
-            ? tMatches.find((m) => m.court === court.no && m.status === 'scheduled' && m.reg_a && m.reg_b)
-            : undefined;
-          const m = liveM || nextM;
+          const manual = manualKey === key;
           const rule = m ? ruleForMatch(m, tCategories, tRules) : null;
           const fromRef = !!(m && f && f.status === 'LIVE' && f.matchCode === m.id.slice(0, 8) && (f.startedAt || f.scores.some((x) => x[0] || x[1])));
           const act = fromRef && f.activeSet >= 0 ? f.activeSet : 0;
@@ -208,9 +249,10 @@ export function LiveScorePage() {
             <div key={court.id} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 text-[#071f3e] shadow-sm">
               <CourtHeader no={court.no} name={court.name} live={!!liveM} status={nextM ? 'รอเริ่มแข่ง' : 'ว่าง'} url={court.live_url}>
                 {canOperate && (
-                  <button type="button" onClick={() => openQr(court.no)} aria-label={`QR กรรมการ ${court.name}`}
-                    className={`grid h-10 w-9 place-items-center rounded-xl hover:bg-slate-100 ${tReferees.some((r) => r.court_no === court.no) ? 'text-emerald-700 ring-1 ring-emerald-500' : ''}`}>
-                    <QrCode className="h-5 w-5" />
+                  <button type="button" onClick={() => setMenuKey(key)} aria-label={`จัดการกรรมการ ${court.name}`} aria-haspopup="dialog"
+                    className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700 hover:bg-blue-200">
+                    <Whistle />
+                    {tReferees.some((r) => r.court_no === court.no) && <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full border border-white bg-emerald-500" />}
                   </button>
                 )}
               </CourtHeader>
@@ -249,63 +291,31 @@ export function LiveScorePage() {
                             </div>
                           ))}
                         </div>
-                        {(details[m.id] || refMode) && rule && <div className="mb-1 text-[11px] text-slate-500">เซต {setNo} · {ruleShort(rule)}</div>}
+                        {(details[m.id] || manual) && rule && <div className="mb-1 text-[11px] text-slate-500">เซต {setNo} · {ruleShort(rule)}</div>}
                       </div>
                     );
                   })()}
 
                   {/* Tactile Referee Controls (+1 / -1) */}
-                  {canOperate && refMode && (
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => adjustLivePoint(m.id, 'a', -1)}
-                          aria-label="ลดแต้มทีม A"
-                          className="min-h-[54px] w-14 flex items-center justify-center rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-transform"
-                        >
-                          <Minus className="w-5 h-5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => adjustLivePoint(m.id, 'a', 1)}
-                          className="flex-1 min-h-[54px] flex items-center justify-center gap-1 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-display font-bold text-base active:scale-95 transition-transform shadow-sm"
-                        >
-                          <Plus className="w-5 h-5" />
-                          <span>1</span>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => adjustLivePoint(m.id, 'b', -1)}
-                          aria-label="ลดแต้มทีม B"
-                          className="min-h-[54px] w-14 flex items-center justify-center rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-transform"
-                        >
-                          <Minus className="w-5 h-5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => adjustLivePoint(m.id, 'b', 1)}
-                          className="flex-1 min-h-[54px] flex items-center justify-center gap-1 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-base active:scale-95 transition-transform shadow-sm"
-                        >
-                          <Plus className="w-5 h-5" />
-                          <span>1</span>
-                        </button>
-                      </div>
+                  {manual && (
+                    <div className="space-y-2 border-t border-slate-100 pt-2">
+                      {(['a', 'b'] as const).map((side) => {
+                        const id = side === 'a' ? m.reg_a : m.reg_b;
+                        const team = id && regMap[id];
+                        const name = team && (playersNick(team) || teamName(team));
+                        return (
+                          <div key={side} className="flex items-center gap-2 text-xs font-bold">
+                            <span className="min-w-0 flex-1 truncate">{side.toUpperCase()} · {name || 'รอผลการแข่ง'}</span>
+                            <button type="button" aria-label={`ลดแต้มทีม ${side.toUpperCase()}`} disabled={!(side === 'a' ? m.cur_a : m.cur_b)}
+                              onClick={() => adjustLivePoint(m.id, side, -1)}
+                              className="grid h-12 w-12 place-items-center rounded-xl bg-slate-100 disabled:opacity-40"><Minus size={18} /></button>
+                            <button type="button" aria-label={`เพิ่มแต้มทีม ${side.toUpperCase()}`} onClick={() => adjustLivePoint(m.id, side, 1)}
+                              className="flex h-12 w-20 items-center justify-center rounded-xl bg-blue-700 text-base text-white"><Plus size={18} />1</button>
+                          </div>
+                        );
+                      })}
+                      <button type="button" onClick={() => setRefMode(null)} className="min-h-10 w-full rounded-xl bg-slate-100 text-xs font-semibold">หยุดนับคะแนนเอง</button>
                     </div>
-                  )}
-
-                  {canOperate && (details[m.id] || refMode) && (
-                    <button
-                      type="button"
-                      onClick={() => setEditMatch(m)}
-                      className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-600"
-                    >
-                      <SlidersHorizontal className="w-3.5 h-3.5" />
-                      แก้ไขคะแนนรายเซต / เปลี่ยนคู่สนามนี้
-                    </button>
                   )}
                 </>
               ) : (
@@ -318,15 +328,44 @@ export function LiveScorePage() {
         })}
       </div>
 
+      <ResponsiveSheet open={!!selected} onClose={() => setMenuKey(null)}
+        title={`จัดการกรรมการ · ${selected?.court.name ?? ''}`}
+        subtitle={selected?.m ? `แมตช์ #${selected.m.match_no}` : 'ยังไม่มีแมตช์ลงสนาม'}>
+        {selected && (
+          <div className="court-view">
+            <button type="button" disabled={!selected.m} onClick={() => {
+              setRefMode(refMode === selected.key ? null : selected.key);
+              setMenuKey(null);
+            }} className="mb-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-blue-700 text-sm font-bold text-white disabled:bg-slate-300">
+              <Whistle />{refMode === selected.key ? 'หยุดนับคะแนนเอง' : 'นับคะแนนเอง (+1/-1)'}
+            </button>
+            <div className="divide-y divide-slate-200">
+              {([
+                ['show', QrCode, 'QR สำหรับกรรมการ'],
+                ['change', Users, 'เปลี่ยนกรรมการ'],
+                ['edit', Pencil, 'แก้ไขคะแนนรายเซต'],
+                ['copy', Link2, 'คัดลอกลิงก์กรรมการ'],
+              ] as const).map(([action, Icon, label]) => (
+                <button key={action} type="button" disabled={action === 'edit' && !selected.m} onClick={() => {
+                  setMenuKey(null);
+                  if (action === 'edit') setEditMatch(selected.m ?? null);
+                  else openQr(selected.court.no, action);
+                }} className="flex min-h-14 w-full items-center gap-3 py-2 text-left text-sm font-semibold text-[#071f3e] disabled:opacity-40">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100"><Icon size={20} /></span>
+                  {label}<ChevronRight className="ml-auto" size={17} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </ResponsiveSheet>
+
       {/* Court Referee QR Sheet */}
       <ResponsiveSheet
-        open={qrCourtNo !== null}
-        onClose={() => {
-          setQrCourtNo(null);
-          setPicking(false);
-        }}
-        title={`QR กรรมการ · สนาม ${qrCourtNo ?? ''}`}
-        subtitle="ให้กรรมการประจำสนามสแกนเพื่อเปิดหน้าให้คะแนนสนามนี้โดยตรง"
+        open={canOperate && qrCourtNo !== null}
+        onClose={closeQr}
+        title={`${picking && qrAction === 'change' ? 'เปลี่ยนกรรมการ' : 'QR กรรมการ'} · ${tCourts.find((c) => c.no === qrCourtNo)?.name ?? ''}`}
+        subtitle={qrAction === 'copy' ? 'เลือกกรรมการเพื่อคัดลอกลิงก์ส่วนตัวของสนามนี้' : 'ให้กรรมการประจำสนามสแกนเพื่อเปิดหน้าให้คะแนนสนามนี้โดยตรง'}
       >
         <div className="flex flex-col items-center text-center space-y-4 py-2">
           {picking ? (
@@ -369,7 +408,7 @@ export function LiveScorePage() {
                 }}
                 className="w-full min-h-[48px] rounded-xl bg-blue-600 disabled:bg-slate-300 text-white text-sm font-semibold"
               >
-                สร้าง QR code
+                {qrAction === 'copy' ? 'คัดลอกลิงก์กรรมการ' : 'สร้าง QR code'}
               </button>
             </div>
           ) : refUrl ? (
@@ -379,10 +418,10 @@ export function LiveScorePage() {
               <div className="text-xs text-slate-500 max-w-xs">
                 สแกนเพื่อเปิดหน้ากรรมการ (referee.html) ของสนาม {qrCourtNo} · อย่าแชร์ให้ผู้ชม
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigator.clipboard?.writeText(refUrl).then(() => toast('คัดลอกลิงก์แล้ว'), () => toast('คัดลอกไม่ได้', 'err'))}
+                  onClick={() => void copyUrl(refUrl)}
                   className="min-h-[40px] px-4 rounded-xl bg-slate-100 text-xs font-semibold"
                 >
                   คัดลอกลิงก์
@@ -390,7 +429,7 @@ export function LiveScorePage() {
                 <a href={refUrl} target="_blank" rel="noreferrer" className="min-h-[40px] px-4 rounded-xl bg-blue-600 text-white text-xs font-semibold inline-flex items-center">
                   เปิดหน้ากรรมการ
                 </a>
-                <button type="button" onClick={() => setPicking(true)} className="min-h-[40px] px-4 rounded-xl bg-amber-100 text-amber-800 text-xs font-semibold">
+                <button type="button" onClick={() => qrCourtNo !== null && openQr(qrCourtNo, 'change')} className="min-h-[40px] px-4 rounded-xl bg-amber-100 text-amber-800 text-xs font-semibold">
                   เปลี่ยนกรรมการ
                 </button>
                 <button type="button" disabled={rotating} onClick={() => void rotateQr()} className="min-h-[40px] px-4 rounded-xl bg-red-100 text-red-700 text-xs font-semibold">
@@ -409,7 +448,7 @@ export function LiveScorePage() {
         </div>
       </ResponsiveSheet>
 
-      <MatchScoreSheet match={editMatch} onClose={() => setEditMatch(null)} />
+      <MatchScoreSheet match={editCurrent ? editMatch : null} onClose={() => setEditMatch(null)} />
     </div>
   );
 }
