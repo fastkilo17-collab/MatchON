@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ChevronDown, ArrowUp, CalendarX, GripVertical, Search, Trophy, Wand2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ChevronDown, ArrowUp, CalendarX, GripVertical, Trophy, Wand2 } from 'lucide-react';
+import { MatchFilters } from '../components/MatchFilters';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import {
@@ -227,13 +228,15 @@ export function SchedulePage() {
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-200/70 rounded-2xl">
+      <MatchFilters query={query} setQuery={setQuery}
+        placeholder="ค้นหาชื่อนักกีฬา รุ่น หรือ #แมตช์..."
+        active={!!catFilter || statusFilter !== 'all'}>
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-200/70 rounded-2xl" aria-label="กรองตามรุ่น">
           {[{ id: '', name: 'ทุกรุ่น' }, ...tCategories].map((c) => (
             <button
               key={c.id || 'all'}
               type="button"
+              aria-pressed={catFilter === c.id}
               onClick={() => setCatFilter(c.id)}
               className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 catFilter === c.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
@@ -243,19 +246,7 @@ export function SchedulePage() {
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-1 gap-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาชื่อนักกีฬา รุ่น หรือ #แมตช์..."
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl" aria-label="กรองตามสถานะ">
           {(
             [
               ['all', `ทั้งหมด (${sMatches.length})`],
@@ -267,6 +258,7 @@ export function SchedulePage() {
             <button
               key={k}
               type="button"
+              aria-pressed={statusFilter === k}
               onClick={() => setStatusFilter(k)}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 statusFilter === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
@@ -276,7 +268,7 @@ export function SchedulePage() {
             </button>
           ))}
         </div>
-      </div>
+      </MatchFilters>
 
       {/* Schedule List (จัดกลุ่มตามวัน) */}
       <div className="space-y-4">
@@ -311,22 +303,22 @@ export function SchedulePage() {
             );
             return days.map((d) => (
               <section key={d.key} className="space-y-1.5">
-                <h3 className="text-sm font-bold text-slate-700">
+                <h3 className="text-sm font-bold text-white print:text-black">
                   <button
                     type="button"
                     disabled={!multi}
                     onClick={() => setOpenDays((o) => ({ ...o, [d.key]: !isOpen(d.key) }))}
-                    className="w-full px-1 min-h-[36px] flex items-center justify-between gap-2 text-left"
+                    className="w-full rounded-xl bg-[#061d39] px-3 min-h-11 print:bg-white flex items-center justify-between gap-2 text-left"
                     aria-expanded={isOpen(d.key)}
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
-                      {multi && <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen(d.key) ? '' : '-rotate-90'}`} />}
-                      <span className="truncate">{d.key.startsWith('fin:') ? 'จบแล้ว · ' : ''}{d.key.endsWith('none') ? 'ยังไม่กำหนดเวลา' : fmtDate(d.items[0].scheduled_at!)}</span>
-                      {multi && <span className="text-[11px] font-semibold text-slate-400 shrink-0">({d.items.length})</span>}
+                      {multi && <ChevronDown className={`w-4 h-4 text-white/80 print:text-black shrink-0 transition-transform ${isOpen(d.key) ? '' : '-rotate-90'}`} />}
+                      <span className="py-1">{d.key.startsWith('fin:') ? 'จบแล้ว · ' : ''}{d.key.endsWith('none') ? 'ยังไม่กำหนดเวลา' : fmtDate(d.items[0].scheduled_at!)}</span>
+                      {multi && <span className="text-[11px] font-semibold text-white/80 print:text-black shrink-0">({d.items.length})</span>}
                     </span>
                     {!d.key.startsWith('fin:') && (() => {
                       const left = d.items.filter((x) => x.status !== 'finished').length;
-                      return left > 0 ? <span className="text-xs font-bold text-blue-700 bg-blue-50 rounded-md px-1.5 py-0.5 shrink-0">เหลือ {left} แมตช์</span> : <span className="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-md px-1.5 py-0.5 shrink-0">จบครบแล้ว</span>;
+                      return left > 0 ? <span className="text-xs font-bold text-[#f4cd75] bg-white/10 print:text-black rounded-md px-1.5 py-0.5 shrink-0">เหลือ {left} แมตช์</span> : <span className="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-md px-1.5 py-0.5 shrink-0">จบครบแล้ว</span>;
                     })()}
                   </button>
                 </h3>

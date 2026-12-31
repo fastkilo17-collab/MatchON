@@ -193,7 +193,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const toggleSide = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem('matchon.side', n ? '1' : '0'); } catch { /* ignore */ } return n; });
 
   const courtView = (route === 'courts' || route === 'live') && !!activeTournament;
-  const pageTitle = (route === 'athletes' || route === 'roster') && !(activeTournament && isManagerOf(activeTournament.id))
+  const athleteView = route === 'athletes' || route === 'roster';
+  const athleteSummary = athleteView && !!activeTournament && isManagerOf(activeTournament.id);
+  const pageTitle = athleteView && !athleteSummary
     ? 'รายชื่อนักกีฬาที่สมัคร'
     : pageTitles[route];
   const darkHeader = courtView || !!pageTitle;
@@ -278,7 +280,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Compact Sticky Top Header (56px mobile, 64px desktop) */}
         <header className={`sticky top-0 z-30 h-14 md:h-16 backdrop-blur-md px-4 md:px-8 flex items-center justify-between gap-3 noprint ${darkHeader ? 'bg-[#061d39] max-sm:px-3 max-sm:gap-2' : 'bg-white/95 border-b border-slate-200/80'}`}>
           {/* Left: Mobile Brand or Desktop Page Title */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 max-md:shrink-0">
             <button
               type="button"
               onClick={() => handleNav('site')}
@@ -293,7 +295,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Match<span className="text-[#f5cc72]">ON</span>
                 </span>
               ) : (
-                <img src={`${import.meta.env.BASE_URL}img/matchon-wordmark.png`} alt="MatchON" className="h-8 w-auto object-contain" />
+                <img src={`${import.meta.env.BASE_URL}img/matchon-wordmark.png`} alt="MatchON" className="h-8 max-[360px]:h-7 w-auto object-contain" />
               )}
             </button>
 
@@ -305,11 +307,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Center/Right: Tournament Picker + Primary Action / Role Switch */}
           <div className={`flex items-center gap-2 sm:gap-3 min-w-0 ${darkHeader ? 'flex-1 justify-end' : ''}`}>
             {activeTournament && (
-              <button type="button" onClick={() => handleNav('home')} title={darkHeader ? activeTournament.name : 'ไปหน้าหลักรายการ'}
+              <button type="button" onClick={() => handleNav('home')} title={activeTournament.name}
                 className={`min-w-0 text-xs sm:text-sm font-semibold rounded-xl min-h-[40px] ${darkHeader
                   ? 'flex-1 max-w-[300px] bg-white/10 px-1.5 text-white hover:bg-white/20'
-                  : 'truncate max-w-[150px] sm:max-w-[300px] text-slate-800 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 px-3'}`}>
-                {darkHeader ? <span className="line-clamp-2 leading-tight [overflow-wrap:anywhere]">{activeTournament.name}</span> : activeTournament.name}
+                  : 'max-w-[150px] sm:max-w-[300px] text-slate-800 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 px-3'}`}>
+                <span className="line-clamp-2 leading-tight [overflow-wrap:anywhere]">{activeTournament.name}</span>
               </button>
             )}
 
@@ -364,7 +366,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Page Container */}
         <main className={`flex-1 w-full max-w-7xl mx-auto md:px-8 pb-24 md:pb-10 ${courtView ? 'bg-[#edf2fa] px-2.5 md:pt-6' : 'px-4 sm:px-6 pt-4 sm:pt-6'}`}>
           {pageTitle && (
-            <div className="-mx-4 -mt-4 mb-4 overflow-hidden px-2.5 sm:-mx-6 sm:-mt-6 md:mx-0 md:mt-0 md:rounded-2xl noprint">
+            <div className={`-mx-4 -mt-4 overflow-hidden px-2.5 sm:-mx-6 sm:-mt-6 md:mx-0 md:mt-0 noprint ${athleteSummary ? 'md:rounded-t-2xl' : 'mb-4 md:rounded-2xl'}`}>
               <CourtTitle title={pageTitle} />
             </div>
           )}

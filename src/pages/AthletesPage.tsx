@@ -6,10 +6,10 @@ import { Camera,
   CheckCircle2,
   Download,
   Plus,
-  Search,
   Sparkles,
   XCircle,
 } from 'lucide-react';
+import { MatchFilters } from '../components/MatchFilters';
 import { useMatchON } from '../context/MatchONContext';
 import { photoUrl, uploadPhoto, sb } from '../lib/supabase';
 import type { PayStatus, RegStatus, Registration } from '../types/matchon';
@@ -102,10 +102,10 @@ function ManageAthletes() {
   const sumLeft = Math.max(0, sumCats.reduce((a, c) => a + c.max_teams, 0) - sumRegs.filter((r) => eligibleForBracket(r, catMap[r.category_id])).length);
   const sumMax = sumCats.reduce((a, c) => a + c.max_teams, 0);
   const sumItems: Array<[string, number, string]> = [
-    ['สมัคร', sumApplied, 'text-slate-900'],
-    ['ผ่าน', sumConfirmed, 'text-sky-700'],
-    ['ชำระ', sumPaid, 'text-emerald-700'],
-    ['สิทธิ์เหลือ', sumLeft, 'text-amber-700'],
+    ['สมัคร', sumApplied, 'text-white'],
+    ['ผ่าน', sumConfirmed, 'text-[#f4cd75]'],
+    ['ชำระ', sumPaid, 'text-white'],
+    ['สิทธิ์เหลือ', sumLeft, 'text-white'],
   ];
 
   const paidTotal = filtered
@@ -178,6 +178,18 @@ function ManageAthletes() {
 
   return (
     <div className="space-y-5">
+      <div className="-mx-4 grid grid-cols-4 divide-x divide-white/40 bg-[#061d39] px-2.5 pb-4 pt-2 text-center text-white sm:-mx-6 md:mx-0 md:rounded-b-2xl print:bg-white print:text-black"
+        aria-label={`สรุปจำนวน ${catFilter ? catMap[catFilter]?.name || '' : 'ทุกรุ่น'}`}>
+        {sumItems.map(([l, v, c]) => (
+          <div key={l} className="min-w-0">
+            <div className={`font-display text-[21px] max-[360px]:text-lg font-bold leading-tight tabular-nums print:text-black ${c}`}>
+              {v}{l === 'สมัคร' && <span className="text-xs max-[360px]:text-[10px] font-semibold text-white/80 print:text-black">/{sumMax}</span>}
+            </div>
+            <div className="text-[11px] font-medium">{l}</div>
+          </div>
+        ))}
+      </div>
+
       {/* Header Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -217,26 +229,15 @@ function ManageAthletes() {
         </div>
       </div>
 
-      {/* Search & Segmented Filter Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-        <div className="grid grid-cols-1 gap-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาชื่อนักกีฬา ชื่อเล่น เบอร์โทร หรือก๊วน..."
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm"
-            />
-          </div>
-        </div>
-
-        {/* เลือกรุ่น: แถบเลื่อนแนวนอน */}
+      <MatchFilters query={query} setQuery={setQuery}
+        placeholder="ค้นหาชื่อนักกีฬา ชื่อเล่น เบอร์โทร หรือก๊วน..."
+        active={!!catFilter || quickFilter !== 'all'}>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-200/70 rounded-2xl" aria-label="กรองตามรุ่น">
           {[{ id: '', name: `ทุกรุ่น (${tCategories.length})` }, ...tCategories].map((c) => (
             <button
               key={c.id || 'all'}
               type="button"
+              aria-pressed={catFilter === c.id}
               onClick={() => setCatFilter(c.id)}
               className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 catFilter === c.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
@@ -246,9 +247,7 @@ function ManageAthletes() {
             </button>
           ))}
         </div>
-
-        {/* Horizontal Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl" aria-label="กรองตามสถานะ">
           {(
             [
               ['all', `ทั้งหมด (${tRegistrations.length})`],
@@ -263,6 +262,7 @@ function ManageAthletes() {
             <button
               key={key}
               type="button"
+              aria-pressed={quickFilter === key}
               onClick={() => setQuickFilter(key)}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 quickFilter === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
@@ -272,16 +272,7 @@ function ManageAthletes() {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="grid grid-cols-4 gap-2" aria-label={`สรุปจำนวน ${catFilter ? catMap[catFilter]?.name || '' : 'ทุกรุ่น'}`}>
-        {sumItems.map(([l, v, c]) => (
-          <div key={l} className="rounded-xl bg-white border border-slate-200/80 px-2 py-2.5 text-center">
-            <div className={`font-display text-xl font-extrabold tabular-nums leading-none ${c}`}>{v}{l === 'สมัคร' && <span className="text-xs font-semibold text-slate-400">/{sumMax}</span>}</div>
-            <div className="text-[11px] text-slate-500 mt-1">{l}</div>
-          </div>
-        ))}
-      </div>
+      </MatchFilters>
 
       {/* Athlete List (Mobile Tap Cards + Desktop Clean Rows) */}
       <div className="bg-white border border-slate-200/80 rounded-2xl divide-y divide-slate-100 overflow-hidden">
