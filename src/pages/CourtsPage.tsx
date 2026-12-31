@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Activity,
   Link2,
@@ -74,6 +75,7 @@ export function CourtsPage() {
     setCourtLive,
   } = useMatchON();
 
+  const reduceMotion = useReducedMotion();
   const [liveEdit, setLiveEdit] = useState<{ id: string; name: string; url: string } | null>(null);
 
   const [callCourtNo, setCallCourtNo] = useState<number | null>(null);
@@ -100,20 +102,20 @@ export function CourtsPage() {
   return (
     <div className="space-y-3">
       <CourtHero title="จัดการสนามแข่งขัน" nextMatch={nextMatch} readyQueue={readyQueue} stats={[tCourts.length, liveMatches.length, freeCount, readyQueue.length]} />
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-center gap-2">
         <button
           type="button"
           onClick={() => navigate('live')}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold whitespace-nowrap"
+          className="w-[42%] max-w-36 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap"
         >
-          <Activity className="w-4 h-4 text-red-600" />
+          <Activity className="w-4 h-4" />
           Live Score
         </button>
         {state.role === 'organizer' && can('court') && (
           <button
             type="button"
             onClick={addCourt}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap"
+            className="w-[42%] max-w-36 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             เพิ่มสนาม
@@ -227,8 +229,29 @@ export function CourtsPage() {
                   )}
                   {courtRefs && <div className="text-xs text-slate-500">กรรมการประจำสนาม: {courtRefs}</div>}
 
+                  {isManager && kind === 'live' && m && (
+                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => setScoreMatch(m)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        บันทึกคะแนน
+                      </button>
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={toggleQueue}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                      >
+                        <List className="w-3.5 h-3.5 shrink-0" />
+                        คิวแมตช์ถัดไป
+                        {q.length > 0 && <span className="text-blue-700">({q.length})</span>}
+                      </button>
+                    </div>
+                  )}
                   {isManager && (() => {
-                    if (kind === 'live' && !open) return null;
                     const move = (i: number, d: number) => {
                       const a = [...q];
                       const j = i + d;
@@ -236,7 +259,7 @@ export function CourtsPage() {
                       [a[i], a[j]] = [a[j], a[i]];
                       setCourtQueue(court.id, a);
                     };
-                    return (
+                    const panel = (
                       <div className="rounded-xl border border-slate-200">
                         {kind !== 'live' && (
                           <button type="button" aria-expanded={open} onClick={toggleQueue} className="w-full flex items-center gap-2 min-h-[40px] px-3 text-xs font-bold text-slate-700">
@@ -279,8 +302,25 @@ export function CourtsPage() {
                         )}
                       </div>
                     );
+                    if (kind !== 'live') return panel;
+                    return (
+                      <AnimatePresence initial={false}>
+                        {open && (
+                          <motion.div
+                            key="live-queue"
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeInOut' }}
+                            className="overflow-hidden"
+                          >
+                            {panel}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    );
                   })()}
-                  {isManager && (
+                  {isManager && kind !== 'live' && (
                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                       {kind === 'wait' && m && (
                         <button
@@ -291,28 +331,6 @@ export function CourtsPage() {
                           <Play className="w-3.5 h-3.5" />
                           เริ่มแข่ง
                         </button>
-                      )}
-                      {kind === 'live' && m && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setScoreMatch(m)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            บันทึกคะแนน
-                          </button>
-                          <button
-                            type="button"
-                            aria-expanded={open}
-                            onClick={toggleQueue}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
-                          >
-                            <List className="w-3.5 h-3.5 shrink-0" />
-                            คิวแมตช์ถัดไป
-                            {q.length > 0 && <span className="text-blue-700">({q.length})</span>}
-                          </button>
-                        </>
                       )}
                       {(kind === 'free' || kind === 'wait') && (
                         <button
