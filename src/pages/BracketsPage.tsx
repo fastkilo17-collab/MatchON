@@ -45,6 +45,7 @@ export function BracketsPage() {
   const [view, setView] = useState<'groups' | 'upper' | 'lower'>('groups');
   const [editGroup, setEditGroup] = useState<number | null>(null);
   const [editingMatch, setEditingMatch] = useState<Match | null>(null);
+  const [foldedGroups, setFoldedGroups] = useState<Record<string, boolean>>({});
   const [openTeams, setOpenTeams] = useState<Set<string>>(new Set());
   const toggleTeam = (k: string) => setOpenTeams((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
@@ -482,7 +483,7 @@ export function BracketsPage() {
         <div className="space-y-5">
           {/* Group Stage Tables */}
           {groupMatches.length > 0 && effView === 'groups' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-4">
               {[...new Set(groupMatches.map((m) => m.group_no ?? 0))]
                 .sort((a, b) => a - b)
                 .map((gNo) => {
@@ -491,17 +492,25 @@ export function BracketsPage() {
                   const rows = computeStandings(teamIds, gm, standingPtsFor(activeCat.id, tCategories, tRules));
                   const sp = standingPtsFor(activeCat.id, tCategories, tRules);
                   const letter = String.fromCharCode(65 + gNo);
+                  const groupKey = `${activeTournament.id}:${activeCat.id}:${gNo}`;
+                  const folded = !!foldedGroups[groupKey];
+                  const toggleGroup = () => setFoldedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
                   return (
-                    <div key={gNo} className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => setEditGroup(gNo)}
-                        className="w-full flex min-h-11 items-center justify-between gap-2 bg-[#061d39] px-3 py-2 text-left sm:px-4 print:bg-white"
-                      >
-                        <h3 className="min-w-0 [overflow-wrap:anywhere] font-display text-base font-bold text-white print:text-slate-900">กลุ่ม {letter} <span className="font-semibold text-white/80 print:text-slate-500">• {activeCat.name}</span></h3>
-                        <span className="shrink-0 text-[11px] font-semibold text-[#f4cd75] noprint">{isManager ? 'ดูแมตช์/แก้ไขกลุ่ม ›' : 'ดูแมตช์ ›'}</span>
-                      </button>
-                      <div className="space-y-1.5 p-3 sm:p-4">
+                    <div key={groupKey} className="min-w-0 bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
+                      <div className="flex items-center gap-2 bg-[#061d39] px-3 sm:px-4 print:bg-white">
+                        <h3 className="min-w-0 flex-1">
+                          <button type="button" aria-expanded={!folded} onClick={toggleGroup}
+                            className="flex min-h-11 w-full items-center gap-1.5 py-2 text-left font-display text-base font-bold text-white print:text-slate-900">
+                            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform noprint ${folded ? '' : 'rotate-180'}`} />
+                            <span className="min-w-0 [overflow-wrap:anywhere]">กลุ่ม {letter} <span className="font-semibold text-white/80 print:text-slate-500">• {activeCat.name}</span></span>
+                          </button>
+                        </h3>
+                        <button type="button" onClick={() => setEditGroup(gNo)}
+                          className="min-h-11 shrink-0 text-[11px] font-semibold text-[#f4cd75] noprint">
+                          {isManager ? 'ดูแมตช์/แก้ไขกลุ่ม ›' : 'ดูแมตช์ ›'}
+                        </button>
+                      </div>
+                      <div className={folded ? 'divide-y divide-slate-100 px-2 sm:px-4 print:space-y-1.5 print:p-3' : 'space-y-1.5 p-3 sm:p-4'}>
                         {rows.map((r, idx) => (
                           <TeamStandCard
                             key={r.id}
@@ -513,8 +522,13 @@ export function BracketsPage() {
                             pts={sp}
                             matches={gm.filter((m) => m.reg_a === r.id || m.reg_b === r.id)}
                             regMap={regMap}
-                            open={openTeams.has(`${gNo}:${r.id}`)}
-                            onToggle={() => toggleTeam(`${gNo}:${r.id}`)}
+                            folded={folded}
+                            open={!folded && openTeams.has(`${groupKey}:${r.id}`)}
+                            onToggle={() => {
+                              const teamKey = `${groupKey}:${r.id}`;
+                              if (folded) toggleGroup();
+                              if (!folded || !openTeams.has(teamKey)) toggleTeam(teamKey);
+                            }}
                           />
                         ))}
                       </div>
@@ -812,10 +826,10 @@ function wildcardMap(grp: Match[], catId: string, cats: import('../types/matchon
 
 /* ---------- การ์ดทีมในกลุ่ม (ย่อ/ขยาย) ---------- */
 function TeamStandCard({
-  row, rank, adv, wild, reg, pts, matches, regMap, open, onToggle,
+  row, rank, adv, wild, reg, pts, matches, regMap, folded, open, onToggle,
 }: {
   row: StandingRow; rank: number; adv: number; wild?: number; reg?: Registration; pts: StandingPts;
-  matches: Match[]; regMap: Record<string, Registration>; open: boolean; onToggle: () => void;
+  matches: Match[]; regMap: Record<string, Registration>; folded: boolean; open: boolean; onToggle: () => void;
 }) {
   const one = (n?: string, k?: string) => (n ? (k && k !== n ? `${n} (${k})` : n) : '');
   const people = reg ? [one(reg.p1_name, reg.p1_nick), one(reg.p2_name, reg.p2_nick)].filter(Boolean) : [];
@@ -827,25 +841,28 @@ function TeamStandCard({
   );
   const sec = (title: string) => <div className="text-xs font-bold text-slate-500 mb-1.5">{title}</div>;
   return (
-    <div className={`rounded-2xl border ${open ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200 bg-white'} overflow-hidden`}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full px-2.5 py-2 text-left space-y-1.5">
-        <span className="flex items-center gap-2.5">
+    <div className={folded ? 'print:rounded-2xl print:border' : `rounded-2xl border ${open ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200 bg-white'} overflow-hidden`}>
+      <div className={`relative text-left ${folded ? 'py-1 print:py-2' : 'px-2.5 py-2 space-y-1.5'}`}>
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`สถิติทีม ${reg?.club || teamName(reg)}`}
+          className="absolute inset-0 w-full rounded-xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500" />
+        <div className={`flex items-center ${folded ? 'min-h-10 gap-1.5' : 'gap-2.5'}`}>
           <span className="w-7 h-7 shrink-0 grid place-items-center text-xs font-bold text-blue-700 bg-blue-50 rounded-lg tabular-nums">{rank}</span>
-          <span className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900">{reg?.club || teamName(reg)}</span>
+          {folded && <span className="relative flex shrink-0 print:hidden"><TeamAvatars reg={reg} size={26} /></span>}
+          <span className={`min-w-0 flex-1 font-bold text-slate-900 ${folded ? 'text-xs [overflow-wrap:anywhere]' : 'truncate text-sm'}`}>{reg?.club || teamName(reg)}</span>
           {row.played >= 1 && <span className={`shrink-0 text-[10px] font-bold rounded-md px-1.5 py-0.5 ${rank <= adv || wild ? 'text-blue-700 bg-blue-50' : 'text-amber-700 bg-amber-50'}`}>อันดับ {rank}{wild ? `(${wild})` : ''}</span>}
           <span className="shrink-0 text-right leading-tight">
             <span className="block text-base font-bold tabular-nums text-blue-700">{row.pts}</span>
-            <span className="block text-[10px] text-slate-400">คะแนน</span>
+            <span className={`text-[10px] text-slate-400 ${folded ? 'sr-only' : 'block'}`}>คะแนน</span>
           </span>
           <ChevronDown className={`w-5 h-5 text-slate-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </span>
-        <span className="flex items-center gap-2.5">
-          <TeamAvatars reg={reg} size={34} flat />
+        </div>
+        <div className={`${folded ? 'hidden print:flex' : 'flex'} items-center gap-2.5`}>
+          <span className="relative flex shrink-0"><TeamAvatars reg={reg} size={34} flat /></span>
           <span className="min-w-0 flex-1 text-[12px] font-normal text-slate-600 leading-snug">
             {people.map((n, i) => <span key={i} className="block truncate">{n}</span>)}
           </span>
-        </span>
-      </button>
+        </div>
+      </div>
       {open && (
         <div className="px-3 pb-3 pt-3 space-y-3 border-t border-slate-200">
           <div>
