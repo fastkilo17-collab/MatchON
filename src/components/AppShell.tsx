@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMatchON } from '../context/MatchONContext';
-import { CourtTitle } from './CourtDesign';
+import { BracketBanner, CourtTitle } from './CourtDesign';
 import { AccountBox } from './AuthDialog';
 import { ScrollLock } from '../lib/scrollLock';
 import type { NavRoute, UserRole } from '../types/matchon';
@@ -186,7 +186,7 @@ const pageTitles: Partial<Record<NavRoute, string>> = {
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { state, route, navigate, activeTournament, toasts, profile, isAdmin, isManagerOf, menuAllowed, loading, permsReady } = useMatchON();
+  const { state, route, navigate, activeTournament, toasts, profile, isAdmin, isManagerOf, can, menuAllowed, loading, permsReady } = useMatchON();
   const [menuOpen, setMenuOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('matchon.side') === '1'; } catch { return false; } });
@@ -226,7 +226,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className={`min-h-dvh text-slate-900 flex flex-col md:flex-row ${courtView ? 'court-view bg-[#edf2fa]' : 'bg-slate-50'}`}>
+    <div className={`min-h-dvh text-slate-900 flex flex-col md:flex-row ${courtView || route === 'brackets' ? 'court-view bg-[#edf2fa]' : 'bg-slate-50'}`}>
       {/* Desktop Bright Light Sidebar */}
       <aside className={`hidden md:flex md:flex-col ${collapsed ? 'md:w-[68px]' : 'md:w-56 xl:w-64'} transition-[width] duration-200 md:shrink-0 side-dark bg-white border-r border-slate-200 sticky top-0 h-dvh noprint overflow-hidden`}>
         <div className={`h-16 flex items-center border-b border-slate-100 shrink-0 ${collapsed ? 'justify-center px-0' : 'justify-between px-4 gap-2'}`}>
@@ -367,7 +367,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className={`flex-1 w-full max-w-7xl mx-auto md:px-8 pb-24 md:pb-10 ${courtView ? 'bg-[#edf2fa] px-2.5 md:pt-6' : 'px-4 sm:px-6 pt-4 sm:pt-6'}`}>
           {pageTitle && (
             <div className={`-mx-4 -mt-4 overflow-hidden px-2.5 sm:-mx-6 sm:-mt-6 md:mx-0 md:mt-0 noprint ${athleteSummary ? 'md:rounded-t-2xl' : 'mb-4 md:rounded-2xl'}`}>
-              <CourtTitle title={pageTitle} />
+              {route === 'brackets' ? <BracketBanner manager={state.role === 'organizer' && can('bracket')} /> : <CourtTitle title={pageTitle} />}
             </div>
           )}
           {children}

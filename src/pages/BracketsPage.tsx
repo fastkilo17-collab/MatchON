@@ -1,12 +1,13 @@
 import { ScrollLock } from '../lib/scrollLock';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, GitBranch, Hand, Lock, Printer, Shuffle, Sparkles, Trash2, Unlock, X } from 'lucide-react';
+import { ChevronDown, GitBranch, Hand, Lock, CalendarPlus, Info, Network, Users, Shuffle, Sparkles, Trash2, Unlock, X } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { BracketFormat, Match, Registration } from '../types/matchon';
 import { validKoOrder, koDefaultTokens, koLowerTokens, koPlanned, koPairs, koTokenLabel, seedOrder, bracketSize, eligibleForBracket, isByeMatch, computeStandings, standingPtsFor, fmtTime, FORMAT_TH, teamName, playersNick, groupPlan, clubKey } from '../utils/bracket';
 import type { StandingRow, StandingPts } from '../utils/bracket';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
+import { ShuttleIcon } from '../components/CourtDesign';
 import { MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 
 export function BracketsPage() {
@@ -205,29 +206,9 @@ export function BracketsPage() {
   const renderTree = (list: Match[], title: string) => <KnockoutTree list={list} title={title} renderCard={renderMatchCard} />;
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 noprint">
-        <div>
-          <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">สายการแข่งขัน</h2>
-          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-            {activeCat.name} · ทีมยืนยันแล้ว {confirmedTeams.length} ทีม
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700"
-          >
-            <Printer className="w-4 h-4" />
-            พิมพ์สาย
-          </button>
-        </div>
-      </div>
-
-      {/* Category Horizontal Switcher */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-200/70 rounded-2xl noprint">
+    <div className="space-y-3">
+      <h2 className="hidden print:block text-xl font-bold">สายการแข่งขัน · {activeCat.name}</h2>
+      <div className="flex items-center overflow-x-auto no-scrollbar rounded-xl border border-slate-200 bg-white shadow-sm noprint">
         {tCategories.map((c) => {
           const active = c.id === activeCat.id;
           return (
@@ -238,8 +219,9 @@ export function BracketsPage() {
                 setCatId(c.id);
                 setFormat(c.format);
               }}
-              className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              aria-pressed={active}
+              className={`min-h-11 min-w-fit flex-1 whitespace-nowrap px-3 text-xs font-bold transition-colors ${
+                active ? 'rounded-xl bg-[#084de4] text-white' : 'text-[#071f3e] hover:bg-slate-50'
               }`}
             >
               {c.name}
@@ -248,9 +230,10 @@ export function BracketsPage() {
         })}
       </div>
 
+      {!isManager && <p className="text-xs text-slate-600 noprint">{activeCat.name} · ทีมยืนยันแล้ว {confirmedTeams.length} ทีม</p>}
       {/* Generator / Controls Panel */}
       {isManager && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4 noprint">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-3 sm:p-5 space-y-4 shadow-sm noprint">
           {catMatches.length === 0 ? (
             <>
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -363,45 +346,64 @@ export function BracketsPage() {
               </div>
             </>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm text-slate-700">
-                รูปแบบ: <span className="font-bold text-slate-900">{FORMAT_TH[meta?.format || activeCat.format]}</span> ·{' '}
-                {catMatches.filter((m) => !isByeMatch(m)).length} แมตช์ ·{' '}
-                <span className={locked ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+            <div className="space-y-2 text-[#061d39]">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold sm:text-base">
+                  <Network size={21} className="shrink-0" />
+                  {FORMAT_TH[meta?.format || activeCat.format].replace('+', ' + ')}
+                </h3>
+                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ${locked ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
+                  {locked ? <Lock size={14} /> : <Unlock size={14} />}
                   {locked ? 'ล็อกสายแล้ว' : 'ยังไม่ล็อกสาย'}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {meta?.format === 'group_knockout' && isManager && groupMatches.length > 0 && !koMatches.length && !lowMatches.length && !kPlanned && (
-                  <button type="button" onClick={() => planKoMatches(activeCat.id)} className="min-h-[40px] px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold">
-                    เพิ่มแมตช์น็อคเอาท์ลงตาราง
+              <div className="grid grid-cols-2 divide-x divide-slate-200 border-b border-slate-200 pb-3 pt-1 tabular-nums">
+                <div className="flex items-center justify-center gap-2 text-[11px]">
+                  <Users size={23} />
+                  <div><strong className="block font-display text-xl leading-tight">{confirmedTeams.length}</strong>ทีมยืนยันแล้ว</div>
+                </div>
+                <div className="flex items-center justify-center gap-2 text-[11px]">
+                  <ShuttleIcon className="h-7 w-7" />
+                  <div><strong className="block font-display text-xl leading-tight">{catMatches.filter((m) => !isByeMatch(m)).length}</strong>แมตช์</div>
+                </div>
+              </div>
+              {meta?.format === 'group_knockout' && !koMatches.length && !lowMatches.length && (
+                <div className="space-y-2">
+                  <div className="flex items-start gap-2">
+                    <details className="min-w-0 flex-1">
+                      <summary className="flex min-h-10 cursor-pointer items-center gap-2 text-xs font-semibold">
+                        <Info className="shrink-0" size={17} /> เติมทีมอันดับ 3/4 ที่ดีที่สุด
+                      </summary>
+                      <p className="pb-1 text-xs leading-relaxed text-slate-600">
+                        เติมทีมอันดับถัดไปให้ครบ 2/4/8/16… ทีมเพื่อไม่ให้มีบาย เรียงตามแต้ม ผลต่างคะแนน และผลต่างเซต โดยเลี่ยงทีมกลุ่มเดียวกันเจอกันรอบแรก
+                      </p>
+                    </details>
+                    <button type="button" role="switch" aria-checked={fillNoBye} aria-label="เติมทีมอันดับ 3/4 ที่ดีที่สุด"
+                      onClick={() => {
+                        setFillNoBye(!fillNoBye);
+                        setKoPlan(activeCat.id, { fill: !fillNoBye, order: null });
+                      }} className="flex min-h-10 shrink-0 items-center">
+                      <span className={`block w-11 rounded-full p-0.5 transition-colors ${fillNoBye ? 'bg-[#084de4]' : 'bg-slate-300'}`}>
+                        <span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${fillNoBye ? 'translate-x-5' : ''}`} />
+                      </span>
+                    </button>
+                  </div>
+                  <button type="button" onClick={() => generateGroupKnockoutStage(activeCat.id, { fill: fillNoBye })}
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#084de4] px-2 text-sm font-bold text-white hover:bg-[#003bc2]">
+                    <Network size={18} /> สร้างรอบน็อคเอาท์
                   </button>
-                )}
-                {kPlanned && (
-                  <span className="inline-flex items-center min-h-[40px] px-3 rounded-xl bg-violet-50 text-violet-800 text-xs font-semibold">มีแมตช์น็อคเอาท์ในตารางแล้ว {koPlannedCount} แมตช์ (รอทีมจริงหลังจบรอบกลุ่ม)</span>
-                )}
-                {meta?.format === 'group_knockout' &&
-                  !koMatches.length && !lowMatches.length && (
-                    <button
-                      type="button"
-                      onClick={() => generateGroupKnockoutStage(activeCat.id, { fill: fillNoBye })}
-                      className="min-h-[40px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
-                    >
-                      สร้างรอบน็อคเอาท์
+                  {groupMatches.length > 0 && !kPlanned && (
+                    <button type="button" onClick={() => planKoMatches(activeCat.id)}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#dbeafe] px-2 text-xs font-bold hover:bg-[#c7dfff]">
+                      <CalendarPlus size={18} /> เพิ่มแมตช์น็อคเอาท์ลงตาราง
                     </button>
                   )}
-                {meta?.format === 'group_knockout' &&
-                  !koMatches.length && !lowMatches.length && (
-                    <label className="basis-full flex items-start gap-2 text-xs text-slate-700 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <input type="checkbox" checked={fillNoBye} onChange={(e) => { setFillNoBye(e.target.checked); setKoPlan(activeCat.id, { fill: e.target.checked, order: null }); }} className="w-4 h-4 mt-0.5" />
-                      <span>
-                        <span className="font-semibold">เติมทีมที่ 3/4 ที่ดีที่สุดให้ครบสายแบบไม่มีบาย</span>
-                        <span className="block text-[11px] text-slate-500">
-                          เติมทีมอันดับถัดไปที่ผลงานดีสุดจนครบ 2/4/8/16… · เรียงมือวางตามผลงานจริง (แต้ม › ผลต่างคะแนน › ผลต่างเซต) · เลี่ยงทีมกลุ่มเดียวกันเจอกันรอบแรก
-                        </span>
-                      </span>
-                    </label>
-                  )}
+                </div>
+              )}
+              {kPlanned && (
+                <p className="rounded-xl bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800">มีแมตช์น็อคเอาท์ในตารางแล้ว {koPlannedCount} แมตช์ (รอทีมจริงหลังจบรอบกลุ่ม)</p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 {meta?.format === 'swiss' && swissDone < swissTotal && (
                   <button
                     type="button"
@@ -414,10 +416,10 @@ export function BracketsPage() {
                 <button
                   type="button"
                   onClick={() => toggleBracketLock(activeCat.id)}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded-xl hover:bg-slate-100 text-xs font-bold"
                 >
                   {locked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                  {locked ? 'ปลดล็อก' : 'ล็อกสาย'}
+                  {locked ? 'ปลดล็อกสาย' : 'ล็อกสาย'}
                 </button>
                 {!locked && meta?.format === 'group_knockout' && groupMatches.length > 0 && (koMatches.length > 0 || lowMatches.length > 0 || kPlanned) && (
                   <button
@@ -446,7 +448,7 @@ export function BracketsPage() {
       )}
 
       {!isRoundRobinMain && swissMatches.length === 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar noprint">
+        <div className="flex items-center border-b border-slate-200 overflow-x-auto no-scrollbar noprint">
           {sections.map((x) => {
             const on = x.n > 0;
             return (
@@ -454,13 +456,14 @@ export function BracketsPage() {
                 key={x.k}
                 type="button"
                 aria-disabled={!on}
+                aria-pressed={effView === x.k}
                 onClick={() => (on ? setView(x.k) : toast(x.why, 'info'))}
-                className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors ${
+                className={`min-h-11 flex-1 min-w-fit px-1 text-[clamp(11px,3.2vw,14px)] font-bold whitespace-nowrap border-b-[3px] transition-colors ${
                   !on
-                    ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                    ? 'border-transparent text-slate-500 cursor-not-allowed'
                     : effView === x.k
-                      ? 'bg-blue-600 border-blue-600 text-white'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'border-[#084de4] text-[#084de4]'
+                      : 'border-transparent text-[#061d39] hover:bg-slate-100'
                 }`}
               >
                 {x.label}

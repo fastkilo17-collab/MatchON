@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronRight, Users, Video } from 'lucide-react';
+import { ChevronRight, Printer, Users, Video } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
 import { fmtTime, playersNick } from '../utils/bracket';
@@ -38,6 +38,35 @@ function CourtArt() {
         <path d="M-13 -11Q0 -15 13 -11V-5Q0 -9 -13 -5Z" fill="url(#court-band)" />
       </g>
     </svg>
+  );
+}
+
+export function ShuttleIcon({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" className={className} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <g transform="rotate(40 16 16)">
+        <path d="M12 22 7 4Q7 1 10 2L13 4Q16 0 19 4Q25 0 25 4L20 22Z" strokeLinejoin="round" />
+        <path d="M13 4 15 22M19 4 17 22M11 17H21M12 20H20M12 24H20V26A4 4 0 0 1 12 26Z" />
+      </g>
+    </svg>
+  );
+}
+
+export function BracketBanner({ manager }: { manager: boolean }) {
+  return (
+    <div className="relative -mx-2.5 flex min-h-16 items-center justify-between gap-2 overflow-hidden bg-[#061d39] px-3 text-white sm:px-5 md:min-h-20">
+      <svg aria-hidden="true" viewBox="0 0 340 64" className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none">
+        <path d="M90 64 234 43 340 47M166 64 242 43M210 64 252 44M154 55 340 62M200 48 340 53" fill="none" stroke="#abcdf9" strokeWidth=".6" opacity=".4" />
+      </svg>
+      <h2 className="relative flex items-center gap-2 font-display text-[clamp(16px,5vw,21px)] font-bold md:text-2xl">
+        <ShuttleIcon className="h-6 w-6 shrink-0 sm:h-8 sm:w-8" />
+        <span className="h-5 w-1 -skew-x-12 rounded-full bg-[#f4cd75]" />
+        {manager ? 'จัดการสายแข่งขัน' : 'สายการแข่งขัน'}
+      </h2>
+      <button type="button" onClick={() => window.print()} className="relative inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/90 bg-[#061d39]/80 px-3 text-xs font-semibold hover:bg-white/15">
+        <Printer size={16} /> พิมพ์สาย
+      </button>
+    </div>
   );
 }
 
