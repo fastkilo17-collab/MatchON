@@ -106,7 +106,7 @@ export function CourtsPage() {
         <button
           type="button"
           onClick={() => navigate('live')}
-          className="w-[42%] max-w-36 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap"
+          className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap"
         >
           <Activity className="w-4 h-4" />
           Live Score
