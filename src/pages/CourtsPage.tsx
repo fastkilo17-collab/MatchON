@@ -25,7 +25,7 @@ import { MatchScoreSheet } from '../components/MatchScoreSheet';
 import { CourtHero, CourtHeader } from '../components/CourtDesign';
 import { MatchNo, ResponsiveSheet, TeamAvatars } from '../components/UiKit';
 
-function CourtMenu({ name, maintenance, onQueue, onEditLive, hasLiveUrl, canCancelCall, onCancelCall, onToggle, onDelete }: { name: string; maintenance: boolean; onQueue?: () => void; onEditLive?: () => void; hasLiveUrl: boolean; canCancelCall: boolean; onCancelCall: () => void; onToggle: () => void; onDelete: () => void }) {
+function CourtMenu({ name, maintenance, onReturn, onQueue, onEditLive, hasLiveUrl, canCancelCall, onCancelCall, onToggle, onDelete }: { name: string; maintenance: boolean; onReturn?: () => void; onQueue?: () => void; onEditLive?: () => void; hasLiveUrl: boolean; canCancelCall: boolean; onCancelCall: () => void; onToggle: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const item = 'w-full flex items-center gap-2 min-h-[40px] px-3 text-left text-xs font-semibold hover:bg-slate-50';
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
@@ -38,6 +38,7 @@ function CourtMenu({ name, maintenance, onQueue, onEditLive, hasLiveUrl, canCanc
         <>
           <button type="button" aria-label="ปิดเมนู" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
           <div role="menu" className="absolute right-0 top-full mt-1 z-40 min-w-[180px] rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+            {onReturn && <button type="button" role="menuitem" onClick={run(onReturn)} className={`${item} text-slate-700`}><RotateCcw className="w-3.5 h-3.5" /> ส่งกลับคิว</button>}
             {onQueue && <button type="button" role="menuitem" onClick={run(onQueue)} className={`${item} text-slate-700`}><List className="w-3.5 h-3.5" /> คิวแมตช์ถัดไป</button>}
             {onEditLive && <button type="button" role="menuitem" onClick={run(onEditLive)} className={`${item} text-slate-700`}><Link2 className="w-3.5 h-3.5" /> {hasLiveUrl ? 'แก้ลิงก์ไลฟ์' : 'เพิ่มลิงก์ไลฟ์'}</button>}
             {canCancelCall && <button type="button" role="menuitem" onClick={run(onCancelCall)} className={`${item} text-slate-700`}><RotateCcw className="w-3.5 h-3.5" /> ยกเลิกการเรียก</button>}
@@ -142,6 +143,9 @@ export function CourtsPage() {
           const statusMeta = { live: 'กำลังแข่ง', wait: 'รอเริ่มแข่ง', free: 'สนามว่าง', off: 'งดใช้งาน' }[kind];
           const expanded = kind !== 'live' || (openCourt[court.id] ?? court.id === firstLiveCourt?.id);
 
+          const q = (court.queue || []).filter((id) => matchById.get(id)?.status === 'scheduled');
+          const open = !!openQ[court.id];
+          const toggleQueue = () => setOpenQ((o) => ({ ...o, [court.id]: !o[court.id] }));
           const courtRefs = tReferees
             .filter((r) => r.court_no === court.no)
             .map((r) => r.name)
@@ -157,7 +161,13 @@ export function CourtsPage() {
                   <CourtMenu
                     name={court.name}
                     maintenance={court.status === 'maintenance'}
-                    onQueue={kind !== 'off' ? () => {
+                    onReturn={kind === 'live' && m ? () => {
+                      const label = m.match_no ? `แมตช์ #${m.match_no}` : 'แมตช์นี้';
+                      if (window.confirm(`ส่ง${label} จาก${court.name} กลับคิวหรือไม่?\nระบบจะล้างคะแนนของแมตช์นี้ และนำแมตช์นี้กับคู่ที่รอเริ่มออกจาก${court.name}`)) {
+                        returnMatchToQueue(m.id);
+                      }
+                    } : undefined}
+                    onQueue={kind === 'free' || kind === 'wait' ? () => {
                       setOpenCourt((o) => ({ ...o, [court.id]: true }));
                       setOpenQ((o) => ({ ...o, [court.id]: true }));
                     } : undefined}
@@ -218,9 +228,7 @@ export function CourtsPage() {
                   {courtRefs && <div className="text-xs text-slate-500">กรรมการประจำสนาม: {courtRefs}</div>}
 
                   {isManager && (() => {
-                    const q = (court.queue || []).filter((id) => matchById.get(id)?.status === 'scheduled');
-                    const open = !!openQ[court.id];
-                    if (kind === 'live' && !open && !q.length) return null;
+                    if (kind === 'live' && !open) return null;
                     const move = (i: number, d: number) => {
                       const a = [...q];
                       const j = i + d;
@@ -230,13 +238,15 @@ export function CourtsPage() {
                     };
                     return (
                       <div className="rounded-xl border border-slate-200">
-                        <button type="button" aria-expanded={open} onClick={() => setOpenQ((o) => ({ ...o, [court.id]: !o[court.id] }))} className="w-full flex items-center gap-2 min-h-[40px] px-3 text-xs font-bold text-slate-700">
-                          คิวแมตช์ถัดไป
-                          {q.length > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] grid place-items-center tabular-nums">{q.length}</span>}
-                          <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
-                        </button>
+                        {kind !== 'live' && (
+                          <button type="button" aria-expanded={open} onClick={toggleQueue} className="w-full flex items-center gap-2 min-h-[40px] px-3 text-xs font-bold text-slate-700">
+                            คิวแมตช์ถัดไป
+                            {q.length > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] grid place-items-center tabular-nums">{q.length}</span>}
+                            <ChevronDown className={`w-4 h-4 ml-auto text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+                          </button>
+                        )}
                         {open && (
-                          <div className="px-3 pb-3 space-y-2">
+                          <div className={`px-3 pb-3 space-y-2 ${kind === 'live' ? 'pt-3' : ''}`}>
                             <p className="text-[11px] text-slate-400">แมตช์ในคิวจะถูกเรียกลงสนามนี้อัตโนมัติเมื่อสนามว่าง (ตามลำดับ)</p>
                             {q.map((id, i) => {
                               const qm = matchById.get(id)!;
@@ -294,16 +304,13 @@ export function CourtsPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              const label = m.match_no ? `แมตช์ #${m.match_no}` : 'แมตช์นี้';
-                              if (window.confirm(`ส่ง${label} จาก${court.name} กลับคิวหรือไม่?\nระบบจะล้างคะแนนของแมตช์นี้ และนำแมตช์นี้กับคู่ที่รอเริ่มออกจาก${court.name}`)) {
-                                returnMatchToQueue(m.id);
-                              }
-                            }}
+                            aria-expanded={open}
+                            onClick={toggleQueue}
                             className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
                           >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            ส่งกลับคิว
+                            <List className="w-3.5 h-3.5 shrink-0" />
+                            คิวแมตช์ถัดไป
+                            {q.length > 0 && <span className="text-blue-700">({q.length})</span>}
                           </button>
                         </>
                       )}
