@@ -492,16 +492,16 @@ export function BracketsPage() {
                   const sp = standingPtsFor(activeCat.id, tCategories, tRules);
                   const letter = String.fromCharCode(65 + gNo);
                   return (
-                    <div key={gNo} className="bg-white border border-slate-200/80 rounded-2xl p-3 sm:p-4 space-y-2">
+                    <div key={gNo} className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setEditGroup(gNo)}
-                        className="w-full flex items-center justify-between text-left"
+                        className="w-full flex min-h-11 items-center justify-between gap-2 bg-[#061d39] px-3 py-2 text-left sm:px-4 print:bg-white"
                       >
-                        <h3 className="font-display text-base font-bold text-slate-900">กลุ่ม {letter} <span className="font-semibold text-slate-500">• {activeCat.name}</span></h3>
-                        <span className="text-[11px] font-semibold text-blue-700 noprint">{isManager ? 'ดูแมตช์/แก้ไขกลุ่ม ›' : 'ดูแมตช์ ›'}</span>
+                        <h3 className="min-w-0 [overflow-wrap:anywhere] font-display text-base font-bold text-white print:text-slate-900">กลุ่ม {letter} <span className="font-semibold text-white/80 print:text-slate-500">• {activeCat.name}</span></h3>
+                        <span className="shrink-0 text-[11px] font-semibold text-[#f4cd75] noprint">{isManager ? 'ดูแมตช์/แก้ไขกลุ่ม ›' : 'ดูแมตช์ ›'}</span>
                       </button>
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 p-3 sm:p-4">
                         {rows.map((r, idx) => (
                           <TeamStandCard
                             key={r.id}
