@@ -69,6 +69,12 @@ export function SchedulePage() {
   }
 
   const isManager = state.role === 'organizer';
+  const sourceNos = new Map<string, number>();
+  for (const m of tMatches) {
+    if (m.next_match && m.next_slot && m.match_no != null) {
+      sourceNos.set(`${m.next_match}:${m.next_slot}`, m.match_no);
+    }
+  }
   const sMatches = tMatches.filter((m) => !isByeMatch(m));
   const conflicts = findScheduleConflicts(tMatches, activeTournament, regMap);
   const availableCourtNos = tCourts.filter((c) => c.status === 'available').map((c) => c.no);
@@ -291,11 +297,11 @@ export function SchedulePage() {
             const todayKey = (() => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; })();
             const firstOpen = days.find((x) => x.key === todayKey) || days.find((x) => !x.key.startsWith('fin:') && x.items.some((y) => y.status !== 'finished')) || days[0];
             const isOpen = (k: string) => (!multi ? true : openDays[k] ?? k === firstOpen.key);
-            const side = (r: any, align: 'left' | 'right', lbl?: string | null, res?: 'win' | 'lose' | null) => (
+            const side = (r: any, align: 'left' | 'right', lbl?: string | null, res?: 'win' | 'lose' | null, sourceNo?: number) => (
               <div className={`min-w-0 ${align === 'right' ? 'text-right' : 'text-left'}`}>
-                <div className={`text-[13px] leading-tight truncate flex items-center gap-1 ${align === 'right' ? 'justify-end' : ''} ${res === 'win' ? 'font-extrabold text-[#0a66ff]' : 'font-medium text-slate-900'}`}>
+                <div className={`text-[13px] leading-tight flex items-center gap-1 ${align === 'right' ? 'justify-end' : ''} ${res === 'win' ? 'font-extrabold text-[#0a66ff]' : 'font-medium text-slate-900'}`}>
                   {res === 'win' && align === 'left' && <Trophy className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-label="ชนะ" />}
-                  <span className="truncate">{r ? playersNick(r) : lbl ? koTokenLabel(lbl) : 'รอผลการแข่ง'}</span>
+                  <span className={r ? 'truncate' : 'text-xs [overflow-wrap:anywhere]'}>{r ? playersNick(r) : sourceNo != null ? `รอผลแข่งแมตช์ ${sourceNo}` : lbl ? koTokenLabel(lbl) : 'รอผลการแข่ง'}</span>
                   {res === 'win' && align === 'right' && <Trophy className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-label="ชนะ" />}
                 </div>
                 {r?.club && <div className={`text-[11px] leading-tight font-normal truncate text-slate-500`}>{r.club}</div>}
@@ -357,9 +363,9 @@ export function SchedulePage() {
                       </div>
                       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-2">
                         <span><TeamAvatars reg={ra} size={30} flat /></span>
-                        {side(ra, 'left', m.label_a, resA)}
+                        {side(ra, 'left', m.label_a, resA, sourceNos.get(`${m.id}:a`))}
                         <span className="text-xs font-semibold text-slate-400">vs</span>
-                        {side(rb, 'right', m.label_b, resB)}
+                        {side(rb, 'right', m.label_b, resB, sourceNos.get(`${m.id}:b`))}
                         <span><TeamAvatars reg={rb} size={30} flat /></span>
                       </div>
                       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">

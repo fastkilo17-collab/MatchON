@@ -73,10 +73,10 @@ export function BracketBanner({ manager }: { manager: boolean }) {
 export function CourtTitle({ title, live = false, action }: { action?: React.ReactNode; title: string; live?: boolean }) {
   return (
     <div className="relative -mx-2.5 flex min-h-[68px] flex-col justify-center overflow-hidden bg-[#061d39] pl-5 text-white md:min-h-24">
-      <CourtArt />
-      <div className="relative w-[70%] py-2 md:w-[62%]">
-        <div className="flex items-center gap-2">
-          <h2 className={`font-display font-bold leading-tight md:text-3xl ${live ? 'text-[26px]' : 'text-[clamp(18px,5.6vw,24px)]'}`}>{title}</h2>
+      {action && !live ? <div className="hidden md:block"><CourtArt /></div> : <CourtArt />}
+      <div className={action && !live ? 'relative -ml-2 py-2 pr-3' : 'relative w-[70%] py-2 md:w-[62%]'}>
+        <div className={action && !live ? 'flex items-center gap-2 md:gap-4' : 'flex items-center gap-2'}>
+          <h2 className={`font-display font-bold leading-tight md:text-3xl ${live ? 'text-[26px]' : action ? 'text-[clamp(15px,4.6vw,22px)]' : 'text-[clamp(18px,5.6vw,24px)]'}`}>{title}</h2>
           {action}
         </div>
         {live && <p className="text-xs font-semibold">คะแนนสดรายสนาม</p>}

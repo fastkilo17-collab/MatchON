@@ -1,4 +1,3 @@
-import { catTotal as catTotalOf, eligibleForBracket } from '../utils/bracket';
 import { RosterPage } from './RosterPage';
 import { AthleteCard, AthleteSheet } from '../components/AthleteSheet';
 import React, { useEffect, useState } from 'react';
@@ -11,7 +10,7 @@ import { Camera,
   Wallet,
   XCircle,
 } from 'lucide-react';
-import { MatchFilters } from '../components/MatchFilters';
+import { AthleteFilters, AthleteSummary, useFilteredRegistrations, type AthleteFilter } from '../components/AthleteFilters';
 import { useMatchON } from '../context/MatchONContext';
 import { photoUrl, uploadPhoto, sb } from '../lib/supabase';
 import type { PayStatus, RegStatus, Registration } from '../types/matchon';
@@ -25,7 +24,6 @@ import {
   catTotal,
   shuttleText,
   regSeqMap,
-  byRegTime,
   teamRealWithNick,
   playersNick,
 } from '../utils/bracket';
@@ -48,7 +46,7 @@ function ManageAthletes() {
 
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState('');
-  const [quickFilter, setQuickFilter] = useState<'all' | 'slip_sent' | 'unpaid' | 'paid' | 'pending' | 'confirmed' | 'waitlist'>('all');
+  const [quickFilter, setQuickFilter] = useState<AthleteFilter>('all');
   const [selectedReg, setSelectedReg] = useState<Registration | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [slipSrc, setSlipSrc] = useState<string | null>(null);
@@ -76,39 +74,12 @@ function ManageAthletes() {
     }
   }, [routeParam]);
 
+  const filtered = useFilteredRegistrations(query, catFilter, quickFilter);
   if (!activeTournament) {
     return <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>;
   }
 
   const seq = regSeqMap(tRegistrations);
-  const filtered = [...tRegistrations].sort(byRegTime).filter((r) => {
-    if (catFilter && r.category_id !== catFilter) return false;
-    if (quickFilter === 'slip_sent' && r.pay_status !== 'slip_sent') return false;
-    if (quickFilter === 'unpaid' && !(r.pay_status === 'unpaid' && catMap[r.category_id] && catTotalOf(catMap[r.category_id]) > 0)) return false;
-    if (quickFilter === 'paid' && r.pay_status !== 'paid') return false;
-    if (quickFilter === 'pending' && r.status !== 'pending') return false;
-    if (quickFilter === 'confirmed' && r.status !== 'confirmed') return false;
-    if (quickFilter === 'waitlist' && r.status !== 'waitlist') return false;
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return [r.p1_name, r.p1_nick, r.p1_phone, r.p2_name, r.p2_nick, r.club].some((v) =>
-      (v || '').toLowerCase().includes(q),
-    );
-  });
-
-  const sumCats = tCategories.filter((c) => !catFilter || c.id === catFilter);
-  const sumRegs = tRegistrations.filter((r) => !catFilter || r.category_id === catFilter);
-  const sumApplied = sumRegs.length;
-  const sumConfirmed = sumRegs.filter((r) => r.status === 'confirmed').length;
-  const sumPaid = sumRegs.filter((r) => r.pay_status === 'paid').length;
-  const sumLeft = Math.max(0, sumCats.reduce((a, c) => a + c.max_teams, 0) - sumRegs.filter((r) => eligibleForBracket(r, catMap[r.category_id])).length);
-  const sumMax = sumCats.reduce((a, c) => a + c.max_teams, 0);
-  const sumItems: Array<[string, number, string]> = [
-    ['สมัคร', sumApplied, 'text-white'],
-    ['ผ่าน', sumConfirmed, 'text-[#f4cd75]'],
-    ['ชำระ', sumPaid, 'text-white'],
-    ['สิทธิ์เหลือ', sumLeft, 'text-white'],
-  ];
 
   const paidTotal = filtered
     .filter((r) => r.pay_status === 'paid')
@@ -180,17 +151,7 @@ function ManageAthletes() {
 
   return (
     <div className="space-y-3">
-      <div className="-mx-4 grid grid-cols-4 divide-x divide-white/40 bg-[#061d39] px-2.5 pb-4 pt-2 text-center text-white sm:-mx-6 md:mx-0 md:rounded-b-2xl print:bg-white print:text-black"
-        aria-label={`สรุปจำนวน ${catFilter ? catMap[catFilter]?.name || '' : 'ทุกรุ่น'}`}>
-        {sumItems.map(([l, v, c]) => (
-          <div key={l} className="min-w-0">
-            <div className={`font-display text-[21px] max-[360px]:text-lg font-bold leading-tight tabular-nums print:text-black ${c}`}>
-              {v}{l === 'สมัคร' && <span className="text-xs max-[360px]:text-[10px] font-semibold text-white/80 print:text-black">/{sumMax}</span>}
-            </div>
-            <div className="text-[11px] font-medium">{l}</div>
-          </div>
-        ))}
-      </div>
+      <AthleteSummary catFilter={catFilter} />
 
       {/* Header Actions */}
       <div className="space-y-2.5">
@@ -242,50 +203,8 @@ function ManageAthletes() {
         </div>
       </div>
 
-      <MatchFilters query={query} setQuery={setQuery}
-        placeholder="ค้นหาชื่อนักกีฬา ชื่อเล่น เบอร์โทร หรือก๊วน..."
-        active={!!catFilter || quickFilter !== 'all'}>
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-200/70 rounded-2xl" aria-label="กรองตามรุ่น">
-          {[{ id: '', name: `ทุกรุ่น (${tCategories.length})` }, ...tCategories].map((c) => (
-            <button
-              key={c.id || 'all'}
-              type="button"
-              aria-pressed={catFilter === c.id}
-              onClick={() => setCatFilter(c.id)}
-              className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                catFilter === c.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl" aria-label="กรองตามสถานะ">
-          {(
-            [
-              ['all', `ทั้งหมด (${tRegistrations.length})`],
-              ['slip_sent', `รอตรวจสลิป (${tRegistrations.filter((r) => r.pay_status === 'slip_sent').length})`],
-              ['unpaid', `รอชำระ (${tRegistrations.filter((r) => r.pay_status === 'unpaid' && catMap[r.category_id] && catTotalOf(catMap[r.category_id]) > 0).length})`],
-              ['paid', `ชำระแล้ว (${tRegistrations.filter((r) => r.pay_status === 'paid').length})`],
-              ['pending', `รอประเมิน (${tRegistrations.filter((r) => r.status === 'pending').length})`],
-              ['confirmed', `ผ่าน (${tRegistrations.filter((r) => r.status === 'confirmed').length})`],
-              ['waitlist', `สำรอง (${tRegistrations.filter((r) => r.status === 'waitlist').length})`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={quickFilter === key}
-              onClick={() => setQuickFilter(key)}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                quickFilter === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </MatchFilters>
+      <AthleteFilters query={query} setQuery={setQuery} catFilter={catFilter} setCatFilter={setCatFilter}
+        quickFilter={quickFilter} setQuickFilter={setQuickFilter} />
 
       {/* Athlete List (Mobile Tap Cards + Desktop Clean Rows) */}
       <div className="bg-white border border-slate-200/80 rounded-2xl divide-y divide-slate-100 overflow-hidden">
