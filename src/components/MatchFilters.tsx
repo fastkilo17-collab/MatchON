@@ -11,7 +11,7 @@ export function MatchFilters({ query, setQuery, placeholder, active, children }:
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-2.5">
+    <div>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
@@ -19,7 +19,7 @@ export function MatchFilters({ query, setQuery, placeholder, active, children }:
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-14 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+          className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-14 text-sm focus:border-blue-500 focus:outline-none"
         />
         <button type="button" aria-expanded={open} aria-controls={id}
           aria-label={`ตัวกรองรุ่นและสถานะ${active ? ' (กำลังกรอง)' : ''}`}

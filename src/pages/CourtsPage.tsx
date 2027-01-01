@@ -124,7 +124,7 @@ export function CourtsPage() {
       </div>
 
       {/* Courts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
         {tCourts.map((court) => {
           const liveM = liveMatches.find((m) => m.court === court.no);
           const waitM = !liveM
@@ -145,6 +145,7 @@ export function CourtsPage() {
           const statusMeta = { live: 'กำลังแข่ง', wait: 'รอเริ่มแข่ง', free: 'สนามว่าง', off: 'งดใช้งาน' }[kind];
           const expanded = kind !== 'live' || (openCourt[court.id] ?? court.id === firstLiveCourt?.id);
 
+          const compact = kind === 'live' && expanded && isManager;
           const q = (court.queue || []).filter((id) => matchById.get(id)?.status === 'scheduled');
           const open = !!openQ[court.id];
           const toggleQueue = () => setOpenQ((o) => ({ ...o, [court.id]: !o[court.id] }));
@@ -156,7 +157,7 @@ export function CourtsPage() {
           return (
             <div
               key={court.id}
-              className="min-w-0 rounded-2xl border border-slate-200 p-3 bg-white shadow-sm text-[#071f3e] space-y-2"
+              className={`min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm text-[#071f3e] ${compact ? 'px-3 py-2' : 'p-3 space-y-2'}`}
             >
               <CourtHeader no={court.no} name={court.name} live={kind === 'live'} status={statusMeta} url={kind === 'off' ? undefined : court.live_url}>
                 {isManager && (
@@ -206,9 +207,9 @@ export function CourtsPage() {
                         const r = rid ? regMap[rid] : null;
                         const k = side === 'a' ? 0 : 1;
                         return (
-                          <div key={side} className="flex items-center justify-between gap-2 py-2">
+                          <div key={side} className={`flex items-center justify-between gap-2 ${compact ? 'min-h-10 py-1' : 'py-2'}`}>
                             <span className="flex items-center gap-2 min-w-0">
-                              <TeamAvatars reg={r} size={38} />
+                              <TeamAvatars reg={r} size={compact ? 32 : 38} />
                               <span className="min-w-0 leading-tight">
                                 <span className="block text-sm font-bold [overflow-wrap:anywhere]">{r ? playersNick(r) || teamName(r) : teamName(r)}</span>
                                 {r?.club && <span className="block text-[11px] text-slate-500 truncate">{r.club}</span>}
@@ -218,7 +219,7 @@ export function CourtsPage() {
                               {m.sets.map((st, i) => (
                                 <span key={i} className={`w-5 text-center text-xs ${st[k] > st[1 - k] ? 'font-bold text-emerald-600' : 'font-medium text-slate-400'}`}>{st[k]}</span>
                               ))}
-                              {kind === 'live' && <span className="w-10 text-center font-display text-2xl font-extrabold">{k === 0 ? m.cur_a : m.cur_b}</span>}
+                              {kind === 'live' && <span className="min-w-8 text-center font-display text-2xl font-extrabold">{k === 0 ? m.cur_a : m.cur_b}</span>}
                             </span>
                           </div>
                         );
@@ -227,10 +228,10 @@ export function CourtsPage() {
                   ) : (
                     <div className="py-2 text-center text-xs text-slate-500">พร้อมเรียกแมตช์ลงสนาม</div>
                   )}
-                  {courtRefs && <div className="text-xs text-slate-500">กรรมการประจำสนาม: {courtRefs}</div>}
+                  {courtRefs && <div className="text-xs text-slate-500 pb-1">กรรมการประจำสนาม: {courtRefs}</div>}
 
                   {isManager && kind === 'live' && m && (
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setScoreMatch(m)}
@@ -314,7 +315,7 @@ export function CourtsPage() {
                             transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeInOut' }}
                             className="overflow-hidden"
                           >
-                            {panel}
+                            <div className="pt-2">{panel}</div>
                           </motion.div>
                         )}
                       </AnimatePresence>
