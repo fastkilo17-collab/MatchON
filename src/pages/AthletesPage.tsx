@@ -7,6 +7,8 @@ import { Camera,
   Download,
   Plus,
   Sparkles,
+  Users,
+  Wallet,
   XCircle,
 } from 'lucide-react';
 import { MatchFilters } from '../components/MatchFilters';
@@ -177,7 +179,7 @@ function ManageAthletes() {
   const selectedCatObj = catMap[newReg.category_id || tCategories[0]?.id || ''];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="-mx-4 grid grid-cols-4 divide-x divide-white/40 bg-[#061d39] px-2.5 pb-4 pt-2 text-center text-white sm:-mx-6 md:mx-0 md:rounded-b-2xl print:bg-white print:text-black"
         aria-label={`สรุปจำนวน ${catFilter ? catMap[catFilter]?.name || '' : 'ทุกรุ่น'}`}>
         {sumItems.map(([l, v, c]) => (
@@ -191,39 +193,50 @@ function ManageAthletes() {
       </div>
 
       {/* Header Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">จัดการนักกีฬาและใบสมัคร</h2>
-          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-            ทั้งหมด {tRegistrations.length} ทีม · ยอดชำระแล้วในรายการที่กรอง {baht(paidTotal)}
-          </p>
+      <div className="space-y-2.5">
+        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">จัดการนักกีฬาและใบสมัคร</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-slate-600 tabular-nums">
+          <div className="flex items-center gap-1.5">
+            <Users className="h-4 w-4 text-[#084de4]" />
+            {filtered.length === tRegistrations.length ? 'ทั้งหมด' : 'แสดง'}
+            <strong className="text-sm text-[#061d39]">
+              {filtered.length}{filtered.length !== tRegistrations.length && <span className="text-xs font-medium text-slate-500">/{tRegistrations.length}</span>}
+            </strong>
+            ทีม
+          </div>
+          <div className="flex items-center gap-1.5" title="ยอดชำระแล้วในรายการที่กรอง">
+            <Wallet className="h-4 w-4 text-emerald-700" />
+            ชำระแล้ว
+            <strong className="text-sm text-emerald-700">{baht(paidTotal)}</strong>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 text-xs font-semibold max-[359px]:gap-1.5 max-[359px]:text-[11px] noprint">
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#084de4] px-1 text-white hover:bg-[#003bc2]"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" />
             เพิ่มนักกีฬา
           </button>
           {tCategories[0] && (
             <button
               type="button"
               onClick={() => simulateRegistrations(catFilter || tCategories[0].id, 4)}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold whitespace-nowrap"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#c7dcff] bg-[#edf4ff] px-1 text-[#1244a4] hover:bg-[#dbeafe]"
             >
-              <Sparkles className="w-4 h-4 text-blue-600" />
+              <Sparkles className="h-4 w-4" />
               จำลอง +4 ทีม
             </button>
           )}
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold whitespace-nowrap"
+            aria-label="ส่งออก CSV"
+            className="inline-flex min-h-11 flex-[0.65] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1 text-slate-700 hover:bg-slate-50"
           >
-            <Download className="w-4 h-4" />
+            <Download className="h-4 w-4" />
             CSV
           </button>
         </div>
