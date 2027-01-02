@@ -36,13 +36,13 @@ export function RosterPage() {
       <div>
         <div className="-mx-4 -mt-4 overflow-hidden px-2.5 sm:-mx-6 sm:-mt-6 md:mx-0 md:mt-0 md:rounded-t-2xl noprint">
           <CourtTitle title="รายชื่อนักกีฬาที่สมัคร" action={
-            <div className="flex shrink-0 items-center gap-1 [&>button]:min-h-[30px] [&>button]:px-1.5 [&>button>svg]:size-3">
+            <>
               <ModelButton t={t} small />
               <button type="button" aria-label="ดาวน์โหลด CSV" disabled={!regs.length} onClick={exportRoster}
                 className="inline-flex items-center gap-1 rounded-lg border border-white/60 bg-[#061d39]/90 text-[11px] font-semibold text-white disabled:opacity-50">
                 <Download size={12} /> CSV
               </button>
-            </div>
+            </>
           } />
         </div>
         <h2 className="hidden print:block">รายชื่อนักกีฬาที่สมัคร</h2>

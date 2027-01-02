@@ -52,6 +52,10 @@ export function ShuttleIcon({ className }: { className: string }) {
   );
 }
 
+function TitleActions({ children, compact = false }: { children: React.ReactNode; compact?: boolean }) {
+  return <div className={`relative flex shrink-0 items-center gap-1 [&>button]:h-[30px] [&>button]:min-h-[30px] ${compact ? '[&>button]:px-1.5 [&>button>svg]:size-3' : ''}`}>{children}</div>;
+}
+
 export function BracketBanner({ manager }: { manager: boolean }) {
   return (
     <div className="relative -mx-2.5 flex min-h-16 items-center justify-between gap-2 overflow-hidden bg-[#061d39] px-3 text-white sm:px-5 md:min-h-20">
@@ -63,29 +67,32 @@ export function BracketBanner({ manager }: { manager: boolean }) {
         <span className="h-5 w-1 -skew-x-12 rounded-full bg-[#f4cd75]" />
         {manager ? 'จัดการสายแข่งขัน' : 'สายการแข่งขัน'}
       </h2>
-      <button type="button" onClick={() => window.print()} className="relative inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/90 bg-[#061d39]/80 px-3 text-xs font-semibold hover:bg-white/15">
-        <Printer size={16} /> พิมพ์สาย
-      </button>
+      <TitleActions>
+        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1 rounded-lg border border-white/90 bg-[#061d39]/80 px-2 text-[11px] font-semibold hover:bg-white/15">
+          <Printer size={14} /> พิมพ์สาย
+        </button>
+      </TitleActions>
     </div>
   );
 }
 
-export function CourtTitle({ title, live = false, action }: { action?: React.ReactNode; title: string; live?: boolean }) {
+export function CourtTitle({ title, live = false, action, subtitle }: { subtitle?: React.ReactNode; action?: React.ReactNode; title: string; live?: boolean }) {
   return (
     <div className="relative -mx-2.5 flex min-h-[68px] flex-col justify-center overflow-hidden bg-[#061d39] pl-5 text-white md:min-h-24">
       {action && !live ? <div className="hidden md:block"><CourtArt /></div> : <CourtArt />}
       <div className={action && !live ? 'relative -ml-2 py-2 pr-3' : 'relative w-[70%] py-2 md:w-[62%]'}>
         <div className={action && !live ? 'flex items-center gap-2 md:gap-4' : 'flex items-center gap-2'}>
           <h2 className={`font-display font-bold leading-tight md:text-3xl ${live ? 'text-[26px]' : action ? 'text-[clamp(15px,4.6vw,22px)]' : 'text-[clamp(18px,5.6vw,24px)]'}`}>{title}</h2>
-          {action}
+          {action && <TitleActions compact={!live}>{action}</TitleActions>}
         </div>
-        {live && <p className="text-xs font-semibold">คะแนนสดรายสนาม</p>}
+        {live && (subtitle ?? <p className="text-xs font-semibold">คะแนนสดรายสนาม</p>)}
       </div>
     </div>
   );
 }
 
-export function CourtHero({ title, nextMatch, readyQueue, stats, action }: {
+export function CourtHero({ title, nextMatch, readyQueue, stats, action, subtitle }: {
+  subtitle?: React.ReactNode;
   action?: React.ReactNode;
   title: string; nextMatch?: Match; readyQueue: Match[]; stats?: number[];
 }) {
@@ -94,7 +101,7 @@ export function CourtHero({ title, nextMatch, readyQueue, stats, action }: {
   return (
     <div className="mb-4">
       <div className="-mx-2.5 bg-[#061d39] px-2.5 pb-9 text-white md:mx-0 md:rounded-3xl md:px-6">
-        <CourtTitle title={title} live={!stats} action={action} />
+        <CourtTitle title={title} live={!stats} action={action} subtitle={subtitle} />
         {stats && (
           <div className="grid grid-cols-4 divide-x divide-white/40 py-2 text-center">
             {['สนามทั้งหมด', 'กำลังแข่ง', 'สนามว่าง', 'คู่รอเรียก'].map((label, i) => (

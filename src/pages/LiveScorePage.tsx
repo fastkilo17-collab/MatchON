@@ -212,16 +212,15 @@ export function LiveScorePage() {
       <CourtHero title="Live Score" nextMatch={nextMatch} readyQueue={readyQueue} action={
         <button type="button" onClick={() => setSize(!compact)} aria-label="การ์ดแบบย่อ" aria-pressed={compact}
           title={compact ? 'ขยายการ์ด' : 'ย่อการ์ด'}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 hover:bg-white/25">
-          {compact ? <PanelsTopLeft size={18} /> : <List size={18} />}
+          className="grid w-[30px] shrink-0 place-items-center rounded-lg border border-white/25 bg-white/15 hover:bg-white/25">
+          {compact ? <PanelsTopLeft size={16} /> : <List size={16} />}
         </button>
-      } />
-      {canOperate && (
-        <p className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-slate-700">
+      } subtitle={canOperate ? (
+        <p role="status" className="flex items-center gap-1.5 text-[11px] font-medium text-white [overflow-wrap:anywhere]">
           <span className={`h-2 w-2 shrink-0 rounded-full ${bridgeOn ? 'bg-green-500' : bridgeError ? 'bg-red-500' : 'bg-amber-500'}`} />
           {bridgeOn ? 'เชื่อมต่อกรรมการแล้ว' : bridgeError ? `เชื่อม Firebase ไม่สำเร็จ: ${bridgeError}` : 'กำลังเชื่อมหน้ากรรมการ…'}
         </p>
-      )}
+      ) : undefined} />
       <div className="flex gap-2 text-xs font-semibold text-[#071f3e] empty:hidden">
         {(liveId || activeTournament.live_id) && (
           <a href={`${import.meta.env.BASE_URL}board.html?live=${liveId || activeTournament.live_id}`} target="_blank" rel="noreferrer"
