@@ -1,391 +1,187 @@
-import { MatchNo } from '../components/UiKit';
 import React, { useState } from 'react';
 import {
-  Activity,
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  GitBranch,
-  MapPin,
-  Plus,
-  Trophy,
-  Users,
+  Activity, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, GitBranch,
+  MapPin, PencilLine, ReceiptText, Trophy, UserCheck, Users, Clock3,
 } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
 import type { Match } from '../types/matchon';
-import { fmtRange, fmtTime, peopleCount, scoreText, STATUS_TH, teamName } from '../utils/bracket';
+import { fmtRange, fmtTime, isByeMatch, peopleCount, STATUS_TH, teamName } from '../utils/bracket';
+import { matchQueue } from '../utils/matchQueue';
+import { CourtArt } from '../components/CourtDesign';
 import { MatchScoreSheet } from '../components/MatchScoreSheet';
 
+const panel = 'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm';
+const shortcuts = [
+  ['tournaments', 'จัดการรายการ', PencilLine, 'bg-blue-600 text-white'],
+  ['athletes', 'ใบสมัคร', Users, 'bg-sky-50 text-sky-700'],
+  ['brackets', 'จัดสาย', GitBranch, 'bg-violet-50 text-violet-700'],
+  ['schedule', 'ตารางแข่ง', CalendarDays, 'bg-amber-50 text-amber-700'],
+  ['courts', 'เรียกคู่ลงสนาม', MapPin, 'bg-teal-50 text-teal-700'],
+  ['live', 'Live Score', Activity, 'bg-red-50 text-red-600'],
+] as const;
+
 export function DashboardPage() {
-  const {
-    state,
-    activeTournament,
-    tRegistrations,
-    tMatches,
-    tCourts,
-    regMap,
-    catMap,
-    navigate,
-    setActiveTid,
-  } = useMatchON();
-
-  const [editingMatch, setEditingMatch] = useState<Match | null>(null);
-
-  const activeRegs = tRegistrations.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected');
-  const athletesCount = activeRegs.reduce((sum, r) => sum + peopleCount(r), 0);
-  const liveMatches = tMatches.filter((m) => m.status === 'live');
-  const waitingMatches = tMatches.filter((m) => m.status === 'scheduled' && m.reg_a && m.reg_b);
-  const recentMatches = tMatches
-    .filter((m) => m.status === 'finished' && m.reg_a && m.reg_b)
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-    .slice(0, 5);
-
-  const slipsToVerify = tRegistrations.filter((r) => r.pay_status === 'slip_sent');
-  const pendingApproval = tRegistrations.filter((r) => r.status === 'pending');
-  const unscheduled = waitingMatches.filter((m) => !m.court || !m.scheduled_at);
-
-  const actionTasks = [
-    {
-      count: slipsToVerify.length,
-      label: 'ตรวจสอบสลิปการโอนเงิน',
-      hint: 'รอผู้จัดยืนยันยอด',
-      onClick: () => navigate('athletes', { filter: 'slip_sent' }),
-    },
-    {
-      count: pendingApproval.length,
-      label: 'อนุมัติใบสมัครที่รอยืนยัน',
-      hint: 'ตรวจสอบคุณสมบัติและอนุมัติ',
-      onClick: () => navigate('athletes', { filter: 'pending' }),
-    },
-    {
-      count: unscheduled.length,
-      label: 'แมตช์ที่ยังไม่ลงตารางสนาม/เวลา',
-      hint: 'กดจัดตารางอัตโนมัติได้ทันที',
-      onClick: () => navigate('schedule'),
-    },
-  ].filter((t) => t.count > 0);
-
+  const { state, activeTournament, setActiveTid, navigate } = useMatchON();
   return (
-    <div className="space-y-6">
-      {/* Top Hero Greeting + Quick Actions Strip */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <div className="text-xs font-medium text-slate-500">
-              {activeTournament ? `${activeTournament.name} · ${STATUS_TH[activeTournament.status]}` : 'ยินดีต้อนรับสู่ MatchON'}
-            </div>
-            <h2 className="font-display text-2xl font-bold text-slate-900 mt-0.5">
-              ภาพรวมการจัดการแข่งขัน
-            </h2>
-          </div>
-          <div className="text-xs text-slate-500 tabular-nums">
-            {activeTournament
-              ? `${fmtRange(activeTournament.start_date, activeTournament.end_date)} · ${tCourts.length} สนาม`
-              : ''}
-          </div>
+    <div className="space-y-3 text-[#061d39] md:space-y-4">
+      {activeTournament ? <TournamentOverview key={activeTournament.id} /> : (
+        <section className="-mx-2.5 bg-[#061d39] p-6 text-white md:mx-0 md:rounded-2xl">
+          <h2 className="font-display text-xl font-bold">ภาพรวมระบบ</h2>
+          <p className="my-3 text-sm">{state.tournaments.length ? 'เลือกรายการด้านล่างเพื่อดูภาพรวม' : 'สร้างรายการแรกเพื่อเริ่มจัดการแข่งขัน'}</p>
+          <button onClick={() => navigate('tournaments')} className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold">สร้าง / จัดการรายการ</button>
+        </section>
+      )}
+      <section className={panel}>
+        <div className="flex items-center justify-between bg-[#061d39] px-4 text-white">
+          <h3 className="text-sm font-bold">รายการทั้งหมด <span className="ml-1 text-[#f4cd75]">{state.tournaments.length}</span></h3>
+          <button className="min-h-11 text-xs font-semibold text-[#f4cd75]" onClick={() => navigate('tournaments')}>สร้าง / แก้ไข ›</button>
         </div>
-
-        {/* Thumb-Friendly Horizontal Quick Action Bar */}
-        <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <button
-            type="button"
-            onClick={() => navigate('tournaments')}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold whitespace-nowrap shrink-0 shadow-sm shadow-blue-600/15 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            สร้าง / แก้ไขรายการ
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('courts')}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-800 text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
-          >
-            <MapPin className="w-4 h-4 text-blue-600" />
-            เรียกคู่ลงสนาม
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('brackets')}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-800 text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
-          >
-            <GitBranch className="w-4 h-4 text-blue-600" />
-            จัดสายแข่งขัน
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('schedule')}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-800 text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
-          >
-            <CalendarDays className="w-4 h-4 text-blue-600" />
-            จัดตารางอัตโนมัติ
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('live')}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-800 text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
-          >
-            <Activity className="w-4 h-4 text-red-600" />
-            Live Score
-          </button>
-        </div>
-      </section>
-
-      {/* 6-Metric KPI Strip (2 cols on mobile, 3 on tablet, 6 on desktop) */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { label: 'รายการทั้งหมด', val: state.tournaments.length, sub: 'ทัวร์นาเมนต์' },
-          { label: 'ทีมที่สมัคร', val: activeRegs.length, sub: `${athletesCount} นักกีฬา` },
-          { label: 'กำลังแข่งขัน', val: liveMatches.length, sub: 'แมตช์สดบนคอร์ท', highlight: liveMatches.length > 0 },
-          { label: 'สนามที่เปิดใช้', val: tCourts.filter((c) => c.status === 'available').length, sub: `จาก ${tCourts.length} สนาม` },
-          { label: 'แมตช์รอแข่ง', val: waitingMatches.length, sub: 'พร้อมลงสนาม' },
-          { label: 'ต้องดำเนินการ', val: actionTasks.reduce((s, t) => s + t.count, 0), sub: 'งานค้างตรวจสอบ' },
-        ].map((kpi) => (
-          <div
-            key={kpi.label}
-            className="bg-white border border-slate-200/80 rounded-2xl p-4 flex flex-col justify-between"
-          >
-            <span className="text-xs font-medium text-slate-500">{kpi.label}</span>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span
-                className={`font-display text-2xl font-bold tabular-nums ${
-                  kpi.highlight ? 'text-blue-600' : 'text-slate-900'
-                }`}
-              >
-                {kpi.val}
-              </span>
-            </div>
-            <span className="text-[11px] text-slate-400 mt-1 truncate">{kpi.sub}</span>
-          </div>
-        ))}
-      </section>
-
-      {/* 2-Column Operations Grid */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Action Required */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h3 className="font-display text-base font-bold text-slate-900">สิ่งที่ต้องดำเนินการ</h3>
-            <span className="text-xs text-slate-500 tabular-nums">{actionTasks.length} หัวข้อ</span>
-          </div>
-
-          {actionTasks.length ? (
-            <div className="divide-y divide-slate-100">
-              {actionTasks.map((task) => (
-                <button
-                  key={task.label}
-                  type="button"
-                  onClick={task.onClick}
-                  className="w-full py-3.5 min-h-[56px] flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 -mx-2 px-2 rounded-xl transition-colors"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900 truncate">{task.label}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">{task.hint}</div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-sm font-bold tabular-nums text-amber-700">
-                      {task.count}
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-slate-400" />
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center py-8 text-center">
-              <CheckCircle2 className="w-8 h-8 text-emerald-600 mb-2" />
-              <div className="text-sm font-semibold text-slate-800">ไม่มีรายการค้างตรวจสอบ</div>
-              <p className="text-xs text-slate-500 mt-0.5">ทุกรายการเรียบร้อยพร้อมสำหรับการแข่งขัน</p>
-            </div>
-          )}
-        </div>
-
-        {/* Recent Results */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h3 className="font-display text-base font-bold text-slate-900">ผลการแข่งขันล่าสุด</h3>
-            <button
-              type="button"
-              onClick={() => navigate('results')}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 min-h-[36px] px-2"
-            >
-              ดูทั้งหมด
-            </button>
-          </div>
-
-          {recentMatches.length ? (
-            <div className="divide-y divide-slate-100">
-              {recentMatches.map((m) => {
-                const winner = m.winner === m.reg_a ? m.reg_a : m.reg_b;
-                const loser = m.winner === m.reg_a ? m.reg_b : m.reg_a;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setEditingMatch(m)}
-                    className="w-full py-3 min-h-[56px] flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 -mx-2 px-2 rounded-xl transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 truncate">
-                        {teamName(winner ? regMap[winner] : null)}
-                      </div>
-                      <div className="text-xs text-slate-500 truncate mt-0.5">
-                        ชนะ {teamName(loser ? regMap[loser] : null)} · {catMap[m.category_id]?.name || ''} ·{' '}
-                        {m.round_label}
-                      </div>
-                    </div>
-                    <div className="font-mono text-xs font-bold tabular-nums text-emerald-700 shrink-0">
-                      {scoreText(m) || 'ชนะบาย'}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex-1 flex items-center justify-center py-8 text-xs text-slate-400">
-              ยังไม่มีผลการแข่งขันที่จบแล้ว
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Live & Upcoming Matches Table / Mobile Cards */}
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-5">
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="font-display text-base font-bold text-slate-900">
-              แมตช์ที่กำลังแข่งและคิวถัดไป
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">แตะที่คู่แข่งขันเพื่อบันทึกคะแนนหรือปรับสนาม</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('courts')}
-            className="text-xs font-semibold text-blue-600 hover:text-blue-700 whitespace-nowrap min-h-[40px] px-2"
-          >
-            จัดการสนาม
-          </button>
-        </div>
-
-        {[...liveMatches, ...waitingMatches.slice(0, 6)].length ? (
-          <div className="divide-y divide-slate-100">
-            {[...liveMatches, ...waitingMatches.slice(0, 6)].map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setEditingMatch(m)}
-                className="w-full py-3.5 min-h-[60px] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left hover:bg-slate-50/80 -mx-2 px-2 rounded-xl transition-colors"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    {m.match_no ? <MatchNo n={m.match_no} /> : <span>แมตช์</span>}
-                    <span aria-hidden="true">·</span>
-                    <span>{catMap[m.category_id]?.name || ''}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{m.round_label}</span>
-                  </div>
-                  <div className="text-sm font-semibold text-slate-900 truncate">
-                    {teamName(m.reg_a ? regMap[m.reg_a] : null)}{' '}
-                    <span className="font-normal text-slate-400">vs</span>{' '}
-                    {teamName(m.reg_b ? regMap[m.reg_b] : null)}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 text-xs">
-                  <span className="text-slate-600 tabular-nums">
-                    {m.court ? `สนาม ${m.court}` : 'ยังไม่ระบุสนาม'}
-                    {m.scheduled_at ? ` · ${fmtTime(m.scheduled_at)}` : ''}
-                  </span>
-                  {m.status === 'live' ? (
-                    <span className="font-mono font-bold tabular-nums text-red-600">
-                      สด {scoreText(m)}
-                    </span>
-                  ) : (
-                    <span className="font-medium text-slate-500">รอแข่ง</span>
-                  )}
-                </div>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="py-10 text-center space-y-2">
-            <Users className="w-8 h-8 text-slate-300 mx-auto" />
-            <div className="text-sm font-medium text-slate-700">ยังไม่มีแมตช์ในตาราง</div>
-            <button
-              type="button"
-              onClick={() => navigate('brackets')}
-              className="text-xs font-semibold text-blue-600 hover:underline"
-            >
-              ไปที่หน้าจัดสายแข่งขัน
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* Tournaments Quick Switcher List */}
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-5">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h3 className="font-display text-base font-bold text-slate-900">รายการแข่งขันทั้งหมด</h3>
-          <button
-            type="button"
-            onClick={() => navigate('tournaments')}
-            className="text-xs font-semibold text-blue-600 hover:text-blue-700 min-h-[36px] px-2"
-          >
-            จัดการรายการ
-          </button>
-        </div>
-        <div className="divide-y divide-slate-100">
+        <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
           {state.tournaments.map((t) => {
-            const isActive = activeTournament?.id === t.id;
+            const selected = t.id === activeTournament?.id;
             return (
-              <div
-                key={t.id}
-                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveTid(t.id)}
-                  className="text-left min-w-0 flex-1"
-                >
-                  <div className="flex items-center gap-2">
-                    <Trophy className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
-                    <span className={`text-sm font-semibold truncate ${isActive ? 'text-blue-700' : 'text-slate-900'}`}>
-                      {t.name}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-500 mt-0.5 pl-6 truncate">
-                    {fmtRange(t.start_date, t.end_date)} · {t.venue || 'ไม่ระบุสถานที่'} · {t.courts} สนาม
-                  </div>
-                </button>
-                <div className="flex items-center gap-3 pl-6 sm:pl-0 shrink-0">
-                  <span
-                    className={`text-xs font-semibold ${
-                      t.status === 'live'
-                        ? 'text-red-600'
-                        : t.status === 'open'
-                          ? 'text-emerald-700'
-                          : 'text-slate-500'
-                    }`}
-                  >
-                    {STATUS_TH[t.status]}
+              <div key={t.id} className={`flex items-center gap-2 px-3 ${selected ? 'bg-blue-50' : ''}`}>
+                <button aria-pressed={selected} onClick={() => { setActiveTid(t.id); window.scrollTo(0, 0); }}
+                  className="flex min-w-0 flex-1 items-center gap-2 py-3 text-left">
+                  <Trophy size={16} className={selected ? 'shrink-0 text-blue-600' : 'shrink-0 text-slate-400'} />
+                  <span className="min-w-0">
+                    <span className="block break-words text-sm font-bold">{t.name}</span>
+                    <span className="block text-[11px] text-slate-600">{fmtRange(t.start_date, t.end_date)} · {t.courts} สนาม</span>
+                    {t.venue && <span className="block truncate text-[11px] text-slate-500">{t.venue}</span>}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTid(t.id);
-                      navigate('tournaments');
-                    }}
-                    className="min-h-[38px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors"
-                  >
-                    เปิดจัดการ
-                  </button>
-                </div>
+                </button>
+                <span className="text-[11px] font-semibold">{STATUS_TH[t.status]}</span>
+                <button aria-label={`เปิดจัดการ ${t.name}`} onClick={() => { setActiveTid(t.id); navigate('tournaments'); }}
+                  className="grid size-10 shrink-0 place-items-center rounded-xl border border-blue-100 bg-white text-blue-700"><PencilLine size={16} /></button>
               </div>
             );
           })}
         </div>
       </section>
-
-      <MatchScoreSheet match={editingMatch} onClose={() => setEditingMatch(null)} />
     </div>
+  );
+}
+
+function TournamentOverview() {
+  const { activeTournament: t, tRegistrations, tMatches, tCourts, regMap, catMap, navigate } = useMatchON();
+  const [editingMatch, setEditingMatch] = useState<Match | null>(null);
+  const [tab, setTab] = useState<Match['status'] | null>(null);
+  if (!t) return null;
+
+  const activeRegs = tRegistrations.filter(r => r.status !== 'cancelled' && r.status !== 'rejected');
+  const athletesCount = activeRegs.reduce((sum, r) => sum + peopleCount(r), 0);
+  const matches = tMatches.filter(m => !isByeMatch(m));
+  const { liveMatches, readyQueue, nextMatch } = matchQueue(matches);
+  const finished = matches.filter(m => m.status === 'finished').sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const progress = matches.length ? Math.round(finished.length * 100 / matches.length) : 0;
+  const actionTasks = [
+    { label: 'ตรวจสลิปโอนเงิน', icon: ReceiptText, count: tRegistrations.filter(r => r.pay_status === 'slip_sent').length,
+      onClick: () => navigate('athletes', { filter: 'slip_sent' }) },
+    { label: 'อนุมัติใบสมัคร', icon: UserCheck, count: tRegistrations.filter(r => r.status === 'pending').length,
+      onClick: () => navigate('athletes', { filter: 'pending' }) },
+    { label: 'กำหนดสนามหรือเวลา', icon: Clock3, count: readyQueue.filter(m => !m.court || !m.scheduled_at).length,
+      onClick: () => navigate('schedule') },
+  ].filter(task => task.count);
+  const groups = { live: liveMatches, scheduled: readyQueue, finished };
+  const selected = tab ?? (liveMatches.length ? 'live' : readyQueue.length ? 'scheduled' : finished.length ? 'finished' : 'live');
+  const tabs = [['live', 'กำลังแข่ง'], ['scheduled', 'รอแข่ง'], ['finished', 'จบแล้ว']] as const;
+  const rows = groups[selected];
+  const destination = { live: 'courts', scheduled: 'schedule', finished: 'results' } as const;
+
+  return (
+    <>
+      <section className="-mx-2.5 overflow-hidden bg-[#061d39] px-4 pb-4 text-white md:mx-0 md:rounded-2xl md:px-6">
+        <div className="relative -mx-4 px-4 py-3 md:-mx-6 md:px-6">
+          <CourtArt />
+          <div className="relative w-[76%]">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#f4cd75]">
+              ภาพรวมผู้ดูแลระบบ <span className="rounded-full bg-white/10 px-2 py-0.5 text-white">{STATUS_TH[t.status]}</span>
+            </div>
+            <h2 className="my-1 break-words font-display text-xl font-bold leading-snug md:text-2xl">{t.name}</h2>
+            <p className="flex items-center gap-1.5 text-xs text-slate-200"><CalendarDays size={13} />{fmtRange(t.start_date,t.end_date)}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-4 divide-x divide-white/25 text-center">
+          {([
+            ['ทีมสมัคร', activeRegs.length, 'athletes'],
+            ['กำลังแข่ง', liveMatches.length, 'live'],
+            ['สนามเปิดใช้', `${tCourts.filter(c => c.status === 'available').length}/${tCourts.length}`, 'courts'],
+            ['รอแข่ง', readyQueue.length, 'schedule'],
+          ] as const).map(([label, value, route], i) => (
+            <button key={label} className="hover:bg-white/10" onClick={() => navigate(route)}>
+              <span className={`block font-display text-xl font-bold tabular-nums ${i === 1 ? 'text-[#f4cd75]' : ''}`}>{value}</span>
+              <span className="text-[11px]">{label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-between text-[11px] text-slate-200">
+          <span>นักกีฬา {athletesCount} คน</span>
+          <span>จบแล้ว {finished.length}/{matches.length} แมตช์ <b className="ml-1 text-[#f4cd75]">{progress}%</b></span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#f4cd75]" style={{width: progress + '%'}} /></div>
+      </section>
+
+      <nav aria-label="ทางลัดผู้ดูแลระบบ" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {shortcuts.map(([route, label, Icon, color]) => (
+          <button key={route} onClick={() => navigate(route)}
+            className={`${panel} flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold hover:border-blue-400 xl:flex-row xl:gap-2 xl:text-xs`}>
+            <span className={`grid size-8 place-items-center rounded-xl ${color}`}><Icon size={17} /></span>{label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="grid items-start gap-3 lg:grid-cols-[2fr_3fr]">
+        <section className={panel}>
+          <h3 className="flex items-center gap-2 bg-[#061d39] px-3 py-2.5 text-sm font-bold text-white">
+            <ClipboardList size={16} className="text-[#f4cd75]" />งานที่ต้องทำ
+            <span className="ml-auto rounded-md bg-white/10 px-2 py-0.5 text-xs text-[#f4cd75]">{actionTasks.reduce((n, item) => n + item.count, 0)} งาน</span>
+          </h3>
+          {actionTasks.length ? actionTasks.map(({label, count, icon: Icon, onClick}) => (
+            <button key={label} onClick={onClick} className="flex min-h-11 w-full items-center gap-2 border-b border-slate-100 px-3 text-[13px] font-medium last:border-0 hover:bg-blue-50">
+              <Icon size={16} className="text-blue-600" />{label}
+              <b className="ml-auto rounded-lg bg-amber-50 px-2 py-0.5 text-amber-800">{count}</b><ChevronRight size={15} className="text-slate-400" />
+            </button>
+          )) : <p className="flex items-center gap-2 p-3 text-xs text-emerald-700"><CheckCircle2 size={16} />ไม่มีงานค้างตรวจสอบ</p>}
+        </section>
+
+        <section className={panel}>
+          {nextMatch && <button onClick={() => navigate('courts')} className="flex min-h-11 w-full items-center gap-2 bg-gradient-to-r from-amber-100 to-[#f4d68a] px-3 text-xs font-semibold">
+            <Users size={16} />แมตช์ถัดไป <b className="max-w-[35%] truncate text-base">{nextMatch.match_no ? '#' + nextMatch.match_no : catMap[nextMatch.category_id]?.name}</b>
+            <span className="ml-auto">จัดการสนาม ›</span>
+          </button>}
+          <div className="flex border-b border-slate-200">
+            {tabs.map(([key,label]) => (
+              <button key={key} aria-pressed={selected === key} onClick={() => setTab(key)}
+                className={`min-h-11 flex-1 border-b-2 text-xs font-semibold ${selected === key ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500'}`}>
+                {key === 'live' && liveMatches.length > 0 && <span className="mr-1 inline-block size-2 rounded-full bg-red-500" />}
+                {label} ({groups[key].length})
+              </button>
+            ))}
+          </div>
+          {rows.slice(0, selected === 'live' ? rows.length : 6).map(m => (
+            <button key={m.id} onClick={() => setEditingMatch(m)} className="block w-full border-b border-slate-100 px-3 py-2.5 text-left hover:bg-blue-50">
+              <div className="mb-1 flex items-center gap-2 text-[11px] text-slate-500">
+                <b className="shrink-0 text-blue-700">{m.match_no ? '#' + m.match_no : 'แมตช์'}</b>
+                <span className="truncate">{catMap[m.category_id]?.name} · {m.round_label}</span>
+                <span className="ml-auto max-w-[50%] shrink-0 truncate">{tCourts.find(c => c.no === m.court)?.name || (m.court ? 'สนาม ' + m.court : 'ยังไม่ระบุสนาม')} {m.scheduled_at && fmtTime(m.scheduled_at)}</span>
+              </div>
+              {[m.reg_a, m.reg_b].map((id,i) => (
+                <div key={i} className="flex items-center gap-2 text-[13px] font-semibold">
+                  {id && m.winner === id && <Trophy aria-label="ชนะ" size={13} className="shrink-0 text-amber-600" />}
+                  <span className="mr-auto truncate">{teamName(id ? regMap[id] : null)}</span>
+                  {m.sets?.map((set,j) => <span key={j} className="w-5 text-right tabular-nums text-slate-600">{set[i]}</span>)}
+                  {m.status === 'live' && <b className="w-6 text-right text-base tabular-nums text-blue-700">{i ? m.cur_b : m.cur_a}</b>}
+                </div>
+              ))}
+            </button>
+          ))}
+          {!rows.length && <p className="pt-4 text-center text-xs text-slate-500">{!matches.length ? 'ยังไม่มีแมตช์ในตาราง' : 'ไม่มีแมตช์ในสถานะนี้'}</p>}
+          <button className="min-h-11 w-full text-xs font-semibold text-blue-700" onClick={() => navigate(matches.length ? destination[selected] : 'brackets')}>
+            {!matches.length ? 'จัดสายแข่งขัน' : selected === 'live' ? 'จัดการสนาม' : selected === 'scheduled' ? 'ดูตารางทั้งหมด' : 'ดูผลทั้งหมด'} ›
+          </button>
+        </section>
+      </div>
+      <MatchScoreSheet match={editingMatch} onClose={() => setEditingMatch(null)} />
+    </>
   );
 }

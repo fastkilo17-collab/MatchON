@@ -5,7 +5,7 @@ import type { Match } from '../types/matchon';
 import { fmtTime, playersNick } from '../utils/bracket';
 import { LiveButton, NextMatch, ResponsiveSheet } from './UiKit';
 
-function CourtArt() {
+export function CourtArt() {
   return (
     <svg aria-hidden="true" viewBox="0 0 350 116" className="pointer-events-none absolute bottom-0 right-0 h-full max-h-40 w-full" preserveAspectRatio="xMaxYMax meet">
       <defs>
