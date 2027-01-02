@@ -179,7 +179,6 @@ const pageTitles: Partial<Record<NavRoute, string>> = {
   brackets: 'สายการแข่งขัน',
   schedule: 'ตารางการแข่งขัน',
   staff: 'จัดการทีมงานและกรรมการ',
-  settings: 'โปรไฟล์ & บัญชี',
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {

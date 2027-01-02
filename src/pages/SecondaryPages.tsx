@@ -1,7 +1,7 @@
 import { SectionLayout, bar, panel, searchBox, tabStyle } from '../components/SectionLayout';
 import React, { useState } from 'react';
 import {
-  Award,
+  Award, CheckCircle2, Palette, Save, ShieldCheck, UserRound,
   Download,
   Pencil,
   Plus,
@@ -24,7 +24,7 @@ import {
   downloadCsv,
   FORMAT_TH,
   PAY_TH,
-  peopleCount,
+  peopleCount, playersNick,
   REG_STATUS_TH,
   ruleText,
   scoreText,
@@ -74,6 +74,35 @@ function TrophyCup({ tier }: { tier: 1 | 2 | 3 }) {
       <path d="M17 9v8c0 4 1.5 6.5 3.5 8" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="2.5" strokeLinecap="round" />
       <text x="25" y="20" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff">{tier}</text>
     </svg>
+  );
+}
+
+function WinnersPodium({ first, second, third }: { first: string; second: string | null; third: string[] }) {
+  const { regMap } = useMatchON();
+  const steps = [
+    { rank: 2, ids: second ? [second] : [], label: 'รองชนะเลิศ', lift: 'pt-7', color: 'from-[#f7faff] via-[#d6deeb] to-[#9eacc3] text-[#192b42] border-white' },
+    { rank: 1, ids: [first], label: 'ชนะเลิศ', lift: 'pt-0', color: 'from-amber-100 via-[#ffda76] to-[#eab243] text-amber-950 border-yellow-100' },
+    { rank: 3, ids: third, label: third.length > 1 ? 'อันดับ 3 ร่วม' : 'อันดับ 3', lift: 'pt-12', color: 'from-orange-100 via-[#f2b482] to-[#d68851] text-orange-950 border-orange-100' },
+  ] as const;
+  return (
+    <div className="grid grid-cols-3 gap-1 rounded-xl bg-[radial-gradient(ellipse_at_top,#295482,#061d39_76%)] px-1.5 pt-3 text-center print:break-inside-avoid [print-color-adjust:exact]">
+      {steps.map(({ rank, ids, label, lift, color }) => (
+        <div key={rank} className={`flex min-w-0 flex-col items-center ${lift}`}>
+          {!!ids.length && <>
+            <TrophyCup tier={rank} />
+            <div className={`mt-1 w-full flex-1 rounded-t-lg border-t-4 bg-gradient-to-br px-1 pb-3 pt-1 shadow-md ${color}`}>
+              <h4 className="text-[11px] font-bold">{label}</h4>
+              {ids.map(id => (
+                <div key={id} className="mt-1 border-t border-black/15 pt-1 [overflow-wrap:anywhere]">
+                  <div className="text-xs font-extrabold leading-snug">{playersNick(regMap[id]) || 'รอข้อมูลทีม'}</div>
+                  {regMap[id]?.club && <div className="mt-0.5 text-[11px] leading-snug">{regMap[id].club}</div>}
+                </div>
+              ))}
+            </div>
+          </>}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -141,7 +170,7 @@ export function ResultsPage() {
   const visible = finished.filter(m => [m.match_no, m.round_label, teamName(regMap[m.reg_a!]), teamName(regMap[m.reg_b!])].join(' ').toLowerCase().includes(query.trim().replace(/^#/, '').toLowerCase()));
   const filtered = podiums.filter(p => !catFilter || p.cat.id === catFilter);
   return (
-    <SectionLayout title="ผลการแข่งขัน" trophy subtitle={activeTournament.name}
+    <SectionLayout title="ผลการแข่งขัน" trophy
       stats={[['รุ่น', filtered.length], ['ได้แชมป์แล้ว', filtered.filter(p => p.first).length], ['แมตช์จบแล้ว', finished.length]]}>
       <div className="flex gap-1 rounded-2xl bg-white p-1 shadow-sm noprint">
         <button aria-pressed={!scores} onClick={() => setScores(false)} className={tabStyle(!scores)}>ทำเนียบแชมป์</button>
@@ -165,26 +194,8 @@ export function ResultsPage() {
             </div>
             {first ? (
               <div className="space-y-2 text-sm">
-                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 flex items-center justify-between gap-2">
-                  <span className="flex shrink-0 items-center gap-2 text-xs font-bold text-amber-800"><TrophyCup tier={1} />ชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
-                  <span className="font-bold text-slate-900 min-w-0 break-words text-right">{teamName(regMap[first])}</span>
-                </div>
-                {second && (
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
-                    <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-600"><TrophyCup tier={2} />รองชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
-                    <span className="font-semibold text-slate-800 min-w-0 break-words text-right">{teamName(regMap[second])}</span>
-                  </div>
-                )}
-                {third.length > 0 && (
-                  <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/70 space-y-1">
-                    {third.map((id, i) => (
-                      <div key={id} className="flex items-center justify-between gap-2">
-                        <span className="flex shrink-0 items-center gap-2 text-xs font-bold text-orange-800"><TrophyCup tier={3} />{i === 0 ? `อันดับ 3${third.length > 1 ? ' ร่วม' : ''}${hasLower ? ' สายบน' : ''}` : ''}</span>
-                        <span className="font-semibold text-slate-800 min-w-0 break-words text-right">{teamName(regMap[id])}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                {hasLower && <h4 className="text-center text-xs font-bold text-slate-600">สายบน</h4>}
+                <WinnersPodium first={first} second={second} third={third} />
                 {fourth && (
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-600">อันดับ 4</span>
@@ -317,7 +328,7 @@ export function RulesStaffPage() {
 
   const showMapping = mapping && isOrganizer && tCategories.length > 0;
   return (
-    <SectionLayout title="จัดการกติกา" subtitle={activeTournament.name}
+    <SectionLayout title="จัดการกติกา"
       stats={[['ชุดกติกา', tRules.length], ['รุ่นแข่งขัน', tCategories.length], ['ใช้ค่าเริ่มต้นทั้งรุ่น', tCategories.filter(c => !c.rule_group && !c.rule_ko).length]]}>
       {isOrganizer && tCategories.length > 0 && <div className="flex gap-1 rounded-2xl bg-white p-1 shadow-sm">
         <button className={tabStyle(!showMapping)} aria-pressed={!showMapping} onClick={() => setMapping(false)}>ชุดกติกา</button>
@@ -518,7 +529,7 @@ export function ReportsPage() {
     ['ผลแข่ง CSV', exportResults], ['พิมพ์ / PDF', () => window.print()],
   ] as const;
   return (
-    <SectionLayout title="รายงานและสถิติ" subtitle={activeTournament.name}
+    <SectionLayout title="รายงานและสถิติ"
       stats={[['ทีมสมัคร', activeRegs.length], ['นักกีฬา', activeRegs.reduce((s,r) => s + peopleCount(r),0)], ['แข่งจบ', finished.length + '/' + tMatches.filter(m => m.reg_a && m.reg_b).length]]}>
       <section className={panel}>
         <h3 className={bar}>ค่าสมัคร <span className="text-[#f4cd75]">รับแล้ว {collected}%</span></h3>
@@ -595,7 +606,7 @@ export function SettingsPage() {
       setBusy(false);
     }
   };
-  if (!profile) return <LineLoginCard why="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" />;
+  if (!profile) return <SectionLayout title="โปรไฟล์ &amp; บัญชี"><LineLoginCard why="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" /></SectionLayout>;
   const inp = 'w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-sm';
   const setTheme = (t: Theme) => {
     if (t !== 'green') document.documentElement.setAttribute('data-theme', t);
@@ -603,48 +614,52 @@ export function SettingsPage() {
     try { localStorage.setItem('matchon.theme', t); } catch { /* ignore */ }
     setThemeNow(t);
   };
+  const backup = profile.role === 'super_admin' || state.tournaments.some(t => isManagerOf(t.id));
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div>
-        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">โปรไฟล์ & บัญชี</h2>
-        <p className="text-xs text-slate-500 mt-0.5">แตะรูปโปรไฟล์เพื่อเปลี่ยนหรือนำรูปหลักออก</p>
-      </div>
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
+    <div className="mx-auto max-w-3xl space-y-3 text-[#061d39]">
+      <section className="-mx-4 -mt-4 bg-[#061d39] px-4 pb-5 pt-2 text-white sm:-mx-6 sm:-mt-6 sm:px-6 md:mx-0 md:mt-0 md:rounded-2xl md:pt-4">
+        <h2 className="mb-3 font-display text-xl font-bold">โปรไฟล์ &amp; บัญชี</h2>
         <div className="flex items-center gap-4">
           <ProfilePhoto key={profile.id} large />
-          <div className="min-w-0">
-            <div className="text-base font-bold text-slate-900 truncate">{profile.display_name || 'ผู้ใช้'}</div>
-            <div className="text-xs text-slate-500 truncate">{profile.email || 'เข้าสู่ระบบด้วย LINE'}</div>
-            <div className="text-xs font-semibold text-blue-700 mt-1">สิทธิ์: {roleTh}</div>
+          <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+            <h3 className="text-lg font-bold">{profile.display_name || 'ผู้ใช้'}</h3>
+            <p className="text-xs text-slate-200">{profile.email || 'เข้าสู่ระบบด้วย LINE'}</p>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-1 text-[11px] font-semibold text-[#f4cd75]"><ShieldCheck size={14} />{roleTh}</span>
           </div>
         </div>
-        <form onSubmit={save} className="space-y-2.5">
-          <label className="block text-xs font-semibold text-slate-600">
-            ชื่อที่แสดง
-            <input value={name} onChange={(e) => setName(e.target.value)} className={inp + ' mt-1'} />
-          </label>
-          <label className="block text-xs font-semibold text-slate-600">
-            เบอร์โทร
-            <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inp + ' mt-1'} />
-          </label>
-          <button disabled={busy} className="w-full min-h-[46px] rounded-xl bg-blue-600 text-white text-sm font-semibold">
-            {busy ? 'กำลังบันทึก…' : 'บันทึกโปรไฟล์'}
-          </button>
-        </form>
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-slate-900">ธีมสี</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {THEMES.map(([k, l, sw]) => (
-              <button key={k} type="button" onClick={() => setTheme(k)} className={`rounded-xl border p-3 text-left space-y-2 ${themeNow === k ? 'border-blue-600 ring-2 ring-blue-600/30' : 'border-slate-200'}`}>
-                <div className="flex h-5 rounded-md overflow-hidden">{sw.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}</div>
-                <div className="text-sm font-semibold text-slate-900">{l}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-        <AccountBox hideRequest />
       </section>
-      {(profile.role === 'super_admin' || state.tournaments.some((t) => isManagerOf(t.id))) && <BackupPanel key={profile.id} />}
+      <form onSubmit={save} className={panel + ' space-y-3 p-4'}>
+        <h3 className="flex items-center gap-2 text-sm font-bold"><UserRound size={17} className="text-blue-600" />ข้อมูลส่วนตัว</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-semibold text-slate-600">ชื่อที่แสดง
+            <input autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} className={inp + ' mt-1 bg-slate-50 text-slate-900'} />
+          </label>
+          <label className="text-xs font-semibold text-slate-600">เบอร์โทร
+            <input type="tel" autoComplete="tel" placeholder="ระบุเบอร์โทร" value={phone} onChange={e => setPhone(e.target.value)} className={inp + ' mt-1 bg-slate-50 text-slate-900'} />
+          </label>
+        </div>
+        <button disabled={busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-bold text-white disabled:opacity-60">
+          <Save size={16} />{busy ? 'กำลังบันทึก…' : 'บันทึกโปรไฟล์'}
+        </button>
+      </form>
+
+      <section className={panel + ' p-4'}>
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><Palette size={17} className="text-blue-600" />ธีมสี</h3>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {THEMES.map(([k, l, sw]) => (
+            <button key={k} type="button" aria-pressed={themeNow === k} onClick={() => setTheme(k)}
+              className={`rounded-xl border p-2 text-left ${themeNow === k ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-slate-200'}`}>
+              <span className="flex h-6 overflow-hidden rounded-lg">{sw.map(c => <span key={c} className="flex-1" style={{ background: c }} />)}</span>
+              <span className="mt-2 flex items-center justify-between gap-1 text-xs font-semibold">{l}{themeNow === k && <CheckCircle2 size={15} className="text-blue-600" />}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      {backup && <details className={panel}>
+        <summary className="cursor-pointer p-4 text-sm font-bold">สำรองและกู้คืนรายการ</summary>
+        <BackupPanel key={profile.id} />
+      </details>}
+      <div className="[&_button]:min-h-11 [&_button]:bg-rose-50 [&_button]:text-rose-700"><AccountBox hideRequest /></div>
     </div>
   );
 }

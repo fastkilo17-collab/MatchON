@@ -39,7 +39,7 @@ export function SponsorsPage() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="hidden print:block font-display text-2xl font-bold text-slate-900">สปอนเซอร์</h2>
-          <p className="text-sm text-slate-500 mt-1">{t.name} — ป้ายสปอนเซอร์จะวิ่งในแถบด้านล่างของหน้าคะแนนสดจอใหญ่ (ถ้าไม่มี จะใช้รูปโปสเตอร์รายการแทน)</p>
+          <p className="text-sm text-slate-500 mt-1">ป้ายสปอนเซอร์จะวิ่งในแถบด้านล่างของหน้าคะแนนสดจอใหญ่ (ถ้าไม่มี จะใช้รูปโปสเตอร์รายการแทน)</p>
         </div>
         {canEdit && (
           <button type="button" onClick={() => setForm({ name: '', image: null })} className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold">

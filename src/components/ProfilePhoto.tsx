@@ -43,7 +43,7 @@ export function ProfilePhoto({ large = false }: { large?: boolean }) {
   };
   const avatar = (src?: string | null) => src
     ? <img src={src} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover bg-slate-100" />
-    : <span className="w-full h-full rounded-full bg-slate-100 grid place-items-center text-slate-400">👤</span>;
+    : <span className="w-full h-full rounded-full bg-gradient-to-br from-[#eef6ff] to-[#bed9ff] grid place-items-center font-bold text-[#19458a]">{[...(profile?.display_name || profile?.email || '?')][0]}</span>;
   const size = large ? 'w-20 h-20 text-2xl' : 'w-16 h-16 text-xl';
   if (!profile) return <div className={`shrink-0 ${size}`}>{avatar()}</div>;
   return (
