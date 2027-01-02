@@ -178,7 +178,7 @@ export function SiteHomePage() {
     { title: 'เปิดรับสมัคร', filter: 'open', items: sorted.filter(t => stage(t) === 'open') },
     { title: 'เร็ว ๆ นี้', filter: 'soon', items: sorted.filter(t => stage(t) === 'soon') },
     { title: 'ปิดรับสมัครและประกาศสาย', filter: 'all', items: sorted.filter(t => ['closed','announced'].includes(stage(t))) },
-    { title: 'รายการที่ผ่านมา', filter: 'all', items: ts.filter(t => t.status !== 'draft' && (t.archived_at || stage(t) === 'finished')).sort((a,b) => (b.start_date || '').localeCompare(a.start_date || '')) },
+    { title: 'รายการที่ผ่านมา', compact: true, filter: 'all', items: ts.filter(t => t.status !== 'draft' && (t.archived_at || stage(t) === 'finished')).sort((a,b) => (b.start_date || '').localeCompare(a.start_date || '')) },
   ];
   // รายการแนะนำ: เฉพาะรายการที่ผู้ดูแลเว็บติดดาวไว้
   const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -247,7 +247,7 @@ export function SiteHomePage() {
 
       <PosterStrip />
 
-      {groups.filter(g => g.items.length).map(({ title, filter, items }) => (
+      {groups.filter(g => g.items.length).map(({ title, filter, items, compact }) => (
       <section key={title} className="space-y-2">
         <div className="flex items-end justify-between gap-3">
           <h3 className="font-display text-xl font-bold text-slate-900">{title}</h3>
@@ -258,6 +258,26 @@ export function SiteHomePage() {
 
           <div className="-mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
             {items.slice(0, 6).map((t) => {
+              if (compact) {
+                const poster = t.posters?.[0] || t.poster;
+                return (
+                  <article key={t.id} className="flex shrink-0 snap-start w-[90%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
+                    <button type="button" onClick={() => openT(t)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                      <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#071e39] text-amber-300 lg:size-14">
+                        {poster ? <img src={poster} alt="" loading="lazy" className="size-full object-cover" /> : <Trophy size={22} />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 break-words text-sm font-bold leading-5 text-slate-900" title={t.name}>{t.name}</span>
+                        <span className="mt-0.5 block text-xs leading-4 text-slate-600">{fmtRange(t.start_date, t.end_date)}</span>
+                      </span>
+                    </button>
+                    <button type="button" aria-label={`ดูผลการแข่งขัน ${t.name}`} onClick={() => navigate('results', { regTid: t.id })}
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-[#071e39] px-3 text-xs font-bold text-white hover:bg-blue-800">
+                      <Trophy size={14} className="text-amber-300" /> ดูผล
+                    </button>
+                  </article>
+                );
+              }
               return (
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[86%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
                   <PosterHeader t={t} statusOnTop />
