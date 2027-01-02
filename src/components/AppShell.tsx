@@ -179,9 +179,6 @@ const pageTitles: Partial<Record<NavRoute, string>> = {
   brackets: 'สายการแข่งขัน',
   schedule: 'ตารางการแข่งขัน',
   staff: 'จัดการทีมงานและกรรมการ',
-  rules: 'จัดการกติกา',
-  results: 'ผลการแข่งขัน',
-  reports: 'รายงานและสถิติ',
   settings: 'โปรไฟล์ & บัญชี',
 };
 
@@ -225,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className={`min-h-dvh text-slate-900 flex flex-col md:flex-row ${courtView || route === 'brackets' ? 'court-view bg-[#edf2fa]' : 'bg-slate-50'}`}>
+    <div className={`min-h-dvh text-slate-900 flex flex-col md:flex-row ${courtView || ['brackets', 'rules', 'ranking', 'reports', 'results', 'dbinfo'].includes(route) ? 'court-view bg-[#edf2fa]' : 'bg-slate-50'}`}>
       {/* Desktop Bright Light Sidebar */}
       <aside className={`hidden md:flex md:flex-col ${collapsed ? 'md:w-[68px]' : 'md:w-56 xl:w-64'} transition-[width] duration-200 md:shrink-0 side-dark bg-white border-r border-slate-200 sticky top-0 h-dvh noprint overflow-hidden`}>
         <div className={`h-16 flex items-center border-b border-slate-100 shrink-0 ${collapsed ? 'justify-center px-0' : 'justify-between px-4 gap-2'}`}>

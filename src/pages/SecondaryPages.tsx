@@ -1,3 +1,4 @@
+import { SectionLayout, bar, panel, searchBox, tabStyle } from '../components/SectionLayout';
 import React, { useState } from 'react';
 import {
   Award,
@@ -79,13 +80,13 @@ function TrophyCup({ tier }: { tier: 1 | 2 | 3 }) {
 export function ResultsPage() {
   const { activeTournament, tCategories, tMatches, tBrackets, tRules, regMap, catMap } = useMatchON();
   const [catFilter, setCatFilter] = useState('');
+  const [query, setQuery] = useState('');
+  const [scores, setScores] = useState(false);
 
   if (!activeTournament) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
-        ยังไม่มีรายการแข่งขัน
-      </div>
-    );
+    return <SectionLayout title="ผลการแข่งขัน" trophy>
+      <p className={panel + ' p-8 text-center text-sm'}>ยังไม่มีรายการแข่งขัน</p>
+    </SectionLayout>;
   }
 
   const finished = tMatches
@@ -137,41 +138,49 @@ export function ResultsPage() {
     return { cat, first: null, second: null, third: [] as string[], fourth: null as string | null, lFirst: null, lSecond: null, lThird: [] as string[], hasLower: false };
   });
 
+  const visible = finished.filter(m => [m.match_no, m.round_label, teamName(regMap[m.reg_a!]), teamName(regMap[m.reg_b!])].join(' ').toLowerCase().includes(query.trim().replace(/^#/, '').toLowerCase()));
+  const filtered = podiums.filter(p => !catFilter || p.cat.id === catFilter);
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">
-          ผลการแข่งขัน · {activeTournament.name}
-        </h2>
-        <p className="text-xs text-slate-500 mt-0.5">สรุปทำเนียบแชมป์และผลคะแนนทุกคู่ที่จบแล้ว</p>
+    <SectionLayout title="ผลการแข่งขัน" trophy subtitle={activeTournament.name}
+      stats={[['รุ่น', filtered.length], ['ได้แชมป์แล้ว', filtered.filter(p => p.first).length], ['แมตช์จบแล้ว', finished.length]]}>
+      <div className="flex gap-1 rounded-2xl bg-white p-1 shadow-sm noprint">
+        <button aria-pressed={!scores} onClick={() => setScores(false)} className={tabStyle(!scores)}>ทำเนียบแชมป์</button>
+        <button aria-pressed={scores} onClick={() => setScores(true)} className={tabStyle(scores)}>ผลรายคู่</button>
       </div>
-
+      <div className="flex gap-2 noprint">
+        <select aria-label="กรองตามรุ่น" value={catFilter} onChange={e => setCatFilter(e.target.value)} className={searchBox + (scores ? ' max-w-[38%]' : '')}>
+          <option value="">ทุกรุ่น</option>
+          {tCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        {scores && <input type="search" aria-label="ค้นหาผลการแข่งขัน" placeholder="ชื่อทีม / รอบ / #แมตช์" className={searchBox + ' min-w-0'} value={query} onChange={e => setQuery(e.target.value)} />}
+      </div>
       {/* Podium Cards */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {podiums.map(({ cat, first, second, third, fourth, lFirst, lSecond, lThird, hasLower }) => (
-          <div key={cat.id} className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-bold text-slate-900">{cat.name}</h3>
+      <section className={`${scores ? 'hidden print:grid' : 'grid'} grid-cols-1 gap-3 lg:grid-cols-2`}>
+        {!filtered.length && <p className="p-6 text-center text-sm">ยังไม่มีรุ่นแข่งขัน</p>}
+        {filtered.map(({ cat, first, second, third, fourth, lFirst, lSecond, lThird, hasLower }) => (
+          <div key={cat.id} className={panel + ' p-3 pt-0'}>
+            <div className={bar + ' -mx-3 mb-3'}>
+              <h3 className="break-words">{cat.name}</h3>
               <Award className={`w-4 h-4 ${first ? 'text-amber-500' : 'text-slate-300'}`} />
             </div>
             {first ? (
               <div className="space-y-2 text-sm">
                 <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-xs font-bold text-amber-800"><TrophyCup tier={1} />ชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
-                  <span className="font-bold text-slate-900 truncate">{teamName(regMap[first])}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-xs font-bold text-amber-800"><TrophyCup tier={1} />ชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
+                  <span className="font-bold text-slate-900 min-w-0 break-words text-right">{teamName(regMap[first])}</span>
                 </div>
                 {second && (
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-xs font-semibold text-slate-600"><TrophyCup tier={2} />รองชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
-                    <span className="font-semibold text-slate-800 truncate">{teamName(regMap[second])}</span>
+                    <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-600"><TrophyCup tier={2} />รองชนะเลิศ{hasLower ? ' สายบน' : ''}</span>
+                    <span className="font-semibold text-slate-800 min-w-0 break-words text-right">{teamName(regMap[second])}</span>
                   </div>
                 )}
                 {third.length > 0 && (
                   <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/70 space-y-1">
                     {third.map((id, i) => (
                       <div key={id} className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-xs font-bold text-orange-800"><TrophyCup tier={3} />{i === 0 ? `อันดับ 3${third.length > 1 ? ' ร่วม' : ''}${hasLower ? ' สายบน' : ''}` : ''}</span>
-                        <span className="font-semibold text-slate-800 truncate">{teamName(regMap[id])}</span>
+                        <span className="flex shrink-0 items-center gap-2 text-xs font-bold text-orange-800"><TrophyCup tier={3} />{i === 0 ? `อันดับ 3${third.length > 1 ? ' ร่วม' : ''}${hasLower ? ' สายบน' : ''}` : ''}</span>
+                        <span className="font-semibold text-slate-800 min-w-0 break-words text-right">{teamName(regMap[id])}</span>
                       </div>
                     ))}
                   </div>
@@ -179,93 +188,56 @@ export function ResultsPage() {
                 {fourth && (
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-600">อันดับ 4</span>
-                    <span className="font-semibold text-slate-800 truncate">{teamName(regMap[fourth])}</span>
+                    <span className="font-semibold text-slate-800 min-w-0 break-words text-right">{teamName(regMap[fourth])}</span>
                   </div>
                 )}
                 {hasLower && lFirst && (
                   <div className="p-3 rounded-xl bg-sky-50 border border-sky-200/70 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-xs font-bold text-sky-800"><Medal tier={1} />ชนะเลิศ สายล่าง</span>
-                      <span className="font-bold text-slate-900 truncate">{teamName(regMap[lFirst])}</span>
+                      <span className="flex shrink-0 items-center gap-2 text-xs font-bold text-sky-800"><Medal tier={1} />ชนะเลิศ สายล่าง</span>
+                      <span className="font-bold text-slate-900 min-w-0 break-words text-right">{teamName(regMap[lFirst])}</span>
                     </div>
                     {lSecond && (
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Medal tier={2} />รองฯ สายล่าง</span>
-                        <span className="font-semibold text-slate-800 truncate">{teamName(regMap[lSecond])}</span>
+                        <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-600"><Medal tier={2} />รองฯ สายล่าง</span>
+                        <span className="font-semibold text-slate-800 min-w-0 break-words text-right">{teamName(regMap[lSecond])}</span>
                       </div>
                     )}
                     {lThird.map((id, i) => (
                       <div key={id} className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Medal tier={3} />{i === 0 ? `อันดับ 3${lThird.length > 1 ? ' ร่วม' : ''} สายล่าง` : ''}</span>
-                        <span className="font-semibold text-slate-800 truncate">{teamName(regMap[id])}</span>
+                        <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-600"><Medal tier={3} />{i === 0 ? `อันดับ 3${lThird.length > 1 ? ' ร่วม' : ''} สายล่าง` : ''}</span>
+                        <span className="font-semibold text-slate-800 min-w-0 break-words text-right">{teamName(regMap[id])}</span>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
             ) : (
-              <div className="py-4 text-xs text-slate-400">กำลังแข่งขัน / ยังไม่จบสาย</div>
+              <div className="py-2 text-center text-xs text-slate-500">รอผลสรุปอันดับ</div>
             )}
           </div>
         ))}
       </section>
 
-      {/* Finished Matches List */}
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 className="font-display text-base font-bold text-slate-900">
-            ผลคะแนนรายคู่ ({finished.length})
-          </h3>
-          <select
-            aria-label="กรองตามรุ่น"
-            value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-            className="min-h-[42px] px-3 rounded-xl border border-slate-200 bg-white text-sm sm:w-56"
-          >
-            <option value="">ทุกรุ่น</option>
-            {tCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+      <section className={panel + (scores ? '' : ' hidden print:block')}>
+        <h3 className={bar}>ผลรายคู่ <span className="text-[#f4cd75]">{visible.length} แมตช์</span></h3>
+        {visible.map(m => (
+          <article key={m.id} className="space-y-1 border-b border-slate-200 px-3 py-2 last:border-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <MatchNo n={m.match_no} />{catMap[m.category_id]?.name} · {m.round_label}
+            </div>
+            {[m.reg_a, m.reg_b].map((id,i) => (
+              <div key={i} className={`flex items-center gap-2 text-sm ${m.winner === id ? 'font-bold text-blue-700' : 'text-slate-600'}`}>
+                <span className="mr-auto min-w-0 break-words">{teamName(regMap[id!])}</span>
+                {m.winner === id && <Trophy aria-label="ชนะ" size={15} className="shrink-0 text-amber-600" />}
+                {m.sets?.map((set,j) => <b key={j} className="w-6 shrink-0 text-right tabular-nums">{set[i]}</b>)}
+              </div>
             ))}
-          </select>
-        </div>
-
-        {finished.length ? (
-          <div className="divide-y divide-slate-100">
-            {finished.map((m) => {
-              const winnerId = m.winner;
-              const loserId = m.winner === m.reg_a ? m.reg_b : m.reg_a;
-              return (
-                <div
-                  key={m.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <MatchNo n={m.match_no} />
-                      {catMap[m.category_id]?.name || ''} · {m.round_label}
-                    </div>
-                    <div className="text-sm font-bold text-slate-900 mt-0.5">
-                      <span className="text-emerald-700">
-                        {teamName(winnerId ? regMap[winnerId] : null)}
-                      </span>{' '}
-                      <span className="font-normal text-slate-400">ชนะ</span>{' '}
-                      <span>{teamName(loserId ? regMap[loserId] : null)}</span>
-                    </div>
-                  </div>
-                  <div className="font-mono text-sm font-bold tabular-nums text-slate-800 shrink-0">
-                    {scoreText(m) || 'ชนะบาย'}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="py-8 text-center text-sm text-slate-400">ยังไม่มีแมตช์ที่แข่งจบ</div>
-        )}
+          </article>
+        ))}
+        {!visible.length && <p className="p-6 text-center text-sm text-slate-500">{query ? 'ไม่พบผลการแข่งขัน' : 'ยังไม่มีแมตช์ที่จบแล้ว'}</p>}
       </section>
-    </div>
+    </SectionLayout>
   );
 }
 
@@ -293,16 +265,15 @@ export function RulesStaffPage() {
   const [lossPts, setLossPts] = useState(0);
   const [ptsMap, setPtsMap] = useState<Record<string, number>>({});
 
+  const [mapping, setMapping] = useState(false);
   const [ruleOpen, setRuleOpen] = useState(false);
   const [editRuleId, setEditRuleId] = useState<string | null>(null);
   const [delRuleId, setDelRuleId] = useState<string | null>(null);
 
   if (!activeTournament) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
-        ยังไม่มีรายการแข่งขัน
-      </div>
-    );
+    return <SectionLayout title="จัดการกติกา">
+      <p className={panel + ' p-8 text-center text-sm'}>ยังไม่มีรายการแข่งขัน</p>
+    </SectionLayout>;
   }
 
   const isOrganizer = state.role === 'organizer';
@@ -344,27 +315,28 @@ export function RulesStaffPage() {
     setRuleOpen(false);
   };
 
+  const showMapping = mapping && isOrganizer && tCategories.length > 0;
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">
-          จัดการกติกา · {activeTournament.name}
-        </h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          ตั้งค่ากติกาการนับคะแนนแต่ละรุ่น
-        </p>
-      </div>
-
-      {/* Rules Section */}
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
-        <h3 className="font-display text-base font-bold text-slate-900">ชุดกติกาการแข่งขัน ({tRules.length})</h3>
-        <div className="divide-y divide-slate-100">
+    <SectionLayout title="จัดการกติกา" subtitle={activeTournament.name}
+      stats={[['ชุดกติกา', tRules.length], ['รุ่นแข่งขัน', tCategories.length], ['ใช้ค่าเริ่มต้นทั้งรุ่น', tCategories.filter(c => !c.rule_group && !c.rule_ko).length]]}>
+      {isOrganizer && tCategories.length > 0 && <div className="flex gap-1 rounded-2xl bg-white p-1 shadow-sm">
+        <button className={tabStyle(!showMapping)} aria-pressed={!showMapping} onClick={() => setMapping(false)}>ชุดกติกา</button>
+        <button className={tabStyle(showMapping)} aria-pressed={showMapping} onClick={() => setMapping(true)}>กำหนดรายรุ่น</button>
+      </div>}
+      {!showMapping && isOrganizer && <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
+        <button onClick={openNewRule} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-blue-600 text-white"><Plus size={16} />เพิ่มกติกา</button>
+        <button onClick={addStandardRules} title="1 เซต / 2 ใน 3 เซต / 3 ใน 5 เซต / 2 เซต" className="rounded-xl border border-blue-200 bg-white text-blue-700">+ เพิ่มชุดมาตรฐาน</button>
+      </div>}
+      {!showMapping && <section className="grid gap-3 lg:grid-cols-2">
+          {!tRules.length && <p className="p-6 text-center text-sm">ยังไม่มีชุดกติกา</p>}
           {tRules.map((r) => (
-            <div key={r.id} className="py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-900">{r.name}</div>
-                <div className="text-xs text-slate-500">{ruleText(r)}</div>
-              </div>
+            <div key={r.id} className={panel}>
+              <h3 className={bar}><span className="min-w-0 break-words">{r.name}</span>
+                <span className="shrink-0 text-xs text-[#f4cd75]">{tCategories.filter(c => c.rule_group === r.id || c.rule_ko === r.id).length} รุ่น</span>
+              </h3>
+              <div className="flex flex-wrap items-center gap-2 p-3">
+                <b className="rounded-xl bg-blue-50 p-2 text-sm text-blue-700">{r.points} แต้ม</b>
+                <p className="min-w-[110px] flex-1 text-xs leading-relaxed text-slate-600">{ruleText(r)}</p>
               {isOrganizer && (
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" aria-label="แก้ไขกติกา" onClick={() => openEditRule(r)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-blue-50 text-blue-600">
@@ -382,71 +354,51 @@ export function RulesStaffPage() {
                   )}
                 </div>
               )}
+              </div>
             </div>
           ))}
-        </div>
-
-        {isOrganizer && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={openNewRule} className="inline-flex items-center gap-1 min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
-              <Plus className="w-4 h-4" /> เพิ่มกติกา
-            </button>
-            <button type="button" onClick={addStandardRules} className="min-h-[44px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
-              + เพิ่มชุดมาตรฐาน (1 เซต / 2 ใน 3 เซต / 3 ใน 5 เซต / 2 เซต)
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* Category Rule Mapping */}
-      {isOrganizer && tCategories.length > 0 && (
-        <section className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-slate-900">กำหนดกติกาประจำรุ่น</h3>
-          <div className="divide-y divide-slate-100">
+      </section>}
+      {showMapping && (
+        <section className="grid gap-3 lg:grid-cols-2">
             {tCategories.map((c) => {
               const b = tBrackets.find((x) => x.category_id === c.id);
               const fmt = b?.format || c.format;
               return (
                 <div
                   key={c.id}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div>
-                    <div className="text-sm font-bold text-slate-900">{c.name}</div>
-                    <div className="text-xs text-slate-500">{FORMAT_TH[fmt]}</div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:w-96">
-                    <select
+                  className={panel}>
+                  <h3 className={bar}><span className="min-w-0 break-words">{c.name}</span><span className="text-xs text-[#f4cd75]">{FORMAT_TH[fmt]}</span></h3>
+                  <div className="grid grid-cols-2 gap-2 p-3 text-xs font-semibold">
+                    <label className="grid min-w-0 gap-1">รอบกลุ่ม<select
                       disabled={fmt === 'knockout'}
                       value={c.rule_group || ''}
                       onChange={(e) => assignCategoryRule(c.id, 'group', e.target.value || null)}
-                      className="min-h-[40px] px-2.5 rounded-xl border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 text-xs"
+                      className="min-w-0 w-full min-h-[40px] px-2 rounded-xl border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 text-xs"
                     >
-                      <option value="">รอบกลุ่ม: ค่าเริ่มต้น</option>
+                      <option value="">ค่าเริ่มต้น</option>
                       {tRules.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.name}
                         </option>
                       ))}
-                    </select>
-                    <select
+                    </select></label>
+                    <label className="grid min-w-0 gap-1">น็อกเอาท์<select
                       disabled={fmt === 'group_stage' || fmt === 'round_robin' || fmt === 'league' || fmt === 'swiss'}
                       value={c.rule_ko || ''}
                       onChange={(e) => assignCategoryRule(c.id, 'ko', e.target.value || null)}
-                      className="min-h-[40px] px-2.5 rounded-xl border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 text-xs"
+                      className="min-w-0 w-full min-h-[40px] px-2 rounded-xl border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 text-xs"
                     >
-                      <option value="">น็อกเอาท์: ค่าเริ่มต้น</option>
+                      <option value="">ค่าเริ่มต้น</option>
                       {tRules.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.name}
                         </option>
                       ))}
-                    </select>
+                    </select></label>
                   </div>
                 </div>
               );
             })}
-          </div>
         </section>
       )}
 
@@ -498,7 +450,7 @@ export function RulesStaffPage() {
         </form>
       </ResponsiveSheet>
 
-    </div>
+    </SectionLayout>
   );
 }
 
@@ -506,11 +458,9 @@ export function ReportsPage() {
   const { activeTournament, tCategories, tRegistrations, tMatches, catMap, regMap } = useMatchON();
 
   if (!activeTournament) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
-        ยังไม่มีรายการแข่งขัน
-      </div>
-    );
+    return <SectionLayout title="รายงานและสถิติ">
+      <p className={panel + ' p-8 text-center text-sm'}>ยังไม่มีรายการแข่งขัน</p>
+    </SectionLayout>;
   }
 
   const activeRegs = tRegistrations.filter((r) => r.status !== 'cancelled' && r.status !== 'rejected');
@@ -562,112 +512,54 @@ export function ReportsPage() {
     ]);
   };
 
+  const collected = revenue + owedTotal > 0 ? Math.round(100 * revenue / (revenue + owedTotal)) : 0;
+  const actions = [
+    ['ผู้สมัคร CSV', exportRegistrations], ['การเงิน CSV', exportFinance],
+    ['ผลแข่ง CSV', exportResults], ['พิมพ์ / PDF', () => window.print()],
+  ] as const;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 noprint">
-        <div>
-          <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">
-            รายงานและสถิติ · {activeTournament.name}
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">สรุปยอดผู้สมัคร รายรับค่าสมัคร และส่งออก Excel/CSV</p>
+    <SectionLayout title="รายงานและสถิติ" subtitle={activeTournament.name}
+      stats={[['ทีมสมัคร', activeRegs.length], ['นักกีฬา', activeRegs.reduce((s,r) => s + peopleCount(r),0)], ['แข่งจบ', finished.length + '/' + tMatches.filter(m => m.reg_a && m.reg_b).length]]}>
+      <section className={panel}>
+        <h3 className={bar}>ค่าสมัคร <span className="text-[#f4cd75]">รับแล้ว {collected}%</span></h3>
+        <div className="p-3 sm:p-4">
+          <div className="grid grid-cols-2 divide-x divide-slate-200 text-xs">
+            <div className="pr-2">ชำระแล้ว · {paidRegs.length} ทีม
+              <b className="mt-1 block break-words text-base tabular-nums text-emerald-700 sm:text-xl">{baht(revenue)}</b>
+            </div>
+            <div className="pl-2 text-right">รอตรวจ / ค้างชำระ · {owedRegs.length} ทีม
+              <b className="mt-1 block break-words text-base tabular-nums text-amber-700 sm:text-xl">{baht(owedTotal)}</b>
+            </div>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-amber-100"><div className="h-full bg-emerald-600" style={{width: collected + '%'}} /></div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={exportRegistrations}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700"
-          >
-            <Download className="w-3.5 h-3.5" />
-            ผู้สมัคร CSV
-          </button>
-          <button
-            type="button"
-            onClick={exportFinance}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700"
-          >
-            <Download className="w-3.5 h-3.5" />
-            การเงิน CSV
-          </button>
-          <button
-            type="button"
-            onClick={exportResults}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700"
-          >
-            <Download className="w-3.5 h-3.5" />
-            ผลแข่ง CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            พิมพ์ / PDF
-          </button>
-        </div>
+      </section>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 noprint">
+        {actions.map(([label, run], i) => <button key={label} onClick={run} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-100 bg-white text-xs font-bold text-blue-700 shadow-sm hover:bg-blue-50">
+          {i === 3 ? <Printer size={16} /> : <Download size={16} />}{label}
+        </button>)}
       </div>
-
-      {/* Summary KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4">
-          <div className="text-xs text-slate-500">ทีมที่สมัครทั้งหมด</div>
-          <div className="font-display text-2xl font-bold tabular-nums text-slate-900 mt-1">
-            {activeRegs.length}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-            {activeRegs.reduce((s, r) => s + peopleCount(r), 0)} นักกีฬา
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4">
-          <div className="text-xs text-slate-500">รายรับชำระแล้ว</div>
-          <div className="font-display text-2xl font-bold tabular-nums text-emerald-700 mt-1">
-            {baht(revenue)}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">{paidRegs.length} ทีม</div>
-        </div>
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4">
-          <div className="text-xs text-slate-500">รอตรวจสอบ / ค้างชำระ</div>
-          <div className="font-display text-2xl font-bold tabular-nums text-amber-700 mt-1">
-            {baht(owedTotal)}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">{owedRegs.length} ทีม</div>
-        </div>
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4">
-          <div className="text-xs text-slate-500">แมตช์แข่งจบแล้ว</div>
-          <div className="font-display text-2xl font-bold tabular-nums text-blue-700 mt-1">
-            {finished.length}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-            จาก {tMatches.filter((m) => m.reg_a && m.reg_b).length} แมตช์
-          </div>
-        </div>
-      </div>
-
-      {/* Category Progress */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
-        <h3 className="font-display text-base font-bold text-slate-900">สถิติผู้สมัครและรายรับแยกตามรุ่น</h3>
-        <div className="space-y-3.5">
-          {tCategories.map((c) => {
-            const count = activeRegs.filter((r) => r.category_id === c.id).length;
-            const paidCount = paidRegs.filter((r) => r.category_id === c.id).length;
-            const pct = Math.min(100, Math.round((count / Math.max(1, c.max_teams)) * 100));
-            return (
-              <div key={c.id} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-900">{c.name}</span>
-                  <span className="font-mono tabular-nums text-slate-600">
-                    {count}/{c.max_teams} ทีม · ชำระแล้ว {baht(paidCount * catTotal(c))}
-                  </span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
-                </div>
+      <section className={panel}>
+        <h3 className={bar}>ยอดสมัครแยกตามรุ่น <span className="text-xs text-[#f4cd75]">{tCategories.length} รุ่น</span></h3>
+        {!tCategories.length && <p className="p-6 text-center text-sm">ยังไม่มีรุ่นแข่งขัน</p>}
+        <div className="grid md:grid-cols-2">
+          {tCategories.map(c => {
+            const count = activeRegs.filter(r => r.category_id === c.id).length;
+            const paid = paidRegs.filter(r => r.category_id === c.id).length;
+            const pct = Math.min(100, Math.round(count * 100 / Math.max(1,c.max_teams)));
+            return <article key={c.id} className="min-w-0 space-y-2 border-b border-slate-100 p-3 md:border-r">
+              <div className="flex items-center justify-between gap-2 text-sm font-bold">
+                <span className="min-w-0 break-words">{c.name}</span><span className="shrink-0 text-blue-700">{count}/{c.max_teams} ทีม</span>
               </div>
-            );
+              <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600" style={{width: pct + '%'}} /></div>
+              <div className="flex flex-wrap justify-between gap-1 text-xs text-slate-600">
+                <span>ชำระแล้ว {paid} ทีม · ค้าง {count - paid} ทีม</span><b className="text-emerald-700">{baht(paid * catTotal(c))}</b>
+              </div>
+            </article>;
           })}
         </div>
-      </div>
-    </div>
+      </section>
+    </SectionLayout>
   );
 }
 
