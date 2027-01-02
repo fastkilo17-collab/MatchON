@@ -1,11 +1,12 @@
 import React, { useId, useState } from 'react';
 import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 
-export function MatchFilters({ query, setQuery, placeholder, active, children }: {
+export function MatchFilters({ query, setQuery, placeholder, active, compact = false, children }: {
   query: string;
   setQuery: (value: string) => void;
   placeholder: string;
   active: boolean;
+  compact?: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -29,7 +30,7 @@ export function MatchFilters({ query, setQuery, placeholder, active, children }:
           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
-      <div id={id} hidden={!open} className="mt-3 space-y-3">{children}</div>
+      <div id={id} hidden={!open} className={compact ? 'mt-1.5 space-y-1.5' : 'mt-3 space-y-3'}>{children}</div>
     </div>
   );
 }

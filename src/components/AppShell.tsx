@@ -366,7 +366,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Page Container */}
         <main className={`flex-1 w-full max-w-7xl mx-auto md:px-8 pb-24 md:pb-10 ${courtView ? 'bg-[#edf2fa] px-2.5 md:pt-6' : 'px-4 sm:px-6 pt-4 sm:pt-6'}`}>
           {pageTitle && !(athleteView && activeTournament && !athleteSummary) && (
-            <div className={`-mx-4 -mt-4 overflow-hidden px-2.5 sm:-mx-6 sm:-mt-6 md:mx-0 md:mt-0 noprint ${athleteSummary ? 'md:rounded-t-2xl' : 'mb-4 md:rounded-2xl'}`}>
+            <div className={`-mx-4 -mt-4 overflow-hidden px-2.5 sm:-mx-6 sm:-mt-6 md:mx-0 md:mt-0 noprint ${athleteSummary ? 'md:rounded-t-2xl' : route === 'schedule' ? 'mb-2.5 md:rounded-2xl' : 'mb-4 md:rounded-2xl'}`}>
               {route === 'brackets' ? <BracketBanner manager={state.role === 'organizer' && can('bracket')} /> : <CourtTitle title={pageTitle} />}
             </div>
           )}

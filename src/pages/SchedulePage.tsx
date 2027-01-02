@@ -182,9 +182,9 @@ export function SchedulePage() {
     });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-2.5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
+      <div className={`${isManager ? 'flex' : 'hidden print:flex'} flex-col sm:flex-row sm:items-center justify-end gap-3`}>
         <h2 className="hidden print:block font-display text-xl font-bold text-slate-900">ตารางการแข่งขัน</h2>
 
         {isManager && (
@@ -234,7 +234,7 @@ export function SchedulePage() {
         </div>
       )}
 
-      <MatchFilters query={query} setQuery={setQuery}
+      <MatchFilters compact query={query} setQuery={setQuery}
         placeholder="ค้นหาชื่อนักกีฬา รุ่น หรือ #แมตช์..."
         active={!!catFilter || statusFilter !== 'all'}>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 bg-slate-200/70 rounded-2xl" aria-label="กรองตามรุ่น">
