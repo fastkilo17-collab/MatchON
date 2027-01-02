@@ -40,13 +40,13 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
           // "#3" ท้ายชื่อ แสดงเป็นตัวเอียงสีฟ้า
           const parts = t.name.split(/(#\d+)/);
           return (
-            <div key={t.id} className="relative shrink-0 w-full sm:min-h-[340px] flex" aria-hidden={k !== cur}>
+            <div key={t.id} className="relative shrink-0 w-full sm:min-h-[260px] flex" aria-hidden={k !== cur}>
               {img && <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />}
               <div className="absolute inset-0 bg-gradient-to-r from-[#061a42]/95 via-[#061a42]/70 via-55% to-[#061a42]/10" />
               <button type="button" tabIndex={k === cur ? 0 : -1} onClick={() => onOpen(t)} aria-label={`เปิดรายการ ${t.name}`} className="absolute inset-0 w-full" />
-              <div className="relative pointer-events-none flex flex-col justify-center gap-2 px-3 min-[360px]:px-5 pt-3.5 pb-6 sm:p-8 w-full text-white">
+              <div className="relative pointer-events-none flex flex-col justify-center gap-1.5 px-3 min-[360px]:px-5 pt-3 pb-6 sm:p-6 w-full text-white">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium"><Trophy className="w-4 h-4 text-amber-300" /> รายการแนะนำ</div>
-                <div className="mt-2 min-h-[3.4375rem] sm:min-h-[5rem] flex flex-col justify-end">
+                <div className="flex flex-col justify-end">
                 <h3 className="max-w-[82%] font-display text-[1.375rem] sm:text-[2rem] font-extrabold leading-tight line-clamp-3 drop-shadow">
                   {parts.map((p, x) => (/^#\d+$/.test(p) ? <em key={x} className="text-sky-300">{p}</em> : p))}
                 </h3>
@@ -88,9 +88,9 @@ function LiveCards({ open, scrollOnOpen, items, onGo }: { open: boolean; scrollO
   }, [open, scrollOnOpen]);
   const many = items.length > 1;
   return (
-    <div ref={ref} inert={!open} className={`-mx-4 sm:mx-0 scroll-mb-24 grid transition-[grid-template-rows,opacity,margin] duration-500 ease-in-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 !mt-0'}`}>
+    <div ref={ref} inert={!open} className={`-mx-4 sm:mx-0 scroll-mb-24 grid transition-[grid-template-rows,opacity,margin] duration-500 ease-in-out motion-reduce:transition-none ${open ? 'mt-2 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 mt-0'}`}>
     <div className="min-h-0 overflow-hidden">
-    <section className="space-y-2.5 px-4 py-4 bg-red-50 border-y border-red-200 sm:border sm:rounded-3xl" aria-label="กำลังแข่งขัน">
+    <section className="space-y-1.5 px-4 py-2 bg-red-50 border-y border-red-200 sm:border sm:rounded-3xl" aria-label="กำลังแข่งขัน">
       <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
         <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" /> กำลังแข่งขัน
       </h3>
@@ -203,13 +203,13 @@ export function SiteHomePage() {
   ];
 
   return (
-    <div className="space-y-4 pb-6">
-      <div className="space-y-4">
+    <div className="-mt-1.5 space-y-2.5 sm:-mt-3">
+      <div>
         {/* Recommended */}
         {recommended.length > 0 && <Slideshow items={recommended} onOpen={openT} />}
 
         {/* ปุ่มลัด */}
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className={`grid grid-cols-3 gap-2 ${recommended.length ? 'mt-2.5' : ''}`}>
           <button type="button" onClick={() => navigate('tournaments')} className="w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700">
             <Search className="w-5 h-5" /> ดูรายการแข่งขัน
           </button>
@@ -231,9 +231,9 @@ export function SiteHomePage() {
       </div>
 
       {/* Stats */}
-      <section className="flex items-center justify-between gap-2 rounded-2xl bg-slate-900 text-white px-4 py-3 sm:px-8 overflow-hidden">
+      <section className="flex items-center justify-between gap-2 rounded-2xl bg-slate-900 text-white px-3 py-2 sm:px-8 overflow-hidden">
         {stats.map(([l, v, c]) => (
-          <div key={l} className="flex items-baseline gap-1.5 whitespace-nowrap">
+          <div key={l} className="flex flex-col items-center gap-0 whitespace-nowrap min-[420px]:flex-row min-[420px]:items-baseline min-[420px]:gap-1">
             <span className={`font-display text-lg sm:text-2xl font-extrabold tabular-nums ${c}`}>{v}</span>
             <span className="text-[11px] sm:text-sm text-slate-300">{l}</span>
           </div>
@@ -243,7 +243,7 @@ export function SiteHomePage() {
       <PosterStrip />
 
       {/* Tournaments */}
-      <section className="space-y-4">
+      <section className="space-y-2">
         <div className="flex items-end justify-between gap-3">
           <div>
             <h3 className="font-display text-xl font-bold text-slate-900">รายการที่จัดแข่งขัน</h3>
@@ -254,12 +254,12 @@ export function SiteHomePage() {
           </button>
         </div>
         {featured.length ? (
-          <div className="-mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
+          <div className="-mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
             {featured.map((t) => {
               return (
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[86%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
                   <PosterHeader t={t} statusOnTop />
-                  <div className="px-4 pt-3 pb-2 space-y-2.5 flex-1">
+                  <div className="px-4 pt-2 pb-1.5 space-y-1.5 flex-1">
                     <CatLine t={t} onManage={state.role === 'organizer' && can('cat_manage', t.id) ? () => { setActiveTid(t.id); navigate('cats'); } : undefined} />
                     <RegMeter t={t} />
                   </div>
@@ -273,9 +273,9 @@ export function SiteHomePage() {
         )}
       </section>
 
-      <div className="-mx-4 px-4 pt-5 pb-6 space-y-6 bg-zinc-800 sm:mx-0 sm:rounded-3xl">
+      <div className="-mx-4 px-4 py-3 space-y-3 bg-zinc-800 sm:mx-0 sm:rounded-3xl">
       {/* Hero */}
-      <section className="relative isolate overflow-hidden rounded-3xl border-2 border-blue-300 bg-gradient-to-br from-blue-600 via-blue-700 to-blue-950 text-white shadow-lg px-4 py-7 text-center sm:px-12 sm:py-14">
+      <section className="relative isolate overflow-hidden rounded-3xl border-2 border-blue-300 bg-gradient-to-br from-blue-600 via-blue-700 to-blue-950 text-white shadow-lg px-4 py-4 text-center sm:px-10 sm:py-7">
         <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-5" style={{
           backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
           backgroundSize: '44px 44px',
@@ -284,21 +284,21 @@ export function SiteHomePage() {
           จัดการและติดตามการ<br />แข่งขันแบดมินตัน<br />
           <span className="text-blue-100">แบบเรียลไทม์</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-xl text-balance text-[13px] leading-relaxed text-white/90 sm:text-lg">
+        <p className="mx-auto mt-2 max-w-xl text-balance text-[13px] leading-relaxed text-white/90 sm:text-lg">
           รวมทุกรายการแข่งขัน ตารางลงคอร์ต สายการแข่งขัน และสกอร์บอร์ดสดไว้ในที่เดียว ใช้งานง่ายสบายตาทั้งบนมือถือผู้เล่นและจอทีวีหน้าสนาม
         </p>
       </section>
 
       {/* Features */}
-      <section className="space-y-5">
-        <div className="space-y-2 text-center">
+      <section className="space-y-3">
+        <div className="space-y-1 text-center">
           <p className="font-display text-xs font-bold tracking-widest text-blue-200 sm:text-sm">WHY MATCHON</p>
           <h3 className="font-display text-[clamp(17px,5.4vw,32px)] font-extrabold tracking-tight text-white">ออกแบบเพื่อสนามแบดมินตันจริง</h3>
           <p className="mx-auto max-w-xl text-balance text-[13px] leading-relaxed text-zinc-200 sm:text-base">ลดความวุ่นวายหน้าเคาน์เตอร์ เพิ่มความสนุกและชัดเจนให้ผู้เล่นทุกคน</p>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           {FEATURES.map((f) => (
-            <div key={f.title} className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 space-y-2.5 [overflow-wrap:anywhere]">
+            <div key={f.title} className="rounded-2xl bg-white border border-slate-200 p-3 sm:p-4 space-y-1.5 [overflow-wrap:anywhere]">
               <span className="w-10 h-10 grid place-items-center rounded-xl bg-slate-100 text-slate-700"><f.icon className="w-5 h-5" /></span>
               <div className="font-bold text-slate-900 text-sm">{f.title}</div>
               <p className="text-xs text-slate-500 leading-relaxed">{f.desc}</p>
@@ -308,18 +308,18 @@ export function SiteHomePage() {
       </section>
 
       {/* CTA / footer */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+      <section className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
         <h3 className="font-display text-lg font-bold leading-relaxed text-slate-900 sm:text-2xl">พร้อมจัดทัวร์นาเมนต์ครั้งต่อไปของคุณแล้วหรือยัง?</h3>
         <p className="mt-2 text-sm leading-relaxed text-slate-500 sm:text-base">เริ่มต้นสร้างรายการแข่ง เปิดรับสมัคร และใช้ระบบสกอร์สดได้ในไม่กี่นาที</p>
         <button type="button" disabled={loggingIn} onClick={startCreate}
-          className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#155dfc] px-3 py-3 font-display font-bold text-white transition-colors hover:bg-[#1447e6]"
+          className="mt-3 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#155dfc] px-3 py-3 font-display font-bold text-white transition-colors hover:bg-[#1447e6]"
         >
           {loggingIn ? 'กำลังเข้าสู่ระบบ LINE…' : 'สร้างทัวร์นาเมนต์ฟรี'} <ArrowRight className="h-5 w-5" />
         </button>
         {!canCreate && <p className="mt-2 text-center text-xs text-slate-600">เข้าสู่ระบบด้วย LINE ก่อนสร้างรายการ</p>}
       </section>
 
-      <section className="py-2">
+      <section className="py-1">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="hidden sm:block bg-white p-2 rounded-xl shrink-0"><QrCodeSvg value={ADMIN_CONTACT_URL} size={104} /></div>
           <div className="text-xs text-zinc-200">ติดต่อ admin<span className="hidden sm:inline"> · สแกน QR หรือกดไอคอนด้านล่าง</span></div>
