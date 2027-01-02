@@ -96,20 +96,20 @@ export function PosterStrip() {
   const top = items.slice(0, 10);
   return (
     <HomeSection kind="posters" count={items.length} onAll={() => navigate('posters')}>
-      <div ref={strip} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} className="flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+      <div ref={strip} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
         {top.map((p) => (
-          <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative snap-start shrink-0 w-[calc((100%-1rem)/3)] sm:w-40 aspect-[3/4] rounded-xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-left">
+          <button key={p.key} type="button" onClick={() => setOpen(p)} aria-label={p.title || 'โปสเตอร์'} className="relative snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 border border-slate-200 shadow-sm text-center">
             <img src={p.poster} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
             {p.images.length > 1 && <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5">{p.images.length} รูป</span>}
-            {p.category && <span className="hidden sm:block absolute left-1.5 top-1.5"><CatChip name={p.category} small /></span>}
-            <div className="hidden sm:block absolute inset-x-0 bottom-0 pt-14 pb-2.5 px-2.5 bg-gradient-to-t from-black/95 via-black/70 to-transparent">
+            {p.category && <span className="absolute left-1.5 top-1.5"><CatChip name={p.category} small /></span>}
+            <div className="absolute inset-x-0 bottom-0 text-center pt-14 pb-2.5 px-2.5 bg-gradient-to-t from-black/95 via-black/70 to-transparent">
               {p.start && <div className="text-[11px] font-extrabold text-amber-300 tabular-nums [text-shadow:0_2px_6px_rgba(0,0,0,1),0_0_3px_rgba(0,0,0,1),0_1px_2px_rgba(0,0,0,1)]">{fmtRange(p.start, p.end)}</div>}
               {p.title && <div className="text-xs font-semibold text-white leading-tight line-clamp-2">{p.title}</div>}
               {venueLine(p.venue, p.province) && <div className="text-[10px] text-white/80 mt-0.5 line-clamp-1">{venueLine(p.venue, p.province)}</div>}
             </div>
           </button>
         ))}
-        <button type="button" onClick={() => navigate('posters')} className="snap-start shrink-0 w-[calc((100%-1rem)/3)] sm:w-40 aspect-[3/4] rounded-xl border-2 border-dashed border-slate-300 grid place-items-center text-slate-500 text-sm font-bold">ดูทั้งหมด<br />→</button>
+        <button type="button" onClick={() => navigate('posters')} className="snap-start shrink-0 w-40 sm:w-48 aspect-[3/4] rounded-2xl border-2 border-dashed border-slate-300 grid place-items-center text-slate-500 text-sm font-bold">ดูทั้งหมด<br />→</button>
       </div>
       <PosterDetail item={open} onClose={() => setOpen(null)} />
     </HomeSection>

@@ -210,25 +210,7 @@ export function SiteHomePage() {
         {/* Recommended */}
         {recommended.length > 0 && <Slideshow items={recommended} onOpen={openT} />}
 
-        {/* ปุ่มลัด */}
-        <div className={`grid grid-cols-3 gap-2 ${recommended.length ? 'mt-2.5' : ''}`}>
-          <button type="button" onClick={() => navigate('tournaments')} className="w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700">
-            <Search className="w-5 h-5" /> ดูรายการแข่งขัน
-          </button>
-          <button type="button" onClick={() => navigate('ranking')} className="w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
-            <Trophy className="w-5 h-5 text-amber-500" /> อันดับนักกีฬา
-          </button>
-          <div className="relative">
-            <button type="button" onClick={() => { setLiveManual(true); setLiveOpen((v) => !v); }} aria-expanded={liveOpen} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
-              <Radio className="w-5 h-5 text-red-500" /> กำลังแข่ง
-              {liveTours.length > 0 && (
-                <span aria-label={`${liveTours.length} รายการกำลังแข่ง`} className="absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white tabular-nums shadow">{liveTours.length}</span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <section aria-label="สถิติการแข่งขัน" className="mt-3 grid grid-cols-4 divide-x divide-white/25 rounded-2xl bg-[#071e39] py-2 text-white">
+        <section aria-label="สถิติการแข่งขัน" className={`grid grid-cols-4 divide-x divide-white/25 rounded-2xl bg-[#071e39] py-2 text-white ${recommended.length ? 'mt-3' : ''}`}>
           {stats.map(([l, v, c]) => (
             <div key={l} className="flex flex-col items-center justify-center">
               <span className={`font-display text-xl sm:text-2xl font-extrabold tabular-nums ${c}`}>{v}</span>
@@ -246,6 +228,25 @@ export function SiteHomePage() {
             <span className="text-xs sm:text-sm text-[#e2e8f0]">แมตช์สด</span>
           </button>
         </section>
+
+        {/* ปุ่มลัด */}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <button type="button" onClick={() => navigate('tournaments')} className="w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700">
+            <Search className="w-5 h-5" /> ดูรายการแข่งขัน
+          </button>
+          <button type="button" onClick={() => navigate('ranking')} className="w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
+            <Trophy className="w-5 h-5 text-amber-500" /> อันดับนักกีฬา
+          </button>
+          <div className="relative">
+            <button type="button" onClick={() => { setLiveManual(true); setLiveOpen((v) => !v); }} aria-expanded={liveOpen} className="relative w-full h-full flex flex-col items-center justify-center gap-1 min-h-[60px] px-1.5 rounded-2xl font-bold text-xs text-center shadow-md transition-colors bg-white border border-slate-200 text-slate-800 hover:border-blue-300">
+              <Radio className="w-5 h-5 text-red-500" /> กำลังแข่ง
+              {liveTours.length > 0 && (
+                <span aria-label={`${liveTours.length} รายการกำลังแข่ง`} className="absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white tabular-nums shadow">{liveTours.length}</span>
+              )}
+            </button>
+          </div>
+        </div>
+
         <LiveCards open={liveOpen} scrollOnOpen={liveManual} items={liveTours}
           onAll={() => navigate('tournaments', { filter: 'live' })}
           onGo={(t, route) => navigate(route, { regTid: t.id })} />
@@ -257,8 +258,7 @@ export function SiteHomePage() {
         <HomeSection key={filter} kind={filter} count={items.length} onAll={() => navigate('tournaments', { filter })}>
           <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
             {items.slice(0, 6).map((t) => {
-              if (filter === 'finished' || filter === 'open') {
-                const registration = filter === 'open';
+              if (filter === 'finished') {
                 const poster = t.posters?.[0] || t.poster;
                 return (
                   <article key={t.id} className="flex shrink-0 snap-start w-full sm:w-[340px] lg:w-[calc((100%-1.5rem)/3)] items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
@@ -271,18 +271,15 @@ export function SiteHomePage() {
                         <span className="mt-0.5 block text-xs leading-4 text-slate-600">{fmtRange(t.start_date, t.end_date)}</span>
                       </span>
                     </button>
-                    {registration ? (
-                      <button type="button" aria-label={`สมัครแข่งขัน ${t.name}`} onClick={() => navigate('register', { regTid: t.id })}
-                        className="min-h-11 shrink-0 rounded-xl bg-green-700 px-4 text-sm font-bold text-white hover:bg-green-800">สมัคร</button>
-                    ) : <button type="button" aria-label={`ดูผลการแข่งขัน ${t.name}`} onClick={() => navigate('results', { regTid: t.id })}
+                    <button type="button" aria-label={`ดูผลการแข่งขัน ${t.name}`} onClick={() => navigate('results', { regTid: t.id })}
                       className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-[#071e39] px-3 text-xs font-bold text-white hover:bg-blue-800">
                       <Trophy size={14} className="text-amber-300" /> ดูผล
-                    </button>}
+                    </button>
                   </article>
                 );
               }
               return (
-                <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[86%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
+                <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[90%] sm:w-[340px] lg:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
                   <PosterHeader t={t} statusOnTop />
                   <div className="px-4 pt-2 pb-1.5 space-y-1.5 flex-1">
                     <CatLine t={t} onManage={state.role === 'organizer' && can('cat_manage', t.id) ? () => { setActiveTid(t.id); navigate('cats'); } : undefined} />
