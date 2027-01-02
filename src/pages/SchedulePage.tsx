@@ -308,13 +308,13 @@ export function SchedulePage() {
               </div>
             );
             return days.map((d) => (
-              <section key={d.key} className="space-y-1.5">
+              <section key={d.key} className="overflow-hidden rounded-xl">
                 <h3 className="text-sm font-bold text-white print:text-black">
                   <button
                     type="button"
                     disabled={!multi}
                     onClick={() => setOpenDays((o) => ({ ...o, [d.key]: !isOpen(d.key) }))}
-                    className="w-full rounded-xl bg-[#061d39] px-3 min-h-11 print:bg-white flex items-center justify-between gap-2 text-left"
+                    className="w-full bg-[#061d39] px-3 min-h-11 print:bg-white flex items-center justify-between gap-2 text-left"
                     aria-expanded={isOpen(d.key)}
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
@@ -329,7 +329,7 @@ export function SchedulePage() {
                   </button>
                 </h3>
                 {isOpen(d.key) && (
-                <div className="bg-white border border-slate-200/80 rounded-2xl divide-y divide-slate-300 border-slate-300 overflow-hidden">
+                <div className="bg-white rounded-b-xl border border-t-0 border-slate-300 divide-y divide-slate-300 overflow-hidden">
                   {d.items.map((m) => {
                     const ra = m.reg_a ? regMap[m.reg_a] : null;
                     const rb = m.reg_b ? regMap[m.reg_b] : null;
