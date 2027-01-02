@@ -1,3 +1,4 @@
+import { HomeSection } from '../components/HomeSection';
 import React from 'react';
 import { Activity, ArrowRight, CalendarDays, MapPin, Radio, Trophy, Smartphone, Network, Search } from 'lucide-react';
 import { useMatchON } from '../context/MatchONContext';
@@ -75,7 +76,7 @@ function Slideshow({ items, onOpen }: { items: Tournament[]; onOpen: (t: Tournam
 }
 
 /** การ์ดรายการกำลังแข่ง (หลายรายการ = ปัดเลื่อนสไลด์) */
-function LiveCards({ open, scrollOnOpen, items, onGo }: { open: boolean; scrollOnOpen: boolean; items: Tournament[]; onGo: (t: Tournament, route: 'schedule' | 'live') => void }) {
+function LiveCards({ open, scrollOnOpen, items, onGo, onAll }: { onAll: () => void; open: boolean; scrollOnOpen: boolean; items: Tournament[]; onGo: (t: Tournament, route: 'schedule' | 'live') => void }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const wasOpen = React.useRef(open);
   React.useEffect(() => {
@@ -88,18 +89,15 @@ function LiveCards({ open, scrollOnOpen, items, onGo }: { open: boolean; scrollO
   }, [open, scrollOnOpen]);
   const many = items.length > 1;
   return (
-    <div ref={ref} inert={!open} className={`-mx-4 sm:mx-0 scroll-mb-24 grid transition-[grid-template-rows,opacity,margin] duration-500 ease-in-out motion-reduce:transition-none ${open ? 'mt-2 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 mt-0'}`}>
-    <div className="min-h-0 overflow-hidden">
-    <section className="space-y-1.5 px-4 py-2 bg-red-50 border-y border-red-200 sm:border sm:rounded-3xl" aria-label="กำลังแข่งขัน">
-      <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
-        <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" /> กำลังแข่งขัน
-      </h3>
+    <div ref={ref} inert={!open} className={`scroll-mb-24 grid transition-[grid-template-rows,opacity,margin] duration-500 ease-in-out motion-reduce:transition-none ${open ? 'mt-3 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 mt-0'}`}>
+    <div className="min-h-0 overflow-hidden rounded-2xl shadow-sm ring-1 ring-[#e2e8f0]">
+    <HomeSection kind="live" count={items.length} onAll={onAll}>
       {items.length ? (
-        <div className="-mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
           {items.map((t) => {
             const img = t.posters?.[0] || t.poster;
             return (
-              <article key={t.id} className={`shrink-0 snap-start ${many ? 'w-[88%] sm:w-[360px]' : 'w-full sm:w-[420px]'} rounded-2xl bg-white border border-slate-200 p-2 shadow-sm flex flex-col`}>
+              <article key={t.id} className={`shrink-0 snap-start ${many ? 'w-[88%] sm:w-[360px]' : 'w-full sm:w-[420px]'} flex flex-col`}>
                 <div className="relative min-h-[10rem] mb-2 overflow-hidden rounded-xl flex flex-col justify-end bg-gradient-to-br from-blue-600 to-blue-800">
                   {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 via-50% to-transparent" />
@@ -131,7 +129,7 @@ function LiveCards({ open, scrollOnOpen, items, onGo }: { open: boolean; scrollO
       ) : (
         <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-sm text-slate-500">วันนี้ไม่มีรายการแข่ง</div>
       )}
-    </section>
+    </HomeSection>
     </div>
     </div>
   );
@@ -175,10 +173,10 @@ export function SiteHomePage() {
   const stage = (t: Tournament) => tourStage(t, state.matches);
   const sorted = ts.filter((t) => !t.archived_at && t.status !== 'draft').sort(byNearestDate);
   const groups = [
-    { title: 'เปิดรับสมัคร', filter: 'open', items: sorted.filter(t => stage(t) === 'open') },
-    { title: 'เร็ว ๆ นี้', filter: 'soon', items: sorted.filter(t => stage(t) === 'soon') },
-    { title: 'ปิดรับสมัครและประกาศสาย', filter: 'all', items: sorted.filter(t => ['closed','announced'].includes(stage(t))) },
-    { title: 'รายการที่ผ่านมา', compact: true, filter: 'all', items: ts.filter(t => t.status !== 'draft' && (t.archived_at || stage(t) === 'finished')).sort((a,b) => (b.start_date || '').localeCompare(a.start_date || '')) },
+    { filter: 'open' as const, items: sorted.filter(t => stage(t) === 'open') },
+    { filter: 'soon' as const, items: sorted.filter(t => stage(t) === 'soon') },
+    { filter: 'closed' as const, items: sorted.filter(t => ['closed','announced'].includes(stage(t))) },
+    { filter: 'finished' as const, items: ts.filter(t => t.status !== 'draft' && (t.archived_at || stage(t) === 'finished')).sort((a,b) => (b.start_date || '').localeCompare(a.start_date || '')) },
   ];
   // รายการแนะนำ: เฉพาะรายการที่ผู้ดูแลเว็บติดดาวไว้
   const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -204,11 +202,10 @@ export function SiteHomePage() {
     ['รายการ', ts.length, 'text-white'],
     ['ทีมสมัคร', summarized ? ts.reduce((n, t) => n + t.summary!.teams, 0) : regs.length, 'text-white'],
     ['แมตช์', summarized ? ts.reduce((n, t) => n + t.summary!.total, 0) : matches.length, 'text-white'],
-    ['กำลังแข่ง', liveNow, 'text-red-400'],
   ];
 
   return (
-    <div className="-mt-1.5 space-y-2.5 sm:-mt-3">
+    <div className="-mt-1.5 space-y-3 sm:-mt-3 -mx-1.5 sm:mx-0">
       <div>
         {/* Recommended */}
         {recommended.length > 0 && <Slideshow items={recommended} onOpen={openT} />}
@@ -231,37 +228,40 @@ export function SiteHomePage() {
           </div>
         </div>
 
-        {/* กางอัตโนมัติเฉพาะเมื่อมีรายการกำลังแข่ง กด "กำลังแข่ง" เพื่อพับหรือกาง */}
-        <LiveCards open={liveOpen} scrollOnOpen={liveManual} items={liveTours} onGo={(t, route) => { setActiveTid(t.id); navigate(route); }} />
+        <section aria-label="สถิติการแข่งขัน" className="mt-3 grid grid-cols-4 divide-x divide-white/25 rounded-2xl bg-[#071e39] py-2 text-white">
+          {stats.map(([l, v, c]) => (
+            <div key={l} className="flex flex-col items-center justify-center">
+              <span className={`font-display text-xl sm:text-2xl font-extrabold tabular-nums ${c}`}>{v}</span>
+              <span className="text-xs sm:text-sm text-[#e2e8f0]">{l}</span>
+            </div>
+          ))}
+          <button type="button" disabled={!liveNow} onClick={() => {
+            const playing = liveTours.filter(t => t.summary?.live || matches.some(m => m.tournament_id === t.id && m.status === 'live'));
+            if (playing.length === 1) navigate('live', { regTid: playing[0].id });
+            else navigate('tournaments', { filter: 'live' });
+          }} className="flex flex-col items-center justify-center enabled:hover:bg-white/10">
+            <span className="flex items-center gap-1.5 text-red-400 font-display text-xl sm:text-2xl font-extrabold tabular-nums">
+              {liveNow > 0 && <span className="size-2 rounded-full bg-current motion-safe:animate-pulse" />}{liveNow}
+            </span>
+            <span className="text-xs sm:text-sm text-[#e2e8f0]">แมตช์สด</span>
+          </button>
+        </section>
+        <LiveCards open={liveOpen} scrollOnOpen={liveManual} items={liveTours}
+          onAll={() => navigate('tournaments', { filter: 'live' })}
+          onGo={(t, route) => navigate(route, { regTid: t.id })} />
       </div>
-
-      {/* Stats */}
-      <section className="flex items-center justify-between gap-2 rounded-2xl bg-slate-900 text-white px-3 py-2 sm:px-8 overflow-hidden">
-        {stats.map(([l, v, c]) => (
-          <div key={l} className="flex flex-col items-center gap-0 whitespace-nowrap min-[420px]:flex-row min-[420px]:items-baseline min-[420px]:gap-1">
-            <span className={`font-display text-lg sm:text-2xl font-extrabold tabular-nums ${c}`}>{v}</span>
-            <span className="text-[11px] sm:text-sm text-slate-300">{l}</span>
-          </div>
-        ))}
-      </section>
 
       <PosterStrip />
 
-      {groups.filter(g => g.items.length).map(({ title, filter, items, compact }) => (
-      <section key={title} className="space-y-2">
-        <div className="flex items-end justify-between gap-3">
-          <h3 className="font-display text-xl font-bold text-slate-900">{title}</h3>
-          <button type="button" onClick={() => navigate('tournaments', { filter })} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px]">
-            ดูทั้งหมด <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
-          <div className="-mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+      {groups.filter(g => g.items.length).map(({ filter, items }) => (
+        <HomeSection key={filter} kind={filter} count={items.length} onAll={() => navigate('tournaments', { filter })}>
+          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
             {items.slice(0, 6).map((t) => {
-              if (compact) {
+              if (filter === 'finished' || filter === 'open') {
+                const registration = filter === 'open';
                 const poster = t.posters?.[0] || t.poster;
                 return (
-                  <article key={t.id} className="flex shrink-0 snap-start w-[90%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
+                  <article key={t.id} className="flex shrink-0 snap-start w-full sm:w-[340px] lg:w-[calc((100%-1.5rem)/3)] items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
                     <button type="button" onClick={() => openT(t)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                       <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#071e39] text-amber-300 lg:size-14">
                         {poster ? <img src={poster} alt="" loading="lazy" className="size-full object-cover" /> : <Trophy size={22} />}
@@ -271,10 +271,13 @@ export function SiteHomePage() {
                         <span className="mt-0.5 block text-xs leading-4 text-slate-600">{fmtRange(t.start_date, t.end_date)}</span>
                       </span>
                     </button>
-                    <button type="button" aria-label={`ดูผลการแข่งขัน ${t.name}`} onClick={() => navigate('results', { regTid: t.id })}
+                    {registration ? (
+                      <button type="button" aria-label={`สมัครแข่งขัน ${t.name}`} onClick={() => navigate('register', { regTid: t.id })}
+                        className="min-h-11 shrink-0 rounded-xl bg-green-700 px-4 text-sm font-bold text-white hover:bg-green-800">สมัคร</button>
+                    ) : <button type="button" aria-label={`ดูผลการแข่งขัน ${t.name}`} onClick={() => navigate('results', { regTid: t.id })}
                       className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-[#071e39] px-3 text-xs font-bold text-white hover:bg-blue-800">
                       <Trophy size={14} className="text-amber-300" /> ดูผล
-                    </button>
+                    </button>}
                   </article>
                 );
               }
@@ -290,10 +293,10 @@ export function SiteHomePage() {
               );
             })}
           </div>
-      </section>
+        </HomeSection>
       ))}
 
-      <div className="-mx-4 px-4 py-3 space-y-3 bg-zinc-800 sm:mx-0 sm:rounded-3xl">
+      <div className="-mx-2.5 px-4 py-3 space-y-3 bg-zinc-800 sm:mx-0 sm:rounded-3xl">
       {/* Hero */}
       <section className="relative isolate overflow-hidden rounded-3xl border-2 border-blue-300 bg-gradient-to-br from-blue-600 via-blue-700 to-blue-950 text-white shadow-lg px-4 py-4 text-center sm:px-10 sm:py-7">
         <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-5" style={{

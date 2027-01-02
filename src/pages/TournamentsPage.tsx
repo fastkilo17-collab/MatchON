@@ -143,8 +143,14 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const archive = mode === 'list' && stFilter === 'archive';
   const currentList = mode === 'list' ? state.tournaments.filter((t) => !t.archived_at) : myList;
   const archivedList = mode === 'list' ? state.tournaments.filter((t) => t.archived_at) : [];
-  const baseList = [...(archive ? archivedList : currentList)].sort(byNearestDate);
-  const statusFilters: [StatusFilter, string][] = [['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['soon', 'เร็ว ๆ นี้'], ['closed', 'ปิดรับสมัคร'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']];
+  const past = mode === 'list' && stFilter === 'finished';
+  const baseList = [...(archive ? archivedList : past ? state.tournaments : currentList)].sort(byNearestDate);
+  const inGroup = (t: Tournament, key: StatusFilter) => {
+    const stage = tourStage(t, state.matches);
+    return stage === key || (key === 'closed' && stage === 'announced') ||
+      (key === 'finished' && !!t.archived_at && t.status !== 'draft');
+  };
+  const statusFilters: [StatusFilter, string][] = [['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['soon', 'เร็ว ๆ นี้'], ['closed', 'ปิดรับสมัคร / ประกาศสาย'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']];
   if (mode === 'list') statusFilters.push(['archive', 'คลังย้อนหลัง']);
   const changeStatus = (k: StatusFilter) => {
     if (archive !== (k === 'archive')) { setQ(''); setMon(''); setProv(''); }
@@ -152,7 +158,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     setPage(0);
   };
   React.useEffect(() => {
-    if (mode !== 'list' || !['soon','open','finished','closed'].includes(routeParam || '')) return;
+    if (mode !== 'list' || !['soon','open','finished','closed','live'].includes(routeParam || '')) return;
     setQ(''); setMon(''); setProv(''); setPage(0);
     setStFilter(routeParam as StatusFilter);
   }, [mode, routeParam]);
@@ -160,7 +166,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const provs = [...new Set(baseList.map((t) => t.province || '').filter(Boolean))].sort();
   const shownTournaments = baseList.filter((t) => {
     if (mon && !(t.start_date && monthKey(t.start_date) === mon)) return false;
-    if (!archive && stFilter !== 'all' && tourStage(t, state.matches) !== stFilter) return false;
+    if (!archive && stFilter !== 'all' && !inGroup(t, stFilter)) return false;
     if (prov && t.province !== prov) return false;
     const kw = q.trim().toLowerCase();
     if (kw && !`${t.name} ${t.venue || ''} ${t.province || ''} ${t.description || ''} ${t.organizer_name || ''}`.toLowerCase().includes(kw)) return false;
@@ -532,7 +538,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           <div ref={stripRef} className="flex flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pb-1">
             {statusFilters.map(([k, l]) => (
               <button key={k} type="button" aria-pressed={stFilter === k} onClick={() => changeStatus(k)} className={`shrink-0 min-h-[32px] px-2.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 whitespace-nowrap ${stFilter === k ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
-                {l} <span className="opacity-60 tabular-nums">{k === 'archive' ? archivedList.length : k === 'all' ? currentList.length : currentList.filter((t) => tourStage(t, state.matches) === k).length}</span>
+                {l} <span className="opacity-60 tabular-nums">{k === 'archive' ? archivedList.length : k === 'all' ? currentList.length : (k === 'finished' && mode === 'list' ? state.tournaments : currentList).filter(t => inGroup(t, k)).length}</span>
               </button>
             ))}
           </div>
@@ -549,7 +555,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           )}
           {shown.map((t) => {
             const isSelected = activeTournament?.id === t.id;
-            if (archive) return (
+            if (archive || (past && t.archived_at)) return (
               <article key={t.id} className={`bg-white rounded-2xl border p-4 flex flex-col gap-2 ${isSelected ? 'border-blue-600' : 'border-slate-200/80'}`}>
                 <h4 className="font-display text-base font-bold text-slate-900 break-words">{t.name}</h4>
                 <div className="text-xs text-slate-600">{fmtRange(t.start_date, t.end_date) || 'ไม่ระบุวันแข่ง'} · {t.venue || t.province || 'ไม่ระบุสนาม'}</div>
