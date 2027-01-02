@@ -8,6 +8,7 @@ import { STATUS_TH, fmtRange, tourStage } from '../utils/bracket';
 import type { Tournament, TournamentStatus } from '../types/matchon';
 
 export const STAGE_TONE: Record<TournamentStatus, string> = {
+  soon: 'bg-orange-100 text-orange-800',
   open: 'bg-emerald-50 text-emerald-700',
   live: 'bg-red-600 text-white',
   announced: 'bg-blue-50 text-blue-700',
@@ -93,6 +94,9 @@ export function TourButtons({ t, extra }: { t: Tournament; extra?: React.ReactNo
   const go = (route: Parameters<typeof navigate>[0]) => () => { setActiveTid(t.id); navigate(route); };
   return (
     <div className="grid grid-flow-col auto-cols-fr gap-2" onClick={(e) => e.stopPropagation()}>
+      {st === 'soon' && <button type="button" onClick={go('home')} className={`${BTN} bg-orange-50 text-orange-800`}>
+        {t.reg_opens_at ? 'เปิด ' + fmtRange(t.reg_opens_at.slice(0,10), t.reg_opens_at.slice(0,10)) + ' ' + t.reg_opens_at.slice(11,16) + ' น.' : 'ดูรายการและรับแจ้งเตือน'}
+      </button>}
       {st === 'open' && (
         <button type="button" onClick={() => navigate('register', { regTid: t.id })} className={`${BTN} bg-blue-600 hover:bg-blue-700 text-white`}>สมัครแข่งขัน</button>
       )}

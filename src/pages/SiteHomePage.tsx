@@ -174,7 +174,12 @@ export function SiteHomePage() {
   const liveNow = summarized ? ts.reduce((n, t) => n + t.summary!.live, 0) : matches.filter((m) => m.status === 'live').length;
   const stage = (t: Tournament) => tourStage(t, state.matches);
   const sorted = ts.filter((t) => !t.archived_at && t.status !== 'draft').sort(byNearestDate);
-  const featured = sorted.filter((t) => ['live', 'open', 'closed', 'announced'].includes(stage(t))).slice(0, 6);
+  const groups = [
+    { title: 'เปิดรับสมัคร', filter: 'open', items: sorted.filter(t => stage(t) === 'open') },
+    { title: 'เร็ว ๆ นี้', filter: 'soon', items: sorted.filter(t => stage(t) === 'soon') },
+    { title: 'ปิดรับสมัครและประกาศสาย', filter: 'all', items: sorted.filter(t => ['closed','announced'].includes(stage(t))) },
+    { title: 'รายการที่ผ่านมา', filter: 'all', items: ts.filter(t => t.status !== 'draft' && (t.archived_at || stage(t) === 'finished')).sort((a,b) => (b.start_date || '').localeCompare(a.start_date || '')) },
+  ];
   // รายการแนะนำ: เฉพาะรายการที่ผู้ดูแลเว็บติดดาวไว้
   const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
   // ดาวแนะนำหมดอายุอัตโนมัติเมื่อเลยวันแข่ง (ฐานข้อมูลเอาดาวออกจริงทุก 30 นาที รวมกรณีแข่งจบครบทุกแมตช์)
@@ -242,20 +247,17 @@ export function SiteHomePage() {
 
       <PosterStrip />
 
-      {/* Tournaments */}
-      <section className="space-y-2">
+      {groups.filter(g => g.items.length).map(({ title, filter, items }) => (
+      <section key={title} className="space-y-2">
         <div className="flex items-end justify-between gap-3">
-          <div>
-            <h3 className="font-display text-xl font-bold text-slate-900">รายการที่จัดแข่งขัน</h3>
-            <p className="text-xs text-slate-500 mt-0.5">รายการที่กำลังแข่งและเปิดรับสมัคร</p>
-          </div>
-          <button type="button" onClick={() => navigate('tournaments')} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px]">
+          <h3 className="font-display text-xl font-bold text-slate-900">{title}</h3>
+          <button type="button" onClick={() => navigate('tournaments', { filter })} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 min-h-[40px]">
             ดูทั้งหมด <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-        {featured.length ? (
+
           <div className="-mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
-            {featured.map((t) => {
+            {items.slice(0, 6).map((t) => {
               return (
                 <article key={t.id} role="link" tabIndex={0} onClick={() => openT(t)} onKeyDown={(e) => { if (e.key === 'Enter') openT(t); }} className="shrink-0 snap-start w-[86%] sm:w-[340px] md:w-[calc((100%-1.5rem)/3)] cursor-pointer text-left rounded-2xl bg-white border border-slate-200/80 overflow-hidden hover:border-blue-300 transition-colors flex flex-col">
                   <PosterHeader t={t} statusOnTop />
@@ -268,10 +270,8 @@ export function SiteHomePage() {
               );
             })}
           </div>
-        ) : (
-          <div className="rounded-2xl bg-white border border-slate-200/80 p-8 text-center text-sm text-slate-500">ยังไม่มีรายการแข่งขัน</div>
-        )}
       </section>
+      ))}
 
       <div className="-mx-4 px-4 py-3 space-y-3 bg-zinc-800 sm:mx-0 sm:rounded-3xl">
       {/* Hero */}

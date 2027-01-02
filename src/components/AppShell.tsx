@@ -1,3 +1,4 @@
+import { sb as openingDb } from '../lib/supabase';
 import React, { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import {
@@ -89,7 +90,26 @@ const GROUP_TITLES: Record<NavItem['group'], string> = {
 
 /** กระดิ่งแจ้งเตือน: จำเวลาที่เปิดอ่านล่าสุดไว้ในเครื่อง */
 function NotificationBell({ dark = false }: { dark?: boolean }) {
-  const { state, isAdmin, isManagerOf, activeTournament } = useMatchON();
+  const { state, isAdmin, isManagerOf, activeTournament, navigate, profile } = useMatchON();
+  const [alerts, setAlerts] = useState<typeof state.notifications>([]);
+  useEffect(() => {
+    let active = true;
+    setAlerts([]);
+    if (!profile) return;
+    const refresh = async () => {
+      if (document.hidden) return;
+      const { data } = await openingDb.from('opening_watches').select('tournament_id,notified_at')
+        .not('notified_at','is',null).order('notified_at',{ascending:false}).limit(50);
+      if (active && data) setAlerts(data.map(r => ({
+        id: 'opening-' + r.tournament_id, registration_id: '', tournament_id: r.tournament_id,
+        kind: 'opening', created_at: r.notified_at, read: false, title: 'เปิดรับสมัครแล้ว', body: 'แตะเพื่อดูรายการแข่งขัน',
+      })));
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [profile?.id]);
   const [open, setOpen] = useState(false);
   const KEY = 'matchon.notifSeen';
   const [seen, setSeen] = useState<number>(() => {
@@ -117,9 +137,9 @@ function NotificationBell({ dark = false }: { dark?: boolean }) {
   const bodyOf = (n: { body: string; registration_id: string }) =>
     n.body === 'ผู้จัดอนุมัติใบสมัครของคุณเรียบร้อยแล้ว' && regById.get(n.registration_id)?.pay_status === 'paid'
       ? 'ชำระเงินเรียบร้อย ผู้จัดยืนยันสิทธิ์เข้าแข่งขันแล้วค่ะ' : n.body;
-  const list = [...relevant].filter((n) => new Date(n.created_at).getTime() > cleared.at && !cleared.ids.includes(n.id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).filter((n) => {
+  const list = [...relevant, ...alerts.filter(n => tName(n.tournament_id))].filter((n) => new Date(n.created_at).getTime() > cleared.at && !cleared.ids.includes(n.id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).filter((n) => {
     // แจ้งเตือนเดียวกันที่ส่งให้ทั้ง 2 ทีม (ผู้จัดเห็นทั้งคู่) แสดงเพียงข้อความเดียว
-    const k = `${n.title}|${n.body}|${(n.created_at || '').slice(0, 19)}`;
+    const k = `${n.tournament_id}|${n.title}|${n.body}|${(n.created_at || '').slice(0, 19)}`;
     if (seenKey.has(k)) return false;
     seenKey.add(k);
     return true;
@@ -151,7 +171,7 @@ function NotificationBell({ dark = false }: { dark?: boolean }) {
               <li key={n.id} className="py-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900">{n.title}</div>
-                  <div className="text-xs text-slate-600 mt-0.5 break-words">{bodyOf(n)}</div>
+                  <div className="text-xs text-slate-600 mt-0.5 break-words">{n.kind === 'opening' ? <button className="text-blue-700 font-bold py-1" onClick={() => { setOpen(false); navigate('home', { regTid: n.tournament_id }); }}>{n.body}</button> : bodyOf(n)}</div>
                   <div className="text-[11px] text-slate-400 mt-0.5 break-words">{[tName(n.tournament_id), regById.get(n.registration_id) && teamName(regById.get(n.registration_id)!)].filter(Boolean).join(' · ')}{catLabel(n.registration_id)}</div>
                 </div>
                 <span className="text-[11px] text-slate-400 tabular-nums shrink-0 text-right">{fmtDate(n.created_at)}<br />{fmtTime(n.created_at)}</span>
@@ -329,7 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <button
                 type="button"
-                onClick={() => handleNav('register')}
+                onClick={() => activeTournament && activeTournament.status !== 'open' ? navigate('tournaments', { filter: 'open' }) : handleNav('register')}
                 className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 shadow-sm shadow-blue-600/15"
               >
                 <ClipboardCheck className="w-4 h-4" />

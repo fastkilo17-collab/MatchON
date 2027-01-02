@@ -1,3 +1,4 @@
+import { OpeningPanel } from '../components/OpeningPanel';
 import React from 'react';
 import {
   Activity, ArrowRight, ChevronDown, Clock3, Maximize2, CalendarDays, ClipboardCheck, Edit3, GitBranch, ListChecks, MapPin, Scale, Trophy, Users,
@@ -83,9 +84,9 @@ export function TournamentHomePage() {
           )}
           <div className="col-span-full row-start-3 space-y-2 pt-1 lg:col-span-1">
             {t.reg_deadline && <div className="flex items-center gap-2 text-xs text-[#dbeafe]"><Clock3 className="h-4 w-4 shrink-0" />ปิดรับสมัคร {fmtRange(t.reg_deadline.slice(0, 10), t.reg_deadline.slice(0, 10))}{t.reg_deadline.length > 10 ? ` ${t.reg_deadline.slice(11, 16)} น.` : ''}</div>}
-            <button type="button" onClick={() => navigate(action.id)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 font-bold text-blue-700 shadow-sm transition hover:bg-blue-50 lg:w-fit">
+            {stage === 'soon' ? <OpeningPanel t={t} key={t.id} /> : <button type="button" onClick={() => navigate(action.id)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 font-bold text-blue-700 shadow-sm transition hover:bg-blue-50 lg:w-fit">
               <ActionIcon className="h-5 w-5" />{primary === 'live' ? 'ดูคะแนนสด' : action.label}<ArrowRight className="ml-1 h-4 w-4" />
-            </button>
+            </button>}
           </div>
         </div>
         <div className="grid grid-cols-4 divide-x divide-slate-200 py-4 text-center" aria-label="ภาพรวม">

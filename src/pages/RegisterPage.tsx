@@ -1,3 +1,4 @@
+import { OpeningPanel } from '../components/OpeningPanel';
 import React, { useState } from 'react';
 import { sb, uploadPhoto } from '../lib/supabase';
 import { LineLoginCard } from '../components/AuthDialog';
@@ -38,7 +39,7 @@ function RegisterForm() {
   const role = state.role;
   const openTournaments = state.tournaments.filter((t) => t.status === 'open');
   const targetTournament =
-    openTournaments.find((t) => t.id === activeTournament?.id) || openTournaments[0] || null;
+    openTournaments.find((t) => t.id === activeTournament?.id) || (!activeTournament && openTournaments[0]) || null;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedCatIds, setSelectedCatIds] = useState<string[]>([]);
@@ -443,8 +444,9 @@ function RegisterForm() {
 }
 
 export function RegisterPage() {
-  const { profile, loading } = useMatchON();
+  const { profile, loading, activeTournament } = useMatchON();
   if (loading) return null;
+  if (activeTournament?.status === 'soon') return <OpeningPanel t={activeTournament} />;
   if (!profile) {
     return <LineLoginCard why="นักกีฬาต้องล็อกอินด้วย LINE ก่อนสมัครแข่ง เพื่อผูกใบสมัครกับบัญชีของคุณและรับแจ้งเตือนผลการแข่งขัน" />;
   }

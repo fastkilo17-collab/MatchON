@@ -14,6 +14,7 @@ import type {
 } from '../types/matchon';
 
 export const STATUS_TH: Record<TournamentStatus, string> = {
+  soon: 'เร็ว ๆ นี้',
   open: 'เปิดรับสมัคร',
   live: 'กำลังแข่งขัน',
   closed: 'ปิดรับสมัคร',
@@ -154,7 +155,7 @@ export function byNearestDate(a: Tournament, b: Tournament): number {
 
 /** สถานะรายการที่แสดงจริง (คำนวณอัตโนมัติ): เปิดรับ → ปิดรับ → ประกาศสายแข่ง → กำลังแข่งขัน → จบ */
 export function tourStage(t: Tournament, matches: Match[]): TournamentStatus {
-  if (t.status === 'draft') return 'draft';
+  if (t.status === 'soon' || t.status === 'draft') return t.status;
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   const mine = t.summary ? [] : matches.filter((m) => m.tournament_id === t.id && !isByeMatch(m));
   const total = t.summary?.total ?? mine.length;

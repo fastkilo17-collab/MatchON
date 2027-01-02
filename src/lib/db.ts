@@ -83,7 +83,7 @@ const NOTE_OUT: Record<string, string> = { approval: 'approved' };
 const NOTE_IN: Record<string, NotificationItem['kind']> = { approved: 'approval', info: 'approval' };
 
 export const posterCache: Record<string, { poster: string | null; posters: string[] }> = {};
-const TOUR_COLS = 'id,organizer_id,organizer_name,slug,short_link,live_url,name,venue,description,start_date,end_date,reg_deadline,courts,status,promptpay_id,rules,created_at,match_minutes,rest_minutes,live_id,format_text,rules_text,notice,shuttle,contact,featured,is_test,province';
+const TOUR_COLS = 'id,organizer_id,organizer_name,slug,short_link,live_url,name,venue,description,start_date,end_date,reg_deadline,reg_preview,reg_opens_at,courts,status,promptpay_id,rules,created_at,match_minutes,rest_minutes,live_id,format_text,rules_text,notice,shuttle,contact,featured,is_test,province';
 
 /** ดึงโปสเตอร์ของรายการ (ไฟล์ใหญ่) เป็นขั้นตอนหลัง เพื่อไม่ให้หน้าแรกรอ */
 export async function loadPosters(ids: string[]): Promise<Record<string, { poster: string | null; posters: string[] }>> {
@@ -120,7 +120,8 @@ const tournamentFromDb = (r: any): Tournament & { organizer_id: string; live_id:
   end_date: r.end_date || r.start_date || '',
   reg_deadline: bangkokDT(r.reg_deadline),
   courts: r.courts || 4,
-  status: r.status === 'live' || r.status === 'finished' ? 'closed' : r.status,
+  reg_opens_at: bangkokDT(r.reg_opens_at),
+  status: r.reg_preview ? 'soon' : r.status === 'live' || r.status === 'finished' ? 'closed' : r.status,
   promptpay_id: r.promptpay_id || '',
   match_minutes: r.match_minutes || 30,
   rest_minutes: r.rest_minutes ?? 15,
@@ -158,6 +159,8 @@ const tournamentToDb = (t: Tournament & { organizer_id?: string }, uid: string) 
   end_date: t.end_date || t.start_date || null,
   reg_deadline: t.reg_deadline ? (t.reg_deadline.length > 10 ? `${t.reg_deadline.slice(0, 16)}:00+07:00` : `${t.reg_deadline}T23:59:59+07:00`) : null,
   courts: Math.min(40, Math.max(1, t.courts || 1)),
+  reg_preview: t.status === 'soon',
+  reg_opens_at: t.status === 'soon' && t.reg_opens_at ? t.reg_opens_at.slice(0,16) + ':00+07:00' : null,
   status: t.status === 'draft' ? 'draft' : t.status === 'open' ? 'open' : 'closed',
   promptpay_id: digits(t.promptpay_id),
   match_minutes: Math.min(180, Math.max(5, t.match_minutes || 30)),

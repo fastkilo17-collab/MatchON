@@ -87,6 +87,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const [editingT, setEditingT] = useState<Tournament | null>(null);
   const [organizerQ, setOrganizerQ] = useState('');
   const [savingT, setSavingT] = useState(false);
+  const [scheduled, setScheduled] = useState(false);
+  const [opensAt, setOpensAt] = useState('');
   const [tForm, setTForm] = useState({
     name: '',
     venue: '',
@@ -142,13 +144,18 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const currentList = mode === 'list' ? state.tournaments.filter((t) => !t.archived_at) : myList;
   const archivedList = mode === 'list' ? state.tournaments.filter((t) => t.archived_at) : [];
   const baseList = [...(archive ? archivedList : currentList)].sort(byNearestDate);
-  const statusFilters: [StatusFilter, string][] = [['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']];
+  const statusFilters: [StatusFilter, string][] = [['all', 'ทุกสถานะ'], ['open', 'เปิดรับสมัคร'], ['soon', 'เร็ว ๆ นี้'], ['closed', 'ปิดรับสมัคร'], ['live', 'กำลังแข่งขัน'], ['finished', 'จบรายการ']];
   if (mode === 'list') statusFilters.push(['archive', 'คลังย้อนหลัง']);
   const changeStatus = (k: StatusFilter) => {
     if (archive !== (k === 'archive')) { setQ(''); setMon(''); setProv(''); }
     setStFilter(k);
     setPage(0);
   };
+  React.useEffect(() => {
+    if (mode !== 'list' || !['soon','open','finished','closed'].includes(routeParam || '')) return;
+    setQ(''); setMon(''); setProv(''); setPage(0);
+    setStFilter(routeParam as StatusFilter);
+  }, [mode, routeParam]);
   const months = [...new Set(baseList.filter((t) => t.start_date).map((t) => monthKey(t.start_date)))].sort();
   const provs = [...new Set(baseList.map((t) => t.province || '').filter(Boolean))].sort();
   const shownTournaments = baseList.filter((t) => {
@@ -186,6 +193,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   }, [mode, activeTournament?.id]);
 
   const openCreateT = () => {
+    setScheduled(false);
+    setOpensAt('');
     setEditingT(null);
     setOrganizerQ('');
     const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -225,6 +234,8 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     if (!can('tour_edit', t.id) || (part === 'posters' && !can('poster', t.id))) return;
     if (part === 'posters' && t.posters === undefined && t.poster === undefined) return toast('กำลังโหลดโปสเตอร์ กรุณาลองอีกครั้ง', 'info');
     setEditPart(part);
+    setScheduled(!!t.reg_opens_at);
+    setOpensAt(t.reg_opens_at || '');
     setEditingT(t);
     setTForm({
       name: t.name,
@@ -281,6 +292,12 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
   const handleSaveT = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingT) return;
+    const timed = tForm.status === 'soon' && scheduled;
+    if ((!editingT || editPart === 'registration') && timed) {
+      if (!opensAt || !(Date.parse(opensAt + ':00+07:00') > Date.now())) return toast('เลือกเวลาเปิดในอนาคตตามเวลาไทย', 'err');
+      if (tForm.reg_deadline && opensAt >= tForm.reg_deadline) return toast('เวลาเปิดต้องมาก่อนเวลาปิดรับสมัคร', 'err');
+      if (opensAt.slice(0,10) > (editingT?.end_date || tForm.start_date)) return toast('เวลาเปิดต้องไม่เกินวันสิ้นสุดการแข่งขัน', 'err');
+    }
     if ((!editingT || editPart === 'general') && tForm.name.trim().length < 3) return toast('กรอกชื่ออย่างน้อย 3 ตัวอักษร', 'err');
     if (!editingT) {
       if (!canCreate) return toast('กรุณาเข้าสู่ระบบด้วย LINE', 'err');
@@ -294,6 +311,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
           organizer_id = data as string;
         }
         const id = await createTournament({
+          mode: timed ? 'scheduled' : tForm.status, at: timed ? opensAt + ':00+07:00' : undefined,
           name: tForm.name.trim(), venue: tForm.venue.trim(), start_date: tForm.start_date, courts: tForm.courts, organizer_id,
         });
         if (id) {
@@ -309,6 +327,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
     if (!can('tour_edit', tid)) return;
     let patch: Partial<Tournament>;
     if (editPart === 'general') {
+      if (editingT.reg_opens_at && editingT.reg_opens_at.slice(0,10) > (tForm.end_date || tForm.start_date)) return toast('กรุณาแก้เวลาเปิดรับสมัครก่อนเลื่อนวันแข่งขัน', 'err');
       if (tForm.end_date && tForm.end_date < tForm.start_date) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่มแข่ง', 'err');
       // ชื่อผู้จัดที่บัญชีอื่นใช้แล้ว ใช้ซ้ำไม่ได้ (ตรวจก่อนบันทึก)
       if (editingT && tForm.organizer_name.trim() && orgKey(tForm.organizer_name) !== orgKey(editingT.organizer_name)) {
@@ -335,7 +354,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
       patch = { description: tForm.description.trim(), format_text: tForm.format_text.trim(),
         rules_text: tForm.rules_text.trim(), notice: tForm.notice.trim(), shuttle: tForm.shuttle.trim() };
     } else if (editPart === 'registration') {
-      patch = { status: tForm.status, reg_deadline: tForm.reg_deadline, promptpay_id: tForm.promptpay_id, contact: tForm.contact.trim() };
+      patch = { status: tForm.status, reg_opens_at: timed ? opensAt : '', reg_deadline: tForm.reg_deadline, promptpay_id: tForm.promptpay_id, contact: tForm.contact.trim() };
     } else {
       if (!can('poster', tid)) return;
       setSavingT(true);
@@ -638,7 +657,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
         open={tSheetOpen}
         onClose={() => { if (!savingT) setTSheetOpen(false); }}
         title={editingT ? { general: 'ข้อมูลทั่วไป', posters: 'โปสเตอร์การแข่งขัน', details: 'รายละเอียดและกติกา', links: 'ลิงก์และการถ่ายทอดสด', registration: 'การเปิดรับสมัคร' }[editPart] : 'สร้างรายการแข่งขันใหม่'}
-        subtitle={editingT ? editingT.name : 'บันทึกเป็นฉบับร่าง เพิ่มรายละเอียดและเปิดรับสมัครได้ภายหลัง'}
+        subtitle={editingT ? editingT.name : 'เลือกเผยแพร่ทันทีหรือเก็บเป็นฉบับร่าง'}
         footer={
           <div className="flex items-center gap-2.5">
             <button
@@ -654,7 +673,7 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               disabled={savingT}
               className="flex-[2] min-h-[46px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
             >
-              {savingT ? 'กำลังบันทึก…' : editingT ? 'บันทึก' : 'สร้างฉบับร่าง'}
+              {savingT ? 'กำลังบันทึก…' : editingT ? 'บันทึก' : tForm.status === 'draft' ? 'สร้างฉบับร่าง' : 'สร้างและเผยแพร่'}
             </button>
           </div>
         }
@@ -667,6 +686,30 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               <span className="block text-[11px] text-slate-500">ผู้จัดต้องล็อกอินเข้าระบบอย่างน้อยหนึ่งครั้ง จะจัดการได้เฉพาะรายการนี้ และจะอยู่ในหน้า “จัดการ Staff” เป็น (ผู้จัด)</span>
             </label>
           )}
+          {(!editingT || editPart === 'registration') && <fieldset className="space-y-2">
+            <legend className="text-sm font-bold text-slate-900">การเผยแพร่และรับสมัคร</legend>
+            <select aria-label="การเผยแพร่และรับสมัคร" className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              value={tForm.status === 'soon' && scheduled ? 'scheduled' : tForm.status}
+              onChange={e => {
+                const mode = e.target.value;
+                setScheduled(mode === 'scheduled');
+                setTForm({ ...tForm, status: mode === 'scheduled' ? 'soon' : mode as TournamentStatus });
+              }}>
+              <option value="draft">ฉบับร่าง · ยังไม่เผยแพร่</option>
+              <option value="soon">ประชาสัมพันธ์ก่อน · เปิดเองภายหลัง</option>
+              <option value="scheduled">ประชาสัมพันธ์และตั้งเวลาเปิดอัตโนมัติ</option>
+              <option value="open">เปิดรับสมัครทันที</option>
+              {editingT && <option value="closed">ปิดรับสมัคร</option>}
+              {editingT && <option value="live">กำลังแข่งขัน</option>}
+            </select>
+            {tForm.status === 'soon' && <div className="rounded-xl bg-orange-50 p-3 text-xs text-orange-900 space-y-2">
+              <p>ผู้ชมเห็นรายการ แชร์ลิงก์ และกดรับแจ้งเตือนได้ แต่ยังสมัครไม่ได้</p>
+              {scheduled && <label className="block font-semibold">วันและเวลาเปิดรับสมัคร (เวลาไทย)
+                <input required type="datetime-local" value={opensAt} onChange={e => setOpensAt(e.target.value)} className="block mt-1 w-full min-w-0 min-h-11 bg-white rounded-lg px-2 text-sm"/>
+              </label>}
+            </div>}
+            {!editingT && tForm.status !== 'draft' && <p className="text-xs text-slate-600">หลังสร้างรายการ ให้เพิ่มรุ่นแข่งขันก่อนรับใบสมัคร</p>}
+          </fieldset>}
           {(!editingT || editPart === 'general') && (
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">ชื่อรายการแข่งขัน *</span>
@@ -811,19 +854,6 @@ export function TournamentsPage({ mode = 'list' }: { mode?: TournamentsMode } = 
               />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-slate-700">สถานะรายการ</span>
-                <select
-                  value={tForm.status}
-                  onChange={(e) => setTForm({ ...tForm, status: e.target.value as TournamentStatus })}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm bg-white"
-                >
-                  <option value="open">เปิดรับสมัคร</option>
-                  <option value="closed">ปิดรับสมัคร (เป็น "ประกาศสายแข่ง" อัตโนมัติเมื่อสร้างสายแล้ว)</option>
-                  <option value="live">กำลังแข่งขัน</option>
-                  <option value="draft">ฉบับร่าง</option>
-                </select>
-              </label>
               <label className="block space-y-1">
                 <span className="text-xs font-semibold text-slate-700">PromptPay รับเงิน</span>
                 <input

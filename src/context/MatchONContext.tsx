@@ -76,7 +76,7 @@ interface MatchONContextValue {
   permsReady: boolean;
   profile: Profile | null;
   canCreate: boolean;
-  createTournament: (data: { name: string; venue: string; start_date: string; courts: number; organizer_id?: string }) => Promise<string | null>;
+  createTournament: (data: { name: string; venue: string; start_date: string; courts: number; mode: string; at?: string; organizer_id?: string }) => Promise<string | null>;
   isAdmin: boolean;
   isManagerOf: (tid: string) => boolean;
   /** บทบาทของฉันในรายการ (ไม่ระบุ = รายการที่เปิดอยู่) */
@@ -272,7 +272,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
   const editVersion = useRef(0);
   const [loadedScope, setLoadedScope] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
-  const registerTid = route === 'register' && !state.tournaments.some((t) => t.id === state.activeTid && t.status === 'open')
+  const registerTid = route === 'register' && !state.activeTid
     ? state.tournaments.find((t) => t.status === 'open')?.id : undefined;
   const wanted = ['site', 'tournaments', 'posters', 'ranking'].includes(route) ? 'catalog'
     : ['home', 'athletes', 'roster', 'register', 'brackets', 'schedule', 'courts', 'live', 'results', 'rules'].includes(route)
@@ -489,7 +489,9 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       pending = true;
       try {
         viewerTick.current++;
-        if (viewerTick.current % 9 === 0 || (loadedScope === 'manage' && scopeRef.current !== 'catalog')) {
+        const due = snapshot.tournaments.some(t => t.status === 'soon' && t.reg_opens_at &&
+          Date.parse(t.reg_opens_at + ':00+07:00') <= Date.now());
+        if (due || viewerTick.current % 9 === 0 || (loadedScope === 'manage' && scopeRef.current !== 'catalog')) {
           await reload();
           return;
         }
@@ -720,7 +722,8 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
     const session = sessionVersion.current;
     busy.current = true;
     try {
-      const { data: id, error } = await sb.rpc('create_tournament_draft', {
+      const { data: id, error } = await sb.rpc(data.mode === 'draft' ? 'create_tournament_draft' : 'create_tournament_publication', {
+        ...(data.mode === 'draft' ? {} : { p_mode: data.mode, p_at: data.at || null }),
         p_name: data.name, p_venue: data.venue, p_date: data.start_date,
         p_courts: data.courts, p_owner: isAdmin ? data.organizer_id || null : null,
       });
@@ -731,9 +734,9 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       if (session !== sessionVersion.current) return null;
       if (latest.current.tournaments.some((t) => t.id === id)) {
         setActiveTid(id);
-        toast('สร้างฉบับร่างแล้ว แก้ไขเพิ่มเติมได้ในรายการของฉัน');
+        toast(data.mode === 'draft' ? 'สร้างฉบับร่างแล้ว แก้ไขเพิ่มเติมได้ในรายการของฉัน' : 'เผยแพร่รายการแล้ว เพิ่มรุ่นการแข่งขันได้ในรายการของฉัน');
       } else {
-        toast('สร้างฉบับร่างแล้ว กรุณาโหลดหน้าใหม่เพื่อดูรายการ', 'info');
+        toast('สร้างรายการแล้ว กรุณาโหลดหน้าใหม่เพื่อดูรายการ', 'info');
       }
       return id;
     } catch (e: any) {
@@ -789,7 +792,7 @@ export function MatchONProvider({ children }: { children: React.ReactNode }) {
       setState((prev) => ({
         ...prev,
         tournaments: prev.tournaments.map((t) =>
-          t.id === id ? { ...t, status: t.status === 'open' ? 'closed' : 'open' } : t,
+          t.id === id ? { ...t, reg_opens_at: '', status: t.status === 'open' ? 'closed' : 'open' } : t,
         ),
       }));
       toast('อัปเดตสถานะการรับสมัครแล้ว');

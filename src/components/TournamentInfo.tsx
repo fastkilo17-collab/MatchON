@@ -1,3 +1,4 @@
+import { InterestCount } from './OpeningPanel';
 import React, { useId, useState } from 'react';
 import {
   ChevronDown, ChevronRight, ClipboardList, Copy, Edit3, FileText, Images, Link2,
@@ -146,6 +147,8 @@ export function TournamentInfo({ it, onEdit, onDelete }: {
 
       <InfoCard title="การเปิดรับสมัคร" icon={ClipboardList} onEdit={edit('registration')}>
         {row('สถานะ', <StageBadge t={it} />)}
+        {it.status === 'soon' && row('เปิดรับสมัคร', it.reg_opens_at ? fmtDate(it.reg_opens_at) + ' ' + it.reg_opens_at.slice(11,16) + ' น. (ไทย)' : 'เปิดเองภายหลัง')}
+        {can('tour_edit', it.id) && it.status !== 'draft' && row('ผู้สนใจ', <InterestCount tid={it.id} />)}
         {row('ปิดรับสมัคร', it.reg_deadline && [fmtDate(it.reg_deadline), it.reg_deadline.slice(11, 16)].join(' '))}
         {row('PromptPay', it.promptpay_id)}
         {row('ติดต่อ', it.contact && <Linkify text={it.contact} />)}

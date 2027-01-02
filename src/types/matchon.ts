@@ -1,6 +1,6 @@
 export type UserRole = 'organizer' | 'player' | 'referee';
 
-export type TournamentStatus = 'open' | 'live' | 'closed' | 'draft' | 'announced' | 'finished';
+export type TournamentStatus = 'soon' | 'open' | 'live' | 'closed' | 'draft' | 'announced' | 'finished';
 export type CategoryKind = 'singles' | 'doubles';
 export type CategoryGender = 'male' | 'female' | 'mixed' | 'open';
 export type BracketFormat = 'knockout' | 'round_robin' | 'group_stage' | 'group_knockout' | 'swiss' | 'league';
@@ -55,6 +55,7 @@ export interface Tournament {
   start_date: string;
   end_date: string;
   reg_deadline: string;
+  reg_opens_at?: string;
   courts: number;
   status: TournamentStatus;
   promptpay_id: string;
@@ -229,7 +230,7 @@ export interface NotificationItem {
   id: string;
   tournament_id: string;
   registration_id: string;
-  kind: 'schedule' | 'approval' | 'payment' | 'result';
+  kind: 'opening' | 'schedule' | 'approval' | 'payment' | 'result';
   title: string;
   body: string;
   created_at: string;
